@@ -1,0 +1,196 @@
+# Plan : Suivre mon intermittence
+
+## Context
+
+Le dépôt ne contient que `README.md` (aucun commit). Objectif : une application auto-hébergée et multi-utilisateur qui permet à un intermittent (annexes 8 et 10) de :
+- suivre ses cachets et heures : faits, prévus, manquants pour atteindre 507 h à la date anniversaire ;
+- estimer son allocation ;
+- préparer sa déclaration de revenus.
+
+Imposé par le README : React + shadcn, Node + Fastify, SQLite, Nx.
+Vos choix : Capacitor (mobile) + Tauri (desktop), consultation hors ligne, comptes sur invitation (inscription libre activable par l'administrateur), connexion locale ou OIDC, impôts jusqu'à l'estimation du montant.
+
+**Principe directeur :** les règles vivent dans une bibliothèque pure et testée, avec des paramètres datés. L'interface et l'API ne font que l'appeler.
+
+## Fonctions demandées
+
+- **Paiement des dates** : chaque date réalisée est « à payer » ou « payée le … ». Marquage possible sur plusieurs dates à la fois, filtre des impayés, total restant dû par employeur. Une date future ne peut pas être marquée payée.
+- **Annexe de la prochaine année indemnisée** : affichée sur le tableau de bord avec la répartition des heures (ex. « Annexe 10 : 320 h, annexe 8 : 210 h »). Deux valeurs si elles diffèrent : selon les dates faites, et selon les dates faites + prévues. Mention « provisoire » tant que les 507 h ne sont pas atteintes. L'égalité n'est pas traitée par le guide : signalée, sans trancher.
+- **Calendrier** : vues mois et année, dates passées et à venir distinguées, repères d'annexe, de paiement et de date anniversaire, totaux du mois. Un clic ouvre la date ou en crée une.
+- **Écran d'administration** : interrupteurs « inscriptions libres » (comptes locaux) et « inscription par OIDC », désactivés par défaut, création, copie et révocation des liens d'invitation, liste et désactivation des comptes. Sans envoi d'e-mail : le lien est à transmettre soi-même.
+- **Connexion OIDC** : en plus des comptes locaux, pour un fournisseur compatible (Authentik, Authelia, Keycloak…).
+  - Un fournisseur par instance, configuré par variables d'environnement (adresse, identifiant client, secret, libellé du bouton). L'écran d'administration affiche son état, jamais le secret.
+  - Flux Authorization Code + PKCE, avec `state` et `nonce`, via `openid-client`.
+  - Un compte est reconnu par le couple émetteur + `sub`, jamais par l'e-mail seul, pour éviter une prise de contrôle. Un compte local existant se lie depuis le profil, une fois connecté.
+  - Interrupteur « inscription par OIDC » dans l'écran d'administration, désactivé par défaut et indépendant des « inscriptions libres », qui ne concernent que les comptes locaux :
+    - activé : la première connexion d'une personne inconnue crée son compte ;
+    - désactivé : seuls les comptes déjà liés se connectent ; une personne inconnue est refusée avec un message clair, sauf si elle arrive par un lien d'invitation valide.
+  - Le désactiver ne bloque pas les comptes OIDC existants.
+  - Le premier administrateur reste un compte local, avec un accès de secours si le fournisseur est en panne, même quand la connexion par mot de passe est masquée.
+- **Export des cachets** : intervalle de dates au choix, filtres facultatifs (employeur, annexe, paiement), en CSV (compatible LibreOffice et Excel) et PDF. Colonnes : date, employeur, type, quantité, heures, annexe, brut, payé le ; totaux en bas du PDF.
+
+## Architecture (monorepo Nx, TypeScript strict, pnpm)
+
+```
+apps/
+  api/       Fastify, sert aussi le build web en production
+  web/       React + Vite + Tailwind + shadcn, TanStack Query, React Router
+  mobile/    Capacitor (Android, iOS), réutilise le build web
+  desktop/   Tauri, réutilise le build web
+libs/
+  rules/     calculs purs : affiliation, allocation, indemnisation, impôts
+  schemas/   schémas Zod partagés API / web
+  db/        schéma Drizzle, migrations, better-sqlite3
+```
+
+- Tests : Vitest (règles, API), Playwright (parcours web). Limites entre modules vérifiées par ESLint Nx : `rules` ne dépend de rien.
+- Montants en centimes entiers, dates civiles en `AAAA-MM-JJ`, pour éviter erreurs d'arrondi et de fuseau.
+- Déploiement : une image Docker, un volume pour SQLite (mode WAL), un `compose.yml`.
+
+## Modèle de données
+
+| Table | Contenu principal |
+|---|---|
+| `user`, `session`, `invitation` | rôle, hash argon2id, jetons hachés, expiration |
+| `oidc_identity` | utilisateur, émetteur, `sub` (couple unique) |
+| `instance_setting` | inscriptions libres, inscription par OIDC, connexion par mot de passe |
+| `profile` | date de naissance, annexe habituelle, Alsace-Moselle, taux de CSG |
+| `employer` | nom, SIRET facultatif |
+| `contract` | employeur, dates, annexe 8 / 10 / enseignement / régime général, statut prévu / confirmé / terminé |
+| `work_entry` | contrat, date, type (cachet, heures, répétition), quantité, brut avant abattement, jours travaillés, `paid_on` (vide = à payer) |
+| `payslip` | contrat, mois de paiement, brut, net imposable, prélèvement à la source |
+| `credited_period` | maternité, adoption, accident du travail, ALD, maladie, formation |
+| `entitlement` | fin de contrat retenue, date anniversaire, allocation notifiée, franchises, historique |
+| `benefit_payment` | mois, jours, brut, net imposable |
+| `tax_household`, `other_income`, `professional_expense` | par année fiscale |
+
+**Vie privée :** toute donnée métier porte un `user_id`. L'accès passe par des dépôts qui l'exigent en paramètre, et chaque route a un test d'isolation entre deux comptes. L'administrateur gère les comptes sans voir les données dans l'application. En revanche, qui administre le serveur peut techniquement lire le fichier SQLite : à écrire clairement dans le README.
+
+## Règles à implémenter (`libs/rules`)
+
+Source : [guide France Travail](https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf).
+
+**Affiliation**
+- 507 h sur les 365 jours qui précèdent la fin de contrat retenue ; 1 cachet = 12 h.
+- Plafonds mensuels : 28 cachets (artistes), 208 h ou 250 h si plusieurs employeurs (techniciens), avec prorata sur les mois partiels.
+- Enseignement : 70 h, 120 h dès 50 ans. Formation : 338 h, enseignement compris.
+- Maternité, adoption, accident du travail, ALD : 5 h/jour. Maladie indemnisée entre contrats : allonge la période.
+- Annexe retenue : celle qui totalise le plus d'heures.
+- Réadmission : 42 h de plus par tranche de 30 jours au-delà de 365. Rattrapage : signalé entre 338 et 506 h, sous réserve d'ancienneté.
+
+**Allocation journalière brute = A + B + C** (AJ minimale `m` = 31,96 €)
+
+| | Annexe 8 | Annexe 10 |
+|---|---|---|
+| A | m × (0,42 × SR jusqu'à 14 400 + 0,05 × reste) / 5000 | m × (0,36 × SR jusqu'à 13 700 + 0,05 × reste) / 5000 |
+| B | m × (0,26 × NHT jusqu'à 720 + 0,08 × reste) / 507 | m × (0,26 × NHT jusqu'à 690 + 0,08 × reste) / 507 |
+| C | m × 0,40 | m × 0,70 |
+| Plancher | 38 € | 44 € |
+
+Puis : allocation nette, délai de 7 jours, franchises congés payés et salaires, jours non indemnisables (jours × 1,4 ou 1,3), plafond de cumul à 118 % du PMSS.
+
+**Impôts**
+- Net imposable par employeur, allocations et congés spectacles.
+- Comparaison entre abattement de 10 % et frais réels, dont forfaits de 14 % et 5 % selon la profession.
+- Impôt estimé : barème, parts, plafonnement du quotient familial, décote, revenus du foyer, moins le prélèvement à la source.
+- Hors périmètre : autres réductions et crédits d'impôt, affichés comme non pris en compte.
+
+**Paramètres datés :** un fichier par sujet, avec date d'effet et lien source (AJ minimale, plafond, SMIC, PMSS, barème). Une année sans paramètres publiés utilise les derniers connus et l'affiche.
+
+**À vérifier avant de coder la valeur :**
+- plafond de l'allocation 2026 : 174,80 € dans le guide (« depuis le 1er janvier 2024 »), 181,18 € selon une autre source ;
+- cumul des forfaits 14 % / 5 % avec l'abattement de 10 % : sources contradictoires, à trancher avec le BOFiP en vigueur ;
+- évolution éventuelle des annexes 8 et 10 au 1er janvier 2027.
+
+## Étapes
+
+Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Les tables sont créées par l'étape qui s'en sert, pas toutes au départ. Chaque étape met à jour le `README.md` dans le même commit.
+
+**Langue :** code, commentaires, tables et messages de commit en anglais ; interface et documentation en français.
+
+**A. Socle**
+1. [ ] **Workspace** : Nx, pnpm, TypeScript strict, ESLint avec limites entre modules, Vitest. *Fini quand* lint, tests et build passent.
+2. [ ] **API et base** : Fastify, Drizzle, SQLite, migrations au démarrage, route de santé. *Fini quand* la base se crée sur un dossier vide.
+3. [ ] **Interface** : React, Vite, shadcn, navigation, thème clair / sombre, mise en page mobile. *Fini quand* la page affiche l'état de l'API.
+4. [ ] **Docker et CI** : image, `compose.yml`, volume, Playwright. *Fini quand* les données survivent à un redémarrage.
+
+**B. Comptes**
+
+5. [ ] **Connexion** : création de l'administrateur au premier lancement, sessions révocables, limitation des tentatives, changement de mot de passe. *Fini quand* aucune route métier ne répond sans session.
+6. [ ] **Invitations** : création, copie, révocation et expiration des liens, inscription par lien. *Fini quand* un lien ne sert qu'une fois.
+7. [ ] **Écran d'administration** : inscriptions libres oui / non, liste et désactivation des comptes, réinitialisation d'un mot de passe par lien. *Fini quand* le serveur refuse l'accès aux autres comptes.
+8. [ ] **Connexion OIDC** : bouton de connexion, interrupteur « inscription par OIDC » dans l'écran d'administration, liaison et déliaison depuis le profil, option pour masquer la connexion par mot de passe. *Fini quand* le parcours passe contre un fournisseur de test lancé par Docker.
+
+**C. Saisie des dates**
+
+9. [ ] **Profil et employeurs** : profil, création et modification des employeurs, premiers tests d'isolation entre comptes.
+10. [ ] **Contrats et prestations** : saisie, modification, suppression, liste filtrable. *Fini quand* une date se saisit depuis un téléphone.
+11. [ ] **Saisie rapide** : plusieurs dates d'un coup, duplication d'une date.
+12. [ ] **Suivi des paiements** : payée le / à payer, marquage groupé, impayés et total dû par employeur.
+13. [ ] **Calendrier** : vues mois et année, dates passées et à venir, création par clic.
+14. [ ] **Export des cachets** : intervalle de dates, filtres, CSV puis PDF.
+
+**D. 507 heures**
+
+15. [ ] **Moteur de base** : fenêtre de 365 jours, cachets, plafonds mensuels, prorata. *Fini quand* les cas limites passent.
+16. [ ] **Heures particulières** : enseignement, formation, maternité, maladie, accident du travail, ALD ; saisie de ces périodes.
+17. [ ] **Droits et date anniversaire** : saisie du droit en cours, historique, réadmission allongée, rattrapage.
+18. [ ] **Tableau de bord** : heures faites, prévues, manquantes, équivalent en cachets, repère de la date anniversaire dans le calendrier. **→ Première version utile, à essayer avec vos vraies données.**
+19. [ ] **Annexe de la prochaine année** : répartition des heures, annexe selon dates faites et selon dates prévues.
+
+**E. Allocation**
+
+20. [ ] **Allocation journalière** : paramètres datés, salaire de référence, A / B / C, plancher, plafond, brut et net. *Fini quand* les exemples 6 et 7 passent.
+21. [ ] **Franchises et délai** : congés payés, salaires, 7 jours d'attente. *Fini quand* les exemples 10 et 11 passent.
+22. [ ] **Projection mensuelle** : jours indemnisables, seuil, plafond de cumul. *Fini quand* l'exemple 12 passe.
+23. [ ] **Simulation** : « et si j'ajoute ces cachets ? », sans modifier les données réelles.
+
+**F. Impôts**
+
+24. [ ] **Bulletins et allocations perçues** : net imposable, prélèvement à la source, congés spectacles.
+25. [ ] **Récapitulatif annuel** : totaux par employeur et par nature, selon la date de paiement, bulletins manquants signalés, export CSV et PDF.
+26. [ ] **Frais professionnels** : saisie des frais, forfaits, comparaison 10 % / frais réels.
+27. [ ] **Estimation de l'impôt** : foyer, barème, décote, quotient familial, reste à payer. *Fini quand* les résultats concordent avec le simulateur officiel.
+
+**G. Hors ligne et applications**
+
+28. [ ] **Consultation hors ligne** : cache local effacé à la déconnexion, date de dernière mise à jour affichée, saisie désactivée.
+29. [ ] **Préparation native** : choix de l'adresse du serveur, connexion par jeton, OIDC via le navigateur du système et retour vers l'app, stockage sécurisé, cache chiffré.
+30. [ ] **Android** : Capacitor, APK signé, essai sur un appareil réel.
+31. [ ] **Desktop** : Tauri, Linux d'abord, puis Windows et macOS via la CI.
+32. [ ] **iOS** : Capacitor. Exige un Mac et un compte Apple Developer ; peut être reportée sans bloquer la suite.
+
+**H. Publication**
+
+33. [ ] **Données personnelles** : export complet et suppression de son compte.
+34. [ ] **Sauvegarde** : sauvegarde et restauration de SQLite, essayées sur une base réelle.
+35. [ ] **Documentation** : installation, mise à jour, HTTPS derrière un proxy, configuration OIDC (exemples Authentik, Authelia, Keycloak), limites de confidentialité, sections « A faire » et « IA disclosure » du README.
+
+Ordre : A → B → C → D, puis E et F sont indépendants l'un de l'autre. G peut commencer dès l'étape 18, et l'étape 34 est à avancer si vous utilisez l'application pour de vrai dès ce moment.
+
+L'interface rappelle partout que les résultats sont des estimations et que seuls France Travail et l'administration fiscale font foi. Chaque calcul montre son détail.
+
+## Fichiers clés à créer
+
+- `libs/rules/src/{eligibility,allowance,compensation,taxes}/` et `libs/rules/src/parameters/`
+- `libs/db/src/schema.ts`, `libs/schemas/src/`
+- `apps/api/src/{auth,routes,repositories}/`
+- `apps/web/src/{pages,components}/`
+- `Dockerfile`, `compose.yml`, `.github/workflows/ci.yml` (à adapter si le dépôt n'est pas sur GitHub)
+
+## Vérification
+
+- **Règles**, contre les exemples du guide officiel :
+  - ex. 6 : 800 h et 18 000 €, annexe 8 → 64,78 € ;
+  - ex. 7 : 8 000 € et 120 jours de maternité → salaire de référence 11 918,36 € ;
+  - ex. 10 : 176 jours → 18 jours de franchise congés payés ;
+  - ex. 11 : 32 jours sur 6 mois → 6 jours pendant 5 mois, puis 2 ;
+  - ex. 12 : paramètres d'avril 2024 → 559,52 €, soit 4 jours ;
+  - ex. 14 : 38 cachets → 456 h, rattrapage signalé.
+- **Cas limites** : 506 / 507 h, 28 / 29 cachets, mois partiel, année bissextile, contrat à cheval sur la date anniversaire, égalité entre annexes.
+- **Impôts** : comparaison de plusieurs foyers avec le simulateur officiel impots.gouv.fr.
+- **API** : isolation entre deux comptes sur chaque route, invitation expirée, révoquée ou déjà utilisée ; inscription refusée par le serveur quand les inscriptions libres sont fermées ; écran d'administration interdit aux autres comptes.
+- **OIDC** : `state`, `nonce` ou signature invalides refusés ; même e-mail qu'un compte local → aucune liaison automatique ; inscription par OIDC désactivée → personne inconnue refusée, invitation valide acceptée, compte déjà lié toujours admis ; activée → compte créé, même si les inscriptions libres sont fermées ; compte désactivé refusé ; accès de secours de l'administrateur.
+- **Dates et export** : bornes de l'intervalle incluses, totaux exacts, aucune donnée d'un autre compte ; annexe prévue qui change quand les dates à venir inversent la majorité.
+- **Bout en bout** (Playwright) : installation → invitation → saisie de 43 cachets → 516 h et annexe 10 affichées → calendrier → marquage payé → export → estimation → récapitulatif fiscal.
+- **Réel** : `docker compose up` sur un volume vide, redémarrage sans perte, restauration d'une sauvegarde, test sur Android et Linux. Idéalement, comparaison avec une de vos notifications France Travail.
