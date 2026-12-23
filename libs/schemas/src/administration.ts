@@ -7,15 +7,12 @@ export const instanceSettingsSchema = z.object({
   openRegistration: z.boolean(),
   /** The first sign-in with OpenID Connect creates an account. */
   openOidcRegistration: z.boolean(),
-  hidePasswordSignIn: z.boolean(),
 });
 export type InstanceSettings = z.infer<typeof instanceSettingsSchema>;
 
 /** Response of `GET /api/sign-in-options`: what a visitor can do without a session. */
 export const signInOptionsSchema = z.object({
   openRegistration: z.boolean(),
-  /** Never true without another way to sign in. */
-  hidePasswordSignIn: z.boolean(),
   oidc: z.object({ label: z.string() }).nullable(),
 });
 export type SignInOptions = z.infer<typeof signInOptionsSchema>;

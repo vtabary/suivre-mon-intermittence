@@ -11,11 +11,9 @@ export function registerSettingsRoutes(
   oidc: Oidc | undefined,
 ): void {
   app.get('/api/sign-in-options', { config: { public: true } }, (): SignInOptions => {
-    const { openRegistration, hidePasswordSignIn } = settings.read();
+    const { openRegistration } = settings.read();
     return {
       openRegistration,
-      // The form comes back by itself if the provider is removed from the configuration.
-      hidePasswordSignIn: hidePasswordSignIn && oidc !== undefined,
       oidc: oidc ? { label: oidc.config.label } : null,
     };
   });

@@ -8,18 +8,17 @@ interface OidcButtonProps {
   /** Name of the provider. */
   label: string;
   invitationToken?: string;
-  variant?: 'default' | 'outline';
 }
 
 /** Opens the provider, which then sends the browser back to the application. */
-export function OidcButton({ label, invitationToken, variant = 'default' }: OidcButtonProps) {
+export function OidcButton({ label, invitationToken }: OidcButtonProps) {
   const { mutate, isPending, error } = useMutation({ mutationFn: signInWithOidc });
   return (
     <div className="grid gap-4">
       {error && <FormError>{describeError(error)}</FormError>}
       <Button
         type="button"
-        variant={variant}
+        variant="outline"
         size="lg"
         disabled={isPending}
         onClick={() => {

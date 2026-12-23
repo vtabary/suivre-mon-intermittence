@@ -65,24 +65,15 @@ function SignUpForm({ token, ...form }: SignUpFormProps) {
     if (!invitation.isError) return <Loading />;
     return <LinkFailure title="Invitation" check={invitation} />;
   }
-  // Without an answer, the form is still a way to create the account.
-  if (options.isPending) return <Loading />;
   const oidc = options.data?.oidc;
-  const isPasswordHidden = options.data?.hidePasswordSignIn === true;
   return (
     <WelcomeLayout
       title="Invitation"
       description={`Créez votre compte. Ce lien ne sert qu’une fois et expire le ${formatDateTime(invitation.data.expiresAt)}.`}
     >
       <div className="grid gap-5">
-        {!isPasswordHidden && <NewAccountForm {...form} />}
-        {oidc && (
-          <OidcButton
-            label={oidc.label}
-            invitationToken={token}
-            variant={isPasswordHidden ? 'default' : 'outline'}
-          />
-        )}
+        <NewAccountForm {...form} />
+        {oidc && <OidcButton label={oidc.label} invitationToken={token} />}
       </div>
     </WelcomeLayout>
   );

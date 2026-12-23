@@ -18,7 +18,6 @@ export class SettingsRepository {
     return {
       openRegistration: row?.openRegistration ?? false,
       openOidcRegistration: row?.openOidcRegistration ?? false,
-      hidePasswordSignIn: row?.hidePasswordSignIn ?? false,
     };
   }
 

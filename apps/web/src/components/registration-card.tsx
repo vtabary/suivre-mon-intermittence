@@ -13,7 +13,7 @@ import {
 import { describeError } from '@/lib/api';
 import { signInOptionsQuery } from '@/lib/session';
 
-/** Choice of who can create an account, and of how people sign in. */
+/** Choice of who can create an account. */
 export function RegistrationCard() {
   const client = useQueryClient();
   const settings = useQuery(instanceSettingsQuery);
@@ -39,7 +39,7 @@ export function RegistrationCard() {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>Inscriptions et connexion</h2>
+          <h2>Inscriptions</h2>
         </CardTitle>
         <CardDescription>
           Fermées, les inscriptions restent possibles avec un lien d’invitation. Les comptes
@@ -53,18 +53,11 @@ export function RegistrationCard() {
           {...setting('openRegistration')}
         />
         {provider && (
-          <>
-            <Setting
-              label={`Inscription avec ${provider.label}`}
-              hint={`La première connexion avec ${provider.label} crée un compte.`}
-              {...setting('openOidcRegistration')}
-            />
-            <Setting
-              label="Masquer la connexion par mot de passe"
-              hint="Elle reste accessible par un lien, en secours si le fournisseur est en panne."
-              {...setting('hidePasswordSignIn')}
-            />
-          </>
+          <Setting
+            label={`Inscription avec ${provider.label}`}
+            hint={`La première connexion avec ${provider.label} crée un compte.`}
+            {...setting('openOidcRegistration')}
+          />
         )}
         {error && <FormError>{describeError(error)}</FormError>}
       </CardContent>

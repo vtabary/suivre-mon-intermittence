@@ -24,7 +24,6 @@ const change = (settings: Partial<InstanceSettings>) =>
   administrator.send('PUT', '/api/admin/settings', {
     openRegistration: false,
     openOidcRegistration: false,
-    hidePasswordSignIn: false,
     ...settings,
   });
 
@@ -343,7 +342,6 @@ describe('state of the provider', () => {
   });
 
   it('does not prevent signing in with a password when it is down', async () => {
-    await change({ hidePasswordSignIn: true });
     await provider.close();
     const status = await administrator.send('GET', '/api/admin/oidc');
     expect(status.json()).toMatchObject({ reachable: false });
@@ -354,26 +352,17 @@ describe('state of the provider', () => {
   });
 
   it('tells visitors how to sign in', async () => {
-    await change({ hidePasswordSignIn: true });
     const options = await server.browser().send('GET', '/api/sign-in-options');
     expect(options.json()).toEqual({
       openRegistration: false,
-      hidePasswordSignIn: true,
       oidc: { label: 'Test' },
     });
   });
 
-  it('brings the password form back when no provider is configured', async () => {
+  it('is empty when no provider is configured', async () => {
     const local = createTestServer();
     const browser = await local.setup();
-    const settings = {
-      openRegistration: false,
-      openOidcRegistration: false,
-      hidePasswordSignIn: true,
-    };
-    await browser.send('PUT', '/api/admin/settings', settings);
     expect((await browser.send('GET', '/api/sign-in-options')).json()).toMatchObject({
-      hidePasswordSignIn: false,
       oidc: null,
     });
     expect((await browser.send('GET', '/api/admin/oidc')).json()).toBeNull();

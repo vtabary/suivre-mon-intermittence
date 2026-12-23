@@ -26,7 +26,7 @@ Vos choix : Capacitor (mobile) + Tauri (desktop), consultation hors ligne, compt
     - activé : la première connexion d'une personne inconnue crée son compte ;
     - désactivé : seuls les comptes déjà liés se connectent ; une personne inconnue est refusée avec un message clair, sauf si elle arrive par un lien d'invitation valide.
   - Le désactiver ne bloque pas les comptes OIDC existants.
-  - Le premier administrateur reste un compte local, avec un accès de secours si le fournisseur est en panne, même quand la connexion par mot de passe est masquée.
+  - Le premier administrateur reste un compte local, avec un accès de secours si le fournisseur est en panne.
 - **Envoi d'e-mails (SMTP)** : facultatif. Sans lui, tout continue de fonctionner avec des liens à transmettre soi-même.
   - Configuré par variables d'environnement (serveur, port, chiffrement, identifiant, mot de passe, expéditeur), avec l'adresse publique de l'application : les liens envoyés ne doivent jamais être construits à partir de l'en-tête `Host` de la requête. L'écran d'administration affiche l'état et permet d'envoyer un message d'essai, sans jamais montrer le mot de passe.
   - Invitation envoyée à une adresse, en plus du lien à copier.
@@ -66,7 +66,7 @@ libs/
 |---|---|
 | `user`, `session`, `account`, `verification` | tables de Better Auth : rôle, compte désactivé, sessions, hash argon2id ou identité OIDC (fournisseur, nommé d'après l'adresse de l'émetteur, et `sub`, couple unique), liens à usage unique hachés |
 | `invitation` | jeton haché, libellé, expiration |
-| `instance_setting` | inscriptions libres, inscription par OIDC, connexion par mot de passe masquée |
+| `instance_setting` | inscriptions libres, inscription par OIDC |
 | `profile` | date de naissance, annexe habituelle, Alsace-Moselle, taux de CSG |
 | `employer` | nom, SIRET facultatif |
 | `contract` | regroupe un ou plusieurs cachets (`work_entry`) ; employeur, dates, annexe 8 / 10 / enseignement / régime général, statut prévu / confirmé / terminé |
@@ -134,7 +134,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 5. [x] **Connexion** : création de l'administrateur au premier lancement, sessions révocables, limitation des tentatives, changement de mot de passe. *Fini quand* aucune route métier ne répond sans session.
 6. [x] **Invitations** : création, copie, révocation et expiration des liens, inscription par lien. *Fini quand* un lien ne sert qu'une fois.
 7. [x] **Écran d'administration** : inscriptions libres oui / non, liste et désactivation des comptes, réinitialisation d'un mot de passe par lien. *Fini quand* le serveur refuse l'accès aux autres comptes.
-8. [x] **Connexion OIDC** : bouton de connexion, interrupteur « inscription par OIDC » dans l'écran d'administration, liaison et déliaison depuis le profil, option pour masquer la connexion par mot de passe. *Fini quand* le parcours passe contre un fournisseur de test lancé par Docker.
+8. [x] **Connexion OIDC** : bouton de connexion, interrupteur « inscription par OIDC » dans l'écran d'administration, liaison et déliaison depuis le profil. *Fini quand* le parcours passe contre un fournisseur de test lancé par Docker.
 9. [ ] **Envoi d'e-mails** : configuration SMTP facultative et message d'essai, invitations, confirmation de l'adresse, mot de passe oublié, alerte de changement de mot de passe. *Fini quand* le parcours « mot de passe oublié » passe contre un serveur SMTP de test lancé par Docker, et que l'application fonctionne toujours sans SMTP.
 10. [ ] **Double authentification et passkeys** : modules de Better Auth, codes de secours, gestion depuis les réglages, réinitialisation par l'administrateur. *Fini quand* un compte protégé ne s'ouvre plus avec le seul mot de passe, et qu'une passkey virtuelle passe dans Playwright.
 
@@ -186,6 +186,11 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 Ordre : A → B → C → D, puis E et F sont indépendants l'un de l'autre. G peut commencer dès l'étape 20, et l'étape 36 est à avancer si vous utilisez l'application pour de vrai dès ce moment.
 
 L'interface rappelle partout que les résultats sont des estimations et que seuls France Travail et l'administration fiscale font foi. Chaque calcul montre son détail.
+
+## A faire plus tard
+
+- Export des utilisateurs (Nom, prénom, email)
+- Interdire la connexion par mot de passe
 
 ## Fichiers clés à créer
 

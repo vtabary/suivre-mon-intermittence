@@ -13,9 +13,8 @@ vi.mock('@/lib/navigation');
 const settings = {
   openRegistration: false,
   openOidcRegistration: false,
-  hidePasswordSignIn: false,
 };
-const signInOptions = { openRegistration: false, hidePasswordSignIn: false, oidc: null };
+const signInOptions = { openRegistration: false, oidc: null };
 const localMethods = { password: true, oidc: null };
 const signedIn = {
   status: 'signed-in',
@@ -464,17 +463,6 @@ describe('OpenID Connect', () => {
     expect(sentBody('POST /api/oidc/sign-in')).toEqual({});
   });
 
-  it('hides the password, but keeps it as a fallback', async () => {
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
-    answers['GET /api/sign-in-options'] = () =>
-      Response.json({ ...signInOptions, oidc, hidePasswordSignIn: true });
-    renderApp();
-    expect(await screen.findByRole('button', button)).toBeDefined();
-    expect(screen.queryByLabelText('Mot de passe')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Utiliser un mot de passe' }));
-    expect(screen.getByLabelText('Mot de passe')).toBeDefined();
-  });
-
   it('still offers the password when the options are unknown', async () => {
     answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
     answers['GET /api/sign-in-options'] = () => new Response(null, { status: 500 });
@@ -484,8 +472,7 @@ describe('OpenID Connect', () => {
 
   it('creates an account from an invitation', async () => {
     answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
-    answers['GET /api/sign-in-options'] = () =>
-      Response.json({ ...signInOptions, oidc, hidePasswordSignIn: true });
+    answers['GET /api/sign-in-options'] = () => Response.json({ ...signInOptions, oidc });
     answers['POST /api/invitations/check'] = () =>
       Response.json({ expiresAt: '2026-12-23T10:00:00.000Z' });
     answers['POST /api/oidc/sign-in'] = () => Response.json({ url });
@@ -495,7 +482,6 @@ describe('OpenID Connect', () => {
       expect(openWebsite).toHaveBeenCalledWith(url);
     });
     expect(sentBody('POST /api/oidc/sign-in')).toEqual({ invitationToken: 'secret' });
-    expect(screen.queryByLabelText('Mot de passe')).toBeNull();
   });
 
   it('links the account, then unlinks it', async () => {

@@ -38,20 +38,11 @@ test('signs in with the identity provider', async ({ page, browser }, testInfo) 
     await guest.getByRole('button', { name: 'Se déconnecter' }).click();
   });
 
-  await test.step('signs in again, with the password form hidden', async () => {
-    const hidden = page.getByRole('switch', { name: 'Masquer la connexion par mot de passe' });
-    await hidden.click();
-    await expect(hidden).toBeChecked();
+  await test.step('signs in again', async () => {
     await guest.goto('/');
-    await expect(guest.getByRole('button', button)).toBeVisible();
-    await expect(guest.getByLabel('Mot de passe')).toBeHidden();
-    await guest.getByRole('button', { name: 'Utiliser un mot de passe' }).click();
-    await expect(guest.getByLabel('Mot de passe')).toBeVisible();
     await guest.getByRole('button', button).click();
     await signInAtProvider(guest, email);
     await expect(home).toBeVisible();
-    await hidden.click();
-    await expect(hidden).not.toBeChecked();
   });
   await context.close();
 });

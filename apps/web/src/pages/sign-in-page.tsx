@@ -1,42 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 import { Link } from 'react-router';
 import { Field, FormError, readField } from '@/components/form';
 import { OidcButton } from '@/components/oidc-button';
 import { Button } from '@/components/ui/button';
-import { Loading } from '@/layout/loading';
 import { WelcomeLayout } from '@/layout/welcome-layout';
 import { describeError } from '@/lib/api';
 import { registrationPath, setSession, signIn, signInOptionsQuery } from '@/lib/session';
 
 export function SignInPage() {
   const options = useQuery(signInOptionsQuery);
-  const [passwordAsked, setPasswordAsked] = useState(false);
-
-  // Without an answer, the password is the way to sign in that always exists.
-  if (options.isPending) return <Loading />;
   const oidc = options.data?.oidc;
-  const isPasswordHidden = options.data?.hidePasswordSignIn === true && !passwordAsked;
 
   return (
     <WelcomeLayout title="Connexion">
       <div className="grid gap-5">
-        {!isPasswordHidden && (
-          <PasswordForm canRegister={options.data?.openRegistration ?? false} />
-        )}
-        {oidc && (
-          <OidcButton label={oidc.label} variant={isPasswordHidden ? 'default' : 'outline'} />
-        )}
-        {isPasswordHidden && (
-          <Button
-            variant="link"
-            onClick={() => {
-              setPasswordAsked(true);
-            }}
-          >
-            Utiliser un mot de passe
-          </Button>
-        )}
+        <PasswordForm canRegister={options.data?.openRegistration ?? false} />
+        {oidc && <OidcButton label={oidc.label} />}
       </div>
     </WelcomeLayout>
   );

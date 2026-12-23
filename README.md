@@ -94,7 +94,7 @@ Le fournisseur doit être joignable à la même adresse depuis le navigateur et 
 
 **À savoir :**
 
-- « Masquer la connexion par mot de passe » simplifie l'écran de connexion, mais n'interdit rien : un lien « Utiliser un mot de passe » reste affiché, pour se connecter si le fournisseur est en panne.
+- La connexion par mot de passe reste toujours disponible, par exemple si le fournisseur est en panne.
 - Un compte sans mot de passe ne peut pas être délié. Pour en obtenir un, demander un lien de réinitialisation à l'administrateur.
 - Un compte lié est reconnu par l'adresse du fournisseur et l'identifiant qu'il attribue. Changer `SMI_OIDC_ISSUER` rompt donc tous les liens.
 - Désactiver quelqu'un chez le fournisseur ne ferme pas ses sessions dans l'application : désactiver aussi son compte dans la page « Administration ». De même, se déconnecter de l'application ne déconnecte pas du fournisseur.

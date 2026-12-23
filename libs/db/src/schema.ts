@@ -113,8 +113,4 @@ export const instanceSetting = sqliteTable('instance_setting', {
   openOidcRegistration: integer('open_oidc_registration', { mode: 'boolean' })
     .notNull()
     .default(false),
-  /** Only hides the form, which stays available if the provider is down. */
-  hidePasswordSignIn: integer('hide_password_sign_in', { mode: 'boolean' })
-    .notNull()
-    .default(false),
 });
