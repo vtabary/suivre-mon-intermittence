@@ -37,6 +37,7 @@ apps/
   web/       React + Vite + Tailwind + shadcn, TanStack Query, React Router
   mobile/    Capacitor (Android, iOS), réutilise le build web
   desktop/   Tauri, réutilise le build web
+  e2e/       tests Playwright, contre l'image Docker
 libs/
   rules/     calculs purs : affiliation, allocation, indemnisation, impôts
   schemas/   schémas Zod partagés API / web
@@ -114,7 +115,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 1. [x] **Workspace** : Nx, pnpm, TypeScript strict, ESLint avec limites entre modules, Vitest. *Fini quand* lint, tests et build passent.
 2. [x] **API et base** : Fastify, Drizzle, SQLite, migrations au démarrage, route de santé, cible `serve` lancée par `pnpm serve`. *Fini quand* la base se crée sur un dossier vide.
 3. [x] **Interface** : React, Vite, shadcn, navigation, thème clair / sombre, mise en page mobile, cible `serve`. *Fini quand* la page affiche l'état de l'API.
-4. [ ] **Docker et CI** : image, `compose.yml`, volume, Playwright. *Fini quand* les données survivent à un redémarrage.
+4. [x] **Docker et CI** : image, `compose.yml`, volume, Playwright. *Fini quand* les données survivent à un redémarrage.
 
 **B. Comptes**
 

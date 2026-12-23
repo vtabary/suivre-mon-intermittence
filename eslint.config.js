@@ -6,7 +6,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['**/dist', '**/coverage', '.nx']),
+  globalIgnores(['**/dist', '**/coverage', '**/playwright-report', '**/test-results', '.nx']),
   js.configs.recommended,
   {
     files: ['**/*.ts', '**/*.tsx'],
@@ -42,6 +42,8 @@ export default defineConfig(
               sourceTag: 'scope:web',
               onlyDependOnLibsWithTags: ['scope:rules', 'scope:schemas'],
             },
+            // End-to-end tests only know the application through its interface.
+            { sourceTag: 'scope:e2e', onlyDependOnLibsWithTags: [] },
           ],
         },
       ],

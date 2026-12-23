@@ -1,0 +1,25 @@
+name: suivre-mon-intermittence
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    ports:
+      # Local access only by default: exposing the application is an explicit choice.
+      - '${SMI_HOST:-127.0.0.1}:${SMI_PORT:-3000}:3000'
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - data:/data
+    # Only the volume is writable, and the server needs no system privilege.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  data:

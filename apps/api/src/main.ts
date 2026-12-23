@@ -4,7 +4,11 @@ import { loadConfig } from './config.ts';
 
 const config = loadConfig(process.env);
 const database = openDatabase(config.databasePath);
-const app = buildApp({ database, logger: { level: config.logLevel } });
+const app = buildApp({
+  database,
+  webFolder: config.webFolder,
+  logger: { level: config.logLevel },
+});
 app.addHook('onClose', () => {
   database.close();
 });

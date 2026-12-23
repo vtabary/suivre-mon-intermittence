@@ -8,16 +8,23 @@ describe('loadConfig', () => {
       host: '127.0.0.1',
       port: 3000,
       databasePath: resolve('data/smi.sqlite'),
+      webFolder: undefined,
       logLevel: 'info',
     });
   });
 
   it('reads the environment', () => {
-    const config = loadConfig({ HOST: '0.0.0.0', PORT: '8080', DATA_DIR: '/data' });
+    const config = loadConfig({
+      HOST: '0.0.0.0',
+      PORT: '8080',
+      DATA_DIR: '/data',
+      WEB_DIR: '/web',
+    });
     expect(config).toMatchObject({
       host: '0.0.0.0',
       port: 8080,
       databasePath: '/data/smi.sqlite',
+      webFolder: '/web',
     });
   });
 
