@@ -8,6 +8,7 @@ describe('loadConfig', () => {
       host: '127.0.0.1',
       port: 3000,
       databasePath: resolve('data/smi.sqlite'),
+      secretPath: resolve('data/auth-secret'),
       webFolder: undefined,
       trustedProxies: [],
       logLevel: 'info',
@@ -26,6 +27,7 @@ describe('loadConfig', () => {
       host: '0.0.0.0',
       port: 8080,
       databasePath: '/data/smi.sqlite',
+      secretPath: '/data/auth-secret',
       webFolder: '/web',
       trustedProxies: ['192.168.1.2', '172.16.0.0/12'],
     });

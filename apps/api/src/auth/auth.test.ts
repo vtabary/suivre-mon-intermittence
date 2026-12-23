@@ -1,7 +1,7 @@
 import { schema } from '@smi/db';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { admin, createTestServer, type TestServer } from '../test-server.ts';
-import { sessionLifetime } from './sessions.ts';
+import { sessionLifetime } from './auth.ts';
 
 let server: TestServer;
 

@@ -54,15 +54,19 @@ describe('first launch', () => {
     expect(response.body).not.toContain('tooshort');
   });
 
-  it('stores neither the password nor the session token', async () => {
+  it('does not store the password, nor what is needed to forge a cookie', async () => {
     const browser = await server.setup();
     const stored = JSON.stringify([
       server.database.db.select().from(schema.user).all(),
       server.database.db.select().from(schema.session).all(),
     ]);
-    expect(browser.cookie).toMatch(/^[\w-]{43}$/);
     expect(stored).not.toContain(admin.password);
-    expect(stored).not.toContain(browser.cookie);
+    // Only the signed cookie opens a session: a copy of the database is not enough.
+    const forged = server.browser();
+    forged.cookie = server.database.db.select().from(schema.session).get()?.token;
+    expect(forged.cookie).toBeDefined();
+    expect(await statusOf(forged)).toBe('signed-out');
+    expect(browser.cookie).not.toBe(forged.cookie);
   });
 });
 
@@ -74,7 +78,7 @@ describe('sign-in', () => {
     const response = await browser.send('POST', '/api/session', admin);
     expect(response.statusCode).toBe(200);
     expect(response.cookies[0]).toMatchObject({
-      name: 'smi_session',
+      name: 'smi.session_token',
       path: '/api',
       httpOnly: true,
       sameSite: 'Strict',
@@ -128,16 +132,6 @@ describe('sign-in', () => {
     expect(codes.slice(0, 30).every((code) => code === 401)).toBe(true);
     expect(codes[30]).toBe(429);
   });
-
-  it('replaces the previous session of the same browser', async () => {
-    const browser = server.browser();
-    await browser.send('POST', '/api/session', admin);
-    const previous = server.browser();
-    previous.cookie = browser.cookie;
-    await browser.send('POST', '/api/session', admin);
-    expect(await statusOf(previous)).toBe('signed-out');
-    expect(await statusOf(browser)).toBe('signed-in');
-  });
 });
 
 describe('end of a session', () => {
@@ -161,7 +155,7 @@ describe('end of a session', () => {
     vi.setSystemTime(Date.now() + 29 * day);
     expect(await statusOf(browser)).toBe('signed-in');
 
-    vi.setSystemTime(Date.now() + 30 * day);
+    vi.setSystemTime(Date.now() + 30 * day + 1);
     expect(await statusOf(browser)).toBe('signed-out');
     expect((await browser.send('GET', '/api/account/sessions')).statusCode).toBe(401);
   });

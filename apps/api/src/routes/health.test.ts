@@ -5,6 +5,7 @@ import { openDatabase } from '@smi/db';
 import { healthSchema } from '@smi/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
+import { secret } from '../test-server.ts';
 
 let folder: string;
 
@@ -19,7 +20,7 @@ afterEach(() => {
 describe('GET /api/health', () => {
   it('reports a working database', async () => {
     const database = openDatabase(join(folder, 'smi.sqlite'));
-    const response = await buildApp({ database }).inject('/api/health');
+    const response = await buildApp({ secret, database }).inject('/api/health');
     expect(response.statusCode).toBe(200);
     expect(healthSchema.parse(response.json())).toEqual({ status: 'ok', database: 'ok' });
     database.close();
@@ -28,7 +29,7 @@ describe('GET /api/health', () => {
   it('answers 503 when the database is unavailable', async () => {
     const database = openDatabase(join(folder, 'smi.sqlite'));
     database.close();
-    const response = await buildApp({ database }).inject('/api/health');
+    const response = await buildApp({ secret, database }).inject('/api/health');
     expect(response.statusCode).toBe(503);
     expect(healthSchema.parse(response.json())).toEqual({ status: 'error', database: 'error' });
   });

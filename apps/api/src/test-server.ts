@@ -5,6 +5,9 @@ import { openDatabase, type DatabaseConnection } from '@smi/db';
 import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from 'fastify';
 import { buildApp, type AppOptions } from './app.ts';
 
+/** Key of the cookies in the tests. */
+export const secret = 'secret of the tests, long enough';
+
 export const admin = { email: 'admin@example.org', password: 'a long password' };
 
 /** Browser of a test: it keeps its cookie from one request to the next. */
@@ -26,11 +29,11 @@ export class TestBrowser {
       method,
       url,
       ...(body && { payload: body }),
-      ...(this.cookie !== undefined && { cookies: { smi_session: this.cookie } }),
+      ...(this.cookie !== undefined && { cookies: { 'smi.session_token': this.cookie } }),
       ...options,
     });
     for (const { name, value } of response.cookies) {
-      if (name === 'smi_session') this.cookie = value === '' ? undefined : value;
+      if (name === 'smi.session_token') this.cookie = value === '' ? undefined : value;
     }
     return response;
   }
@@ -46,10 +49,12 @@ export interface TestServer {
 }
 
 /** Builds a server on an empty database of its own. */
-export function createTestServer(options: Omit<AppOptions, 'database'> = {}): TestServer {
+export function createTestServer(
+  options: Omit<AppOptions, 'database' | 'secret'> = {},
+): TestServer {
   const folder = mkdtempSync(join(tmpdir(), 'smi-api-'));
   const database = openDatabase(join(folder, 'smi.sqlite'));
-  const app = buildApp({ database, ...options });
+  const app = buildApp({ database, secret, ...options });
   const browser = () => new TestBrowser(app);
   return {
     app,

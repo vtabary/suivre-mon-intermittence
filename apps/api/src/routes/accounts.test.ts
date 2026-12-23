@@ -5,7 +5,7 @@ import {
   managedAccountsSchema,
 } from '@smi/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { passwordResetLifetime } from '../repositories/password-resets.ts';
+import { passwordResetLifetime } from '../auth/password-resets.ts';
 import { admin, createTestServer, type TestBrowser, type TestServer } from '../test-server.ts';
 
 const guest = { email: 'guest@example.org', password: 'another password' };
@@ -81,7 +81,7 @@ it('refuses every action of the administrator to visitors and other accounts', a
     }
   }
   expect(await isSignedIn(member)).toBe(true);
-  expect(server.database.db.select().from(schema.passwordReset).all()).toEqual([]);
+  expect(server.database.db.select().from(schema.verification).all()).toEqual([]);
   expect(server.database.db.select().from(schema.instanceSetting).all()).toEqual([]);
 });
 
@@ -123,7 +123,7 @@ describe('disabled account', () => {
   });
 
   it('cannot use a session that would remain', async () => {
-    server.database.db.update(schema.user).set({ disabled: true }).run();
+    server.database.db.update(schema.user).set({ banned: true }).run();
     expect(await isSignedIn(member)).toBe(false);
   });
 
@@ -159,7 +159,7 @@ describe('password reset', () => {
     const token = await createLink();
     expect((await check(token)).json()).toMatchObject({ email: guest.email });
     expect(await isSignedIn(member)).toBe(true);
-    const stored = server.database.db.select().from(schema.passwordReset).all();
+    const stored = server.database.db.select().from(schema.verification).all();
     expect(JSON.stringify(stored)).not.toContain(token);
 
     const phone = server.browser();
@@ -189,7 +189,7 @@ describe('password reset', () => {
 
   it('refuses an expired link', async () => {
     const token = await createLink();
-    vi.setSystemTime(Date.now() + passwordResetLifetime - 1);
+    vi.setSystemTime(Date.now() + passwordResetLifetime);
     expect((await check(token)).statusCode).toBe(200);
     vi.setSystemTime(Date.now() + 1);
     await expectInvalid(token);

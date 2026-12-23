@@ -1,8 +1,7 @@
-import fastifyCookie, { type CookieSerializeOptions } from '@fastify/cookie';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { HttpError } from '../http.ts';
-import { sessionLifetime, type Session, type SessionRepository } from '../repositories/sessions.ts';
-import type { User } from '../repositories/users.ts';
+import type { Auth, Session, User } from './auth.ts';
+import { callLibrary } from './library.ts';
 
 export interface Authentication {
   session: Session;
@@ -19,39 +18,16 @@ declare module 'fastify' {
   }
 }
 
-const cookieName = 'smi_session';
-
-const cookieOptions: CookieSerializeOptions = {
-  path: '/api',
-  httpOnly: true,
-  sameSite: 'strict',
-  // Browsers ignore secure cookies on a local network without HTTPS.
-  secure: 'auto',
-};
-
-export function sendSessionCookie(reply: FastifyReply, token: string): void {
-  reply.setCookie(cookieName, token, { ...cookieOptions, maxAge: sessionLifetime / 1000 });
-}
-
-export function clearSessionCookie(reply: FastifyReply): void {
-  reply.clearCookie(cookieName, cookieOptions);
-}
-
-export function readSessionToken(request: FastifyRequest): string | undefined {
-  return request.cookies[cookieName];
-}
-
 /** Finds who sends the request, and extends their session. */
-export function authenticate(
+export async function authenticate(
+  auth: Auth,
   request: FastifyRequest,
   reply: FastifyReply,
-  sessions: SessionRepository,
-): Authentication | null {
-  const token = readSessionToken(request);
-  const found = token ? sessions.use(token) : undefined;
-  if (!token || !found) return null;
-  if (found.renewed) sendSessionCookie(reply, token);
-  return { session: found.session, user: found.user };
+): Promise<Authentication | null> {
+  if (request.headers.cookie === undefined) return null;
+  const found = await callLibrary(request, reply, (options) => auth.api.getSession(options));
+  // Disabling an account deletes its sessions. This also stops one opened at the same moment.
+  return found && !found.user.banned ? found : null;
 }
 
 /** Returns the author of a request to a protected route. */
@@ -80,11 +56,10 @@ function isCrossOrigin({ headers, host }: FastifyRequest): boolean {
  * forgetting the setting closes a route instead of exposing it. Everything under `/api/admin` is
  * reserved for administrators.
  */
-export function registerGuard(app: FastifyInstance, sessions: SessionRepository): void {
-  app.register(fastifyCookie);
+export function registerGuard(app: FastifyInstance, auth: Auth): void {
   app.decorateRequest('authentication', null);
 
-  // Runs once cookies are parsed, and before the body is read.
+  // Runs before the body is read.
   app.addHook('preParsing', async (request, reply) => {
     // The path of the route, not of the request, which can be written in several ways.
     const { url, config } = request.routeOptions;
@@ -97,7 +72,7 @@ export function registerGuard(app: FastifyInstance, sessions: SessionRepository)
       throw new HttpError(403, 'cross_origin', 'Requests from other websites are refused');
     }
     if (config.public) return;
-    request.authentication = authenticate(request, reply, sessions);
+    request.authentication = await authenticate(auth, request, reply);
     const { user } = requireAuthentication(request);
     if (adminRoute.test(url) && user.role !== 'admin') {
       throw new HttpError(403, 'forbidden', 'Only an administrator can do this');

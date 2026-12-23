@@ -1,9 +1,43 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, eq, ne, schema, type Database } from '@smi/db';
+import { asc, eq, schema, type Database } from '@smi/db';
 
-const { passwordReset, session, user } = schema;
+const { account, user, verification } = schema;
 
-export type User = typeof user.$inferSelect;
+export type StoredUser = typeof user.$inferSelect;
+type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
+/**
+ * Creates an account that signs in with a password, or returns undefined if the address is already
+ * used. The rows are those that Better Auth would write: its own sign-up cannot run in the same
+ * transaction as the use of an invitation.
+ */
+export function insertUser(
+  tx: Transaction,
+  email: string,
+  passwordHash: string,
+  role: StoredUser['role'],
+): StoredUser | undefined {
+  const now = new Date();
+  const dates = { createdAt: now, updatedAt: now };
+  const created = tx
+    .insert(user)
+    .values({ id: randomUUID(), email, role, ...dates })
+    .onConflictDoNothing({ target: user.email })
+    .returning()
+    .get() as StoredUser | undefined;
+  if (!created) return undefined;
+  tx.insert(account)
+    .values({
+      id: randomUUID(),
+      providerId: 'credential',
+      accountId: created.id,
+      userId: created.id,
+      password: passwordHash,
+      ...dates,
+    })
+    .run();
+  return created;
+}
 
 export class UserRepository {
   readonly #db: Database;
@@ -16,62 +50,35 @@ export class UserRepository {
     return this.#db.select({ id: user.id }).from(user).limit(1).get() === undefined;
   }
 
-  findById(id: string): User | undefined {
+  findById(id: string): StoredUser | undefined {
     return this.#db.select().from(user).where(eq(user.id, id)).get();
   }
 
-  findByEmail(email: string): User | undefined {
-    return this.#db.select().from(user).where(eq(user.email, email)).get();
+  list(): StoredUser[] {
+    return this.#db.select().from(user).orderBy(asc(user.createdAt)).all();
   }
 
   /** Creates the administrator, or returns undefined if an account already exists. */
-  createFirst(email: string, passwordHash: string): User | undefined {
+  createFirst(email: string, passwordHash: string): StoredUser | undefined {
     // Nothing can run between the check and the insertion, even with simultaneous requests.
     return this.#db.transaction(
       (tx) => {
         if (tx.select({ id: user.id }).from(user).limit(1).get()) return undefined;
-        return tx
-          .insert(user)
-          .values({ id: randomUUID(), email, passwordHash, role: 'admin', createdAt: new Date() })
-          .returning()
-          .get();
+        return insertUser(tx, email, passwordHash, 'admin');
       },
       { behavior: 'immediate' },
     );
   }
 
   /** Creates an ordinary account, or returns undefined if the address is already used. */
-  createMember(email: string, passwordHash: string): User | undefined {
-    return this.#db
-      .insert(user)
-      .values({ id: randomUUID(), email, passwordHash, role: 'member', createdAt: new Date() })
-      .onConflictDoNothing({ target: user.email })
-      .returning()
-      .get();
-  }
-
-  list(): User[] {
-    return this.#db.select().from(user).orderBy(asc(user.createdAt)).all();
-  }
-
-  /** Disabling an account also signs out its devices and cancels its password reset link. */
-  setDisabled(userId: string, disabled: boolean): void {
-    this.#db.transaction((tx) => {
-      tx.update(user).set({ disabled }).where(eq(user.id, userId)).run();
-      if (!disabled) return;
-      tx.delete(session).where(eq(session.userId, userId)).run();
-      tx.delete(passwordReset).where(eq(passwordReset.userId, userId)).run();
+  createMember(email: string, passwordHash: string): StoredUser | undefined {
+    return this.#db.transaction((tx) => insertUser(tx, email, passwordHash, 'member'), {
+      behavior: 'immediate',
     });
   }
 
-  /** Changes the password and signs out every other session of the account. */
-  changePassword(userId: string, passwordHash: string, keptSessionId: string): void {
-    this.#db.transaction((tx) => {
-      tx.update(user).set({ passwordHash }).where(eq(user.id, userId)).run();
-      tx.delete(passwordReset).where(eq(passwordReset.userId, userId)).run();
-      tx.delete(session)
-        .where(and(eq(session.userId, userId), ne(session.id, keptSessionId)))
-        .run();
-    });
+  /** Cancels the pending links of an account, whose identifiers are hashed by the library. */
+  cancelLinks(userId: string): void {
+    this.#db.delete(verification).where(eq(verification.value, userId)).run();
   }
 }

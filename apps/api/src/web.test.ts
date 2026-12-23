@@ -5,6 +5,7 @@ import { openDatabase, type DatabaseConnection } from '@smi/db';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.ts';
+import { secret } from './test-server.ts';
 
 const page = { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' };
 
@@ -19,7 +20,7 @@ beforeEach(() => {
   mkdirSync(join(webFolder, 'assets'), { recursive: true });
   writeFileSync(join(webFolder, 'index.html'), '<title>Interface</title>');
   writeFileSync(join(webFolder, 'assets', 'index-abc123.js'), 'start();');
-  app = buildApp({ database, webFolder });
+  app = buildApp({ secret, database, webFolder });
 });
 
 afterEach(async () => {
@@ -70,6 +71,8 @@ describe('interface', () => {
   });
 
   it('refuses to start without a built interface', () => {
-    expect(() => buildApp({ database, webFolder: join(folder, 'missing') })).toThrow(/WEB_DIR/);
+    expect(() => buildApp({ secret, database, webFolder: join(folder, 'missing') })).toThrow(
+      /WEB_DIR/,
+    );
   });
 });

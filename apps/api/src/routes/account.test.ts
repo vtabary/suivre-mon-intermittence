@@ -1,7 +1,7 @@
-import { schema } from '@smi/db';
 import { openSessionsSchema } from '@smi/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { hashPassword } from '../auth/password.ts';
+import { UserRepository } from '../repositories/users.ts';
 import { admin, createTestServer, type TestBrowser, type TestServer } from '../test-server.ts';
 
 const other = { email: 'other@example.org', password: 'another password' };
@@ -22,10 +22,7 @@ async function signIn(account = admin, userAgent = 'Phone'): Promise<TestBrowser
 
 async function createOther(): Promise<void> {
   const passwordHash = await hashPassword(other.password);
-  server.database.db
-    .insert(schema.user)
-    .values({ id: 'other', ...other, passwordHash, role: 'member', createdAt: new Date() })
-    .run();
+  new UserRepository(server.database.db).createMember(other.email, passwordHash);
 }
 
 async function listSessions(from: TestBrowser) {

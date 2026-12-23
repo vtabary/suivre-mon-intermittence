@@ -1,19 +1,28 @@
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 // Tables are declared here by the feature that first needs them.
 // After any change, run `pnpm --filter @smi/db generate` and commit the new migration.
 
 const timestamp = (name: string) => integer(name, { mode: 'timestamp_ms' });
 
+// The four tables below belong to Better Auth, which finds the columns by their property names.
+// Several of them are required by the library without being used by the application.
+
 export const user = sqliteTable('user', {
   id: text('id').primaryKey(),
   /** Always lower case, so that the unique constraint ignores the case. */
   email: text('email').notNull().unique(),
-  passwordHash: text('password_hash').notNull(),
+  emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
+  /** Not asked for: always empty. */
+  name: text('name').notNull().default(''),
+  image: text('image'),
   role: text('role', { enum: ['admin', 'member'] }).notNull(),
   /** A disabled account keeps its data, but nobody can sign in to it. */
-  disabled: integer('disabled', { mode: 'boolean' }).notNull().default(false),
+  banned: integer('banned', { mode: 'boolean' }).notNull().default(false),
+  banReason: text('ban_reason'),
+  banExpires: timestamp('ban_expires'),
   createdAt: timestamp('created_at').notNull(),
+  updatedAt: timestamp('updated_at').notNull(),
 });
 
 export const session = sqliteTable(
@@ -21,17 +30,64 @@ export const session = sqliteTable(
   {
     /** Public handle, safe to display. It does not give access to the session. */
     id: text('id').primaryKey(),
-    /** The token itself is only known by the browser. */
-    tokenHash: text('token_hash').notNull().unique(),
+    /** Useless without the signature of the cookie, whose key is outside the database. */
+    token: text('token').notNull().unique(),
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     userAgent: text('user_agent'),
+    /** Never recorded. */
+    ipAddress: text('ip_address'),
+    impersonatedBy: text('impersonated_by'),
     createdAt: timestamp('created_at').notNull(),
-    lastSeenAt: timestamp('last_seen_at').notNull(),
+    updatedAt: timestamp('updated_at').notNull(),
     expiresAt: timestamp('expires_at').notNull(),
   },
   (table) => [index('session_user_id_index').on(table.userId)],
+);
+
+/** Ways to sign in to an account. The password is the one of the provider `credential`. */
+export const account = sqliteTable(
+  'account',
+  {
+    id: text('id').primaryKey(),
+    providerId: text('provider_id').notNull(),
+    /** Identifier given by the provider, or the one of the user for a password. */
+    accountId: text('account_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** Argon2id hash. */
+    password: text('password'),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: timestamp('access_token_expires_at'),
+    refreshTokenExpiresAt: timestamp('refresh_token_expires_at'),
+    scope: text('scope'),
+    createdAt: timestamp('created_at').notNull(),
+    updatedAt: timestamp('updated_at').notNull(),
+  },
+  (table) => [
+    uniqueIndex('account_provider_account_unique').on(table.providerId, table.accountId),
+    index('account_user_id_index').on(table.userId),
+  ],
+);
+
+/** Pending single-use links, such as those that reset a password. */
+export const verification = sqliteTable(
+  'verification',
+  {
+    id: text('id').primaryKey(),
+    /** Hashed: the token itself is only in the link. */
+    identifier: text('identifier').notNull(),
+    /** Identifier of the user, for a password reset. */
+    value: text('value').notNull(),
+    expiresAt: timestamp('expires_at').notNull(),
+    createdAt: timestamp('created_at').notNull(),
+    updatedAt: timestamp('updated_at').notNull(),
+  },
+  (table) => [index('verification_identifier_index').on(table.identifier)],
 );
 
 /** Pending invitations only: a row is deleted once the link is used or revoked. */
@@ -42,17 +98,6 @@ export const invitation = sqliteTable('invitation', {
   /** Reminds the administrator who the link is for. */
   label: text('label').notNull(),
   createdAt: timestamp('created_at').notNull(),
-  expiresAt: timestamp('expires_at').notNull(),
-});
-
-/** Pending links to choose a new password: a row is deleted once the link is used. */
-export const passwordReset = sqliteTable('password_reset', {
-  /** Only one link per account: a new one replaces the previous one. */
-  userId: text('user_id')
-    .primaryKey()
-    .references(() => user.id, { onDelete: 'cascade' }),
-  /** The token itself is only in the link. */
-  tokenHash: text('token_hash').notNull().unique(),
   expiresAt: timestamp('expires_at').notNull(),
 });
 

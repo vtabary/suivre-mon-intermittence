@@ -1,11 +1,13 @@
 import { openDatabase } from '@smi/db';
 import { buildApp } from './app.ts';
+import { loadSecret } from './auth/secret.ts';
 import { loadConfig } from './config.ts';
 
 const config = loadConfig(process.env);
 const database = openDatabase(config.databasePath);
 const app = buildApp({
   database,
+  secret: loadSecret(config.secretPath),
   webFolder: config.webFolder,
   trustedProxies: config.trustedProxies,
   logger: { level: config.logLevel },

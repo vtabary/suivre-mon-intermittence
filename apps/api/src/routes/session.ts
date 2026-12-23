@@ -8,23 +8,24 @@ import {
 } from '@smi/schemas';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { AttemptLimiter, networkOf } from '../auth/attempt-limiter.ts';
-import { authenticate, clearSessionCookie, readSessionToken } from '../auth/guard.ts';
-import { openSession, toAccount } from '../auth/open-session.ts';
-import { hashPassword, verifyPassword } from '../auth/password.ts';
+import type { Auth } from '../auth/auth.ts';
+import { authenticate } from '../auth/guard.ts';
+import { callLibrary } from '../auth/library.ts';
+import { hashPassword } from '../auth/password.ts';
+import { signIn, toAccount } from '../auth/sign-in.ts';
 import { tooManyAttempts } from '../auth/too-many-attempts.ts';
 import { HttpError, parseBody } from '../http.ts';
 import type { InvitationRepository } from '../repositories/invitations.ts';
-import type { SessionRepository } from '../repositories/sessions.ts';
 import type { SettingsRepository } from '../repositories/settings.ts';
-import type { User, UserRepository } from '../repositories/users.ts';
+import type { UserRepository } from '../repositories/users.ts';
 
 const attemptDuration = 15 * 60 * 1000;
 
 /** Registers the routes that work without a session: first launch, sign-up, sign-in and sign-out. */
 export function registerSessionRoutes(
   app: FastifyInstance,
+  auth: Auth,
   users: UserRepository,
-  sessions: SessionRepository,
   invitations: InvitationRepository,
   settings: SettingsRepository,
 ): void {
@@ -37,8 +38,8 @@ export function registerSessionRoutes(
   const registrationAttempts = new AttemptLimiter(10, attemptDuration);
   const config = { public: true };
 
-  app.get('/api/session', { config }, (request, reply): SessionState => {
-    const authentication = authenticate(request, reply, sessions);
+  app.get('/api/session', { config }, async (request, reply): Promise<SessionState> => {
+    const authentication = await authenticate(auth, request, reply);
     if (authentication) return { status: 'signed-in', account: toAccount(authentication.user) };
     return { status: users.isEmpty() ? 'setup-required' : 'signed-out' };
   });
@@ -48,10 +49,9 @@ export function registerSessionRoutes(
       new HttpError(409, 'setup_already_done', 'The administrator already exists');
     if (!users.isEmpty()) throw alreadyDone();
     const { email, password } = parseBody(setupRequestSchema, request.body);
-    const user = users.createFirst(email, await hashPassword(password));
-    if (!user) throw alreadyDone();
+    if (!users.createFirst(email, await hashPassword(password))) throw alreadyDone();
     reply.code(201);
-    return openSession(request, reply, sessions, user);
+    return signIn(auth, request, reply, { email, password });
   });
 
   const invalidInvitation = () =>
@@ -72,7 +72,7 @@ export function registerSessionRoutes(
     token: string,
     email: string,
     password: string,
-  ): Promise<User> {
+  ): Promise<void> {
     // Checked first, so that strangers cannot make the server compute slow hashes.
     const invitation = invitations.find(token);
     if (!invitation) throw invalidInvitation();
@@ -82,7 +82,6 @@ export function registerSessionRoutes(
     const result = invitations.redeem(token, email, await hashPassword(password));
     if (result === 'invalid_invitation') throw invalidInvitation();
     if (result === 'email_taken') throw emailTaken();
-    return result;
   }
 
   async function signUpFreely(
@@ -90,7 +89,7 @@ export function registerSessionRoutes(
     reply: FastifyReply,
     email: string,
     password: string,
-  ): Promise<User> {
+  ): Promise<void> {
     const requireOpenRegistration = () => {
       if (settings.read().openRegistration) return;
       throw new HttpError(403, 'registration_closed', 'An invitation is required');
@@ -102,18 +101,16 @@ export function registerSessionRoutes(
     const passwordHash = await hashPassword(password);
     // The administrator can close registration during the slow hash.
     requireOpenRegistration();
-    const user = users.createMember(email, passwordHash);
-    if (!user) throw emailTaken();
-    return user;
+    if (!users.createMember(email, passwordHash)) throw emailTaken();
   }
 
   app.post('/api/accounts', { config }, async (request, reply): Promise<SessionState> => {
     const { token, email, password } = parseBody(signUpRequestSchema, request.body);
-    const user = await (token === undefined
+    await (token === undefined
       ? signUpFreely(request, reply, email, password)
       : signUpWithInvitation(reply, token, email, password));
     reply.code(201);
-    return openSession(request, reply, sessions, user);
+    return signIn(auth, request, reply, { email, password });
   });
 
   app.post('/api/session', { config }, async (request, reply): Promise<SessionState> => {
@@ -125,25 +122,24 @@ export function registerSessionRoutes(
     const wait = networkAttempts.record(network) || accountAttempts.record(accountKey);
     if (wait > 0) throw tooManyAttempts(reply, wait);
 
-    const checkedHash = users.findByEmail(email)?.passwordHash;
-    const valid = await verifyPassword(password, checkedHash);
-    // Read again: the account can be disabled or its password reset during the slow check.
-    const user = users.findByEmail(email);
-    if (!user || !valid || user.passwordHash !== checkedHash) {
-      throw new HttpError(401, 'invalid_credentials', 'Unknown account or wrong password');
+    const forgetAttempt = () => {
+      networkAttempts.refund(network);
+      accountAttempts.reset(accountKey);
+    };
+    try {
+      const state = await signIn(auth, request, reply, { email, password });
+      forgetAttempt();
+      return state;
+    } catch (error) {
+      // Only said to someone who knows the password: it reveals that the account exists.
+      if (error instanceof HttpError && error.code === 'account_disabled') forgetAttempt();
+      throw error;
     }
-    networkAttempts.refund(network);
-    accountAttempts.reset(accountKey);
-    // Only said to someone who knows the password: it reveals that the account exists.
-    if (user.disabled) throw new HttpError(403, 'account_disabled', 'The account is disabled');
-    return openSession(request, reply, sessions, user);
   });
 
   // Public, so that signing out also works with an expired session.
-  app.delete('/api/session', { config }, (request, reply) => {
-    const token = readSessionToken(request);
-    if (token) sessions.deleteByToken(token);
-    clearSessionCookie(reply);
+  app.delete('/api/session', { config }, async (request, reply) => {
+    await callLibrary(request, reply, (options) => auth.api.signOut(options));
     return reply.code(204).send();
   });
 }

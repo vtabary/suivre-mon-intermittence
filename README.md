@@ -31,7 +31,9 @@ Les réglages se placent dans un fichier `.env`, à côté de `compose.yml` :
 | `SMI_TRUSTED_PROXIES` | aucun | adresses du proxy placé devant l'application (voir ci-dessous) |
 | `LOG_LEVEL` | `info` | détail des journaux, visibles avec `docker compose logs` |
 
-La base de données est dans le volume Docker `suivre-mon-intermittence_data`. Elle est conservée quand le conteneur est arrêté, supprimé ou mis à jour. **`docker compose down --volumes` l'efface définitivement.**
+La base de données est dans le volume Docker `suivre-mon-intermittence_data`, avec le fichier `auth-secret`, créé au premier lancement : cette clé signe les cookies de connexion. Ne pas la communiquer. Si elle est perdue, une autre est créée et tout le monde doit se reconnecter.
+
+Le volume est conservé quand le conteneur est arrêté, supprimé ou mis à jour. **`docker compose down --volumes` l'efface définitivement.**
 
 ### Derrière un proxy HTTPS
 
@@ -67,6 +69,7 @@ Ces actions sont impossibles sur le compte administrateur. L'administrateur ne v
 
 - Un compte est identifié par une adresse e-mail, qui sert uniquement à se connecter : aucun e-mail n'est envoyé.
 - Le mot de passe compte au moins 12 caractères. Seule son empreinte (Argon2id) est enregistrée.
+- Une copie de la base de données seule ne permet pas de se connecter à la place de quelqu'un ; avec le fichier `auth-secret`, si. Protéger les deux.
 - Un appareil reste connecté tant qu'il est utilisé au moins une fois tous les 30 jours.
 - Après 5 échecs sur un compte, ou 30 au total, les connexions venant de la même adresse sont bloquées pendant 15 minutes au plus. Redémarrer l'application lève le blocage.
 - Les réglages permettent de changer le mot de passe, ce qui déconnecte les autres appareils, et de déconnecter les appareils un par un ou tous à la fois.
@@ -113,9 +116,11 @@ Hors Docker, le serveur se règle par variables d'environnement, toutes facultat
 | `TRUSTED_PROXIES` | aucun | adresses IP ou plages CIDR des proxys dont les en-têtes `X-Forwarded-*` sont pris en compte, séparées par des virgules |
 | `LOG_LEVEL` | `info` | détail des journaux : `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent` |
 
-La base `smi.sqlite` est créée au premier lancement, et les migrations en attente sont appliquées à chaque démarrage.
+La base `smi.sqlite` et la clé `auth-secret` sont créées dans `DATA_DIR` au premier lancement, et les migrations en attente sont appliquées à chaque démarrage.
 
 `GET /api/health` indique l'état du serveur et de la base : code 200 si tout fonctionne, 503 sinon.
+
+Les mots de passe, les sessions et la désactivation des comptes reposent sur [Better Auth](https://www.better-auth.com), configurée dans `apps/api/src/auth/auth.ts`. Ses propres routes ne sont pas exposées : celles de l'application l'appellent, et y ajoutent les invitations, les inscriptions libres et la limite de tentatives.
 
 Toute route sous `/api` exige une session, sauf si elle est déclarée avec `config: { public: true }`. Celles sous `/api/admin` sont réservées à l'administrateur. Les requêtes de modification venant d'un autre site sont refusées.
 

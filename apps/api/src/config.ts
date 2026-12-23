@@ -24,6 +24,7 @@ export interface Config {
   host: string;
   port: number;
   databasePath: string;
+  secretPath: string;
   webFolder: string | undefined;
   trustedProxies: string[];
   logLevel: string;
@@ -40,6 +41,7 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
     host: HOST,
     port: PORT,
     databasePath: resolve(DATA_DIR, 'smi.sqlite'),
+    secretPath: resolve(DATA_DIR, 'auth-secret'),
     webFolder: WEB_DIR === undefined ? undefined : resolve(WEB_DIR),
     trustedProxies: TRUSTED_PROXIES,
     logLevel: LOG_LEVEL,
