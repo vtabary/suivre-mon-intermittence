@@ -1,0 +1,66 @@
+import { cn } from 'cn';
+import { HouseIcon, SettingsIcon } from 'lucide-react';
+import { NavLink, Outlet, ScrollRestoration } from 'react-router';
+import { Logo } from '@/components/logo';
+
+const navigation = [
+  { to: '/', label: 'Accueil', icon: HouseIcon },
+  { to: '/reglages', label: 'Réglages', icon: SettingsIcon },
+];
+
+/** Bottom navigation bar on a phone, side column from the `md` breakpoint. */
+export function AppLayout() {
+  return (
+    <div className="min-h-dvh md:grid md:grid-cols-[16rem_1fr]">
+      <a
+        href="#content"
+        className="sr-only z-20 rounded-md bg-primary text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-2"
+      >
+        Aller au contenu
+      </a>
+      <header className="border-b bg-card pt-[env(safe-area-inset-top)] md:sticky md:top-0 md:h-dvh md:border-r md:border-b-0">
+        <p className="flex items-center gap-3 px-4 py-3 leading-tight font-bold tracking-tight md:px-6 md:py-6">
+          <Logo className="h-9 shrink-0" />
+          <span>
+            <span className="font-normal">Suivre mon</span>
+            <br />
+            intermittence
+          </span>
+        </p>
+        <nav
+          aria-label="Navigation principale"
+          className="fixed inset-x-0 bottom-0 z-10 border-t bg-card pb-[env(safe-area-inset-bottom)] md:static md:border-t-0 md:px-3 md:pb-0"
+        >
+          <ul className="flex md:flex-col md:gap-1">
+            {navigation.map(({ to, label, icon: Icon }) => (
+              <li key={to} className="flex-1">
+                <NavLink
+                  to={to}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset md:min-h-10 md:flex-row md:justify-start md:gap-3 md:rounded-md md:px-3 md:text-sm',
+                      isActive
+                        ? 'text-primary md:bg-accent md:text-accent-foreground'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )
+                  }
+                >
+                  <Icon aria-hidden="true" className="size-5 md:size-4" />
+                  {label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </header>
+      <main
+        id="content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-4xl px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] outline-none md:px-8 md:py-8"
+      >
+        <Outlet />
+      </main>
+      <ScrollRestoration />
+    </div>
+  );
+}

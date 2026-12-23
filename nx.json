@@ -14,7 +14,13 @@
       "!{projectRoot}/data/**",
       "sharedGlobals"
     ],
-    "production": ["default", "!{projectRoot}/src/**/*.test.ts", "!{projectRoot}/vitest.config.ts"]
+    "production": [
+      "default",
+      "!{projectRoot}/src/**/*.test.ts",
+      "!{projectRoot}/src/**/*.test.tsx",
+      "!{projectRoot}/src/test-setup.ts",
+      "!{projectRoot}/vitest.config.ts"
+    ]
   },
   "targetDefaults": {
     "serve": {
