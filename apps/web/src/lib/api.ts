@@ -67,6 +67,18 @@ const messages: Partial<Record<ErrorCode, string>> = {
     'Les inscriptions sont fermées. Demandez un lien d’invitation à l’administrateur.',
   email_taken: 'Un compte utilise déjà cette adresse e-mail.',
   too_many_attempts: 'Trop de tentatives. Réessayez dans 15 minutes.',
+  password_required:
+    'Ce compte n’a pas de mot de passe. Demandez d’abord un lien de réinitialisation à l’administrateur pour en choisir un.',
+  oidc_unavailable: 'Le fournisseur d’identité ne répond pas. Réessayez dans un instant.',
+  oidc_cancelled: 'La connexion a été annulée.',
+  oidc_expired:
+    'La demande de connexion n’est plus valable. Recommencez, depuis l’adresse habituelle de l’application.',
+  oidc_email_missing: 'Le fournisseur d’identité n’a pas transmis d’adresse e-mail valide.',
+  oidc_account_not_linked:
+    'Un compte utilise déjà cette adresse e-mail. Connectez-vous avec son mot de passe, puis liez-le depuis les réglages.',
+  oidc_already_linked: 'Cette identité est déjà liée à un autre compte.',
+  oidc_failed:
+    'La connexion avec le fournisseur d’identité a échoué. Si cela se reproduit, prévenez l’administrateur.',
 };
 
 /** Explains a failure to the user. */

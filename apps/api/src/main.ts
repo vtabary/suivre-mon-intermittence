@@ -10,6 +10,7 @@ const app = buildApp({
   secret: loadSecret(config.secretPath),
   webFolder: config.webFolder,
   trustedProxies: config.trustedProxies,
+  oidc: config.oidc,
   logger: { level: config.logLevel },
 });
 app.addHook('onClose', () => {

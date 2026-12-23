@@ -1,4 +1,5 @@
 import { AccountCard } from '@/components/account-card';
+import { OidcLinkCard } from '@/components/oidc-link-card';
 import { PasswordCard } from '@/components/password-card';
 import { SessionsCard } from '@/components/sessions-card';
 import { ThemePicker } from '@/components/theme-picker';
@@ -22,6 +23,7 @@ export function SettingsPage() {
           </CardContent>
         </Card>
         <PasswordCard />
+        <OidcLinkCard />
         <SessionsCard />
       </div>
     </Page>

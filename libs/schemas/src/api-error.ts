@@ -15,6 +15,14 @@ export const errorCodes = [
   'registration_closed',
   'email_taken',
   'too_many_attempts',
+  'password_required',
+  'oidc_unavailable',
+  'oidc_cancelled',
+  'oidc_expired',
+  'oidc_email_missing',
+  'oidc_account_not_linked',
+  'oidc_already_linked',
+  'oidc_failed',
   'not_found',
 ] as const;
 

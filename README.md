@@ -10,7 +10,7 @@ Une application Android, iOS et desktop permet également d'accéder aux fonctio
 
 ## Installation
 
-L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes et gérer les comptes, mais il n'y a pas encore de saisie.
+L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes et se connecter avec un fournisseur d'identité, mais il n'y a pas encore de saisie.
 
 Depuis une copie du dépôt :
 
@@ -22,13 +22,15 @@ Ouvrir ensuite <http://127.0.0.1:3000> et créer le premier compte, qui sera l'a
 
 Pour mettre à jour, récupérer la nouvelle version du dépôt et relancer la même commande.
 
-Les réglages se placent dans un fichier `.env`, à côté de `compose.yml` :
+Les réglages se placent dans un fichier `.env`, à côté de `compose.yml`. Le modèle [sample.env](sample.env) les décrit tous : le copier avec `cp sample.env .env`, puis retirer le `#` devant ceux à changer.
 
 | Variable | Défaut | Effet |
 |---|---|---|
 | `SMI_HOST` | `127.0.0.1` | adresse d'écoute sur la machine ; `0.0.0.0` rend l'application accessible depuis le réseau, en HTTP non chiffré et sans tenir compte de certains pare-feu comme `ufw` |
 | `SMI_PORT` | `3000` | port d'écoute sur la machine |
 | `SMI_TRUSTED_PROXIES` | aucun | adresses du proxy placé devant l'application (voir ci-dessous) |
+| `SMI_PUBLIC_URL` | aucun | adresse à laquelle on ouvre l'application, par exemple `https://smi.example.org`, sans chemin ; obligatoire avec OIDC |
+| `SMI_OIDC_…` | aucun | connexion avec un fournisseur d'identité (voir [plus bas](#se-connecter-avec-un-fournisseur-didentité-oidc)) |
 | `LOG_LEVEL` | `info` | détail des journaux, visibles avec `docker compose logs` |
 
 La base de données est dans le volume Docker `suivre-mon-intermittence_data`, avec le fichier `auth-secret`, créé au premier lancement : cette clé signe les cookies de connexion. Ne pas la communiquer. Si elle est perdue, une autre est créée et tout le monde doit se reconnecter.
@@ -64,6 +66,39 @@ La page « Administration » liste les comptes et permet de :
 - **réinitialiser un mot de passe** : l'application crée un lien à transmettre soi-même, par un moyen privé. Il ne sert qu'une fois, dans les 24 heures, et n'est affiché qu'à sa création. En créer un autre annule le précédent. L'ancien mot de passe reste valable tant que le lien n'a pas servi ; ensuite, les autres appareils du compte sont déconnectés.
 
 Ces actions sont impossibles sur le compte administrateur. L'administrateur ne voit pas les données des autres comptes dans l'application, mais il pourrait utiliser lui-même un lien de réinitialisation pour entrer dans un compte : la personne le remarquerait, car son mot de passe ne fonctionnerait plus.
+
+### Se connecter avec un fournisseur d'identité (OIDC)
+
+En plus des mots de passe, l'application accepte un fournisseur compatible OpenID Connect : Authentik, Authelia, Keycloak, Dex…
+
+1. Chez le fournisseur, créer un client « confidentiel » (avec un secret), de type « Authorization Code », avec les portées `openid` et `email`. Lui déclarer l'adresse de retour `https://smi.example.org/api/oidc/callback`, en remplaçant le début par celle de l'application.
+2. Dans le fichier `.env`, renseigner `SMI_PUBLIC_URL` et ces variables, puis relancer `docker compose up --detach` :
+
+| Variable | Effet |
+|---|---|
+| `SMI_OIDC_ISSUER` | adresse du fournisseur (« issuer »), sans `/.well-known/openid-configuration` |
+| `SMI_OIDC_CLIENT_ID` | identifiant du client |
+| `SMI_OIDC_CLIENT_SECRET` | secret du client |
+| `SMI_OIDC_LABEL` | facultatif : nom affiché sur le bouton « Continuer avec … » (`OpenID` par défaut) |
+
+3. Dans la page « Administration », vérifier que le fournisseur est « Joignable ». Le secret n'y est jamais affiché.
+
+Le fournisseur doit être joignable à la même adresse depuis le navigateur et depuis le conteneur. Il doit signer ses jetons avec une clé asymétrique (RS256 par exemple) : dans Authentik, choisir une « clé de signature ». Le client s'authentifie par la méthode `client_secret_basic`.
+
+**Qui peut se connecter :**
+
+- Un compte existant se lie depuis les réglages, une fois connecté, puis se délie de la même façon. Une adresse e-mail identique ne suffit jamais à donner accès à un compte.
+- Un lien d'invitation permet aussi de créer son compte avec le fournisseur.
+- L'interrupteur « Inscription avec … » de la page « Administration » crée un compte à la première connexion de toute personne que le fournisseur accepte. Il est désactivé par défaut, et indépendant des inscriptions libres.
+- Le premier compte, administrateur, est toujours créé avec un mot de passe.
+
+**À savoir :**
+
+- « Masquer la connexion par mot de passe » simplifie l'écran de connexion, mais n'interdit rien : un lien « Utiliser un mot de passe » reste affiché, pour se connecter si le fournisseur est en panne.
+- Un compte sans mot de passe ne peut pas être délié. Pour en obtenir un, demander un lien de réinitialisation à l'administrateur.
+- Un compte lié est reconnu par l'adresse du fournisseur et l'identifiant qu'il attribue. Changer `SMI_OIDC_ISSUER` rompt donc tous les liens.
+- Désactiver quelqu'un chez le fournisseur ne ferme pas ses sessions dans l'application : désactiver aussi son compte dans la page « Administration ». De même, se déconnecter de l'application ne déconnecte pas du fournisseur.
+- Les jetons du fournisseur ne sont pas conservés.
 
 ### Comptes et connexion
 
@@ -114,6 +149,9 @@ Hors Docker, le serveur se règle par variables d'environnement, toutes facultat
 | `DATA_DIR` | `data` | dossier de la base de données ; un chemin relatif part du dossier de lancement, soit `apps/api/data` avec les commandes ci-dessus |
 | `WEB_DIR` | aucun | dossier de l'interface compilée à distribuer ; sans lui, le serveur ne fournit que l'API |
 | `TRUSTED_PROXIES` | aucun | adresses IP ou plages CIDR des proxys dont les en-têtes `X-Forwarded-*` sont pris en compte, séparées par des virgules |
+| `PUBLIC_URL` | aucun | adresse de l'application dans le navigateur, sans chemin ; obligatoire avec OIDC, `http://127.0.0.1:5173` en développement |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | aucun | fournisseur d'identité ; à renseigner tous les trois |
+| `OIDC_LABEL` | `OpenID` | nom du fournisseur affiché sur les boutons |
 | `LOG_LEVEL` | `info` | détail des journaux : `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent` |
 
 La base `smi.sqlite` et la clé `auth-secret` sont créées dans `DATA_DIR` au premier lancement, et les migrations en attente sont appliquées à chaque démarrage.
@@ -121,6 +159,8 @@ La base `smi.sqlite` et la clé `auth-secret` sont créées dans `DATA_DIR` au p
 `GET /api/health` indique l'état du serveur et de la base : code 200 si tout fonctionne, 503 sinon.
 
 Les mots de passe, les sessions et la désactivation des comptes reposent sur [Better Auth](https://www.better-auth.com), configurée dans `apps/api/src/auth/auth.ts`. Ses propres routes ne sont pas exposées : celles de l'application l'appellent, et y ajoutent les invitations, les inscriptions libres et la limite de tentatives.
+
+La connexion OIDC (`apps/api/src/auth/oidc.ts`) utilise une seconde instance de Better Auth, créée à la première utilisation : un fournisseur en panne n'empêche ni le démarrage, ni la connexion par mot de passe. Seul le retour du fournisseur, `GET /api/oidc/callback`, est transmis à une route de la bibliothèque.
 
 Toute route sous `/api` exige une session, sauf si elle est déclarée avec `config: { public: true }`. Celles sous `/api/admin` sont réservées à l'administrateur. Les requêtes de modification venant d'un autre site sont refusées.
 
@@ -136,9 +176,9 @@ Le logo est dans `apps/web/src/components/logo.tsx`, le favicon et l'icône pour
 
 ### Tests de bout en bout
 
-`pnpm e2e` construit l'image Docker, la lance sur un volume vide, crée le compte administrateur et parcourt l'application avec [Playwright](https://playwright.dev), en tailles ordinateur et téléphone. Il vérifie aussi que les données survivent au remplacement du conteneur. Tout est supprimé à la fin, sans toucher à une instance déjà installée sur la machine.
+`pnpm e2e` construit l'image Docker, la lance sur un volume vide, crée le compte administrateur et parcourt l'application avec [Playwright](https://playwright.dev), en tailles ordinateur et téléphone. Il vérifie aussi que les données survivent au remplacement du conteneur, et la connexion OIDC avec un fournisseur [Dex](https://dexidp.io), ajouté par `apps/e2e/compose.yml`. Tout est supprimé à la fin, sans toucher à une instance déjà installée sur la machine.
 
-Il faut Docker et, la première fois, le navigateur de test : `pnpm --filter @smi/e2e exec playwright install --only-shell chromium`. Le port `3100` est utilisé, ou celui de la variable `E2E_PORT`.
+Il faut Docker et, la première fois, le navigateur de test : `pnpm --filter @smi/e2e exec playwright install --only-shell chromium`. Les ports `3100` et `3101` sont utilisés, ou ceux des variables `E2E_PORT` et `E2E_OIDC_PORT`.
 
 Sur GitHub, `.github/workflows/ci.yml` lance `pnpm check` et `pnpm e2e` à chaque modification de `main` et à chaque pull request.
 

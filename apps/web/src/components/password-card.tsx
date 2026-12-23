@@ -8,18 +8,22 @@ import {
 } from '@/components/new-password-fields';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { changePassword, openSessionsQuery } from '@/lib/account';
+import { changePassword, openSessionsQuery, signInMethodsQuery } from '@/lib/account';
 import { describeError } from '@/lib/api';
 import { sessionQuery } from '@/lib/session';
 
 export function PasswordCard() {
   const client = useQueryClient();
   const { data: session } = useQuery(sessionQuery);
+  const { data: methods } = useQuery(signInMethodsQuery);
   const [mismatch, setMismatch] = useState(false);
   const { mutate, isPending, isSuccess, error } = useMutation({
     mutationFn: changePassword,
     onSuccess: () => client.invalidateQueries({ queryKey: openSessionsQuery.queryKey }),
   });
+
+  // The account only signs in with the identity provider.
+  if (methods?.password === false) return null;
 
   return (
     <Card>

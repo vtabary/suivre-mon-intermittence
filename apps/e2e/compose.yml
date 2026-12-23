@@ -1,0 +1,53 @@
+# Added to the `compose.yml` of the application during the end-to-end tests only.
+services:
+  app:
+    environment:
+      PUBLIC_URL: http://127.0.0.1:${SMI_PORT}
+      OIDC_ISSUER: http://oidc.test:5556
+      OIDC_CLIENT_ID: smi
+      OIDC_CLIENT_SECRET: secret-of-the-tests
+      OIDC_LABEL: Dex
+
+  oidc:
+    image: ghcr.io/dexidp/dex:v2.45.1
+    command: [dex, serve, /etc/dex/tests.yaml]
+    networks:
+      default:
+        # The browser of the tests knows the provider by the same address.
+        aliases: [oidc.test]
+    ports:
+      - 127.0.0.1:${OIDC_PORT}:5556
+    configs:
+      - source: oidc
+        target: /etc/dex/tests.yaml
+
+configs:
+  oidc:
+    content: |
+      issuer: http://oidc.test:5556
+      storage:
+        type: memory
+      web:
+        http: 0.0.0.0:5556
+      oauth2:
+        skipApprovalScreen: true
+      staticClients:
+        - id: smi
+          name: Suivre mon intermittence
+          secret: secret-of-the-tests
+          redirectURIs: ['http://127.0.0.1:${SMI_PORT}/api/oidc/callback']
+      enablePasswordDB: true
+      # The password of everyone is "password".
+      staticPasswords:
+        - email: guest-desktop@example.org
+          userID: guest-desktop
+          username: guest-desktop
+          hash: &hash $$2a$$10$$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W
+        - email: guest-mobile@example.org
+          userID: guest-mobile
+          username: guest-mobile
+          hash: *hash
+        - email: administrator@example.org
+          userID: administrator
+          username: administrator
+          hash: *hash

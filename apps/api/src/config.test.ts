@@ -11,6 +11,7 @@ describe('loadConfig', () => {
       secretPath: resolve('data/auth-secret'),
       webFolder: undefined,
       trustedProxies: [],
+      oidc: undefined,
       logLevel: 'info',
     });
   });
@@ -39,5 +40,47 @@ describe('loadConfig', () => {
 
   it('rejects a trusted proxy that is not an address', () => {
     expect(() => loadConfig({ TRUSTED_PROXIES: 'proxy.local' })).toThrow(/TRUSTED_PROXIES/);
+  });
+
+  describe('OpenID Connect', () => {
+    const complete = {
+      PUBLIC_URL: 'https://smi.example.org/',
+      OIDC_ISSUER: 'https://auth.example.org/application/o/smi/',
+      OIDC_CLIENT_ID: 'smi',
+      OIDC_CLIENT_SECRET: 'a secret',
+    };
+
+    it('reads the provider', () => {
+      expect(loadConfig({ ...complete, OIDC_LABEL: 'Authentik' }).oidc).toEqual({
+        issuer: 'https://auth.example.org/application/o/smi',
+        clientId: 'smi',
+        clientSecret: 'a secret',
+        label: 'Authentik',
+        redirectUri: 'https://smi.example.org/api/oidc/callback',
+      });
+    });
+
+    it('is off when Docker Compose passes empty settings', () => {
+      const empty = Object.fromEntries(Object.keys(complete).map((name) => [name, '']));
+      expect(loadConfig({ ...empty, OIDC_LABEL: '' }).oidc).toBeUndefined();
+      expect(loadConfig({ PUBLIC_URL: complete.PUBLIC_URL }).oidc).toBeUndefined();
+    });
+
+    it.each(Object.keys(complete))('names %s when only this one is missing', (name) => {
+      expect(() => loadConfig({ ...complete, [name]: '' })).toThrow(new RegExp(`needs ${name}$`));
+    });
+
+    it('does not repeat the secret in the error', () => {
+      const load = () => loadConfig({ OIDC_CLIENT_SECRET: complete.OIDC_CLIENT_SECRET });
+      expect(load).toThrow(/OIDC_ISSUER/);
+      expect(load).not.toThrow(/a secret/);
+    });
+
+    it.each(['smi.example.org', 'ftp://smi.example.org', 'https://example.org/smi'])(
+      'rejects the public address %s',
+      (PUBLIC_URL) => {
+        expect(() => loadConfig({ ...complete, PUBLIC_URL })).toThrow(/PUBLIC_URL/);
+      },
+    );
   });
 });

@@ -1,12 +1,22 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { openWebsite } from '@/lib/navigation';
 import { createQueryClient } from '@/lib/query-client';
 import { setThemePreference } from '@/lib/theme';
 import { routes } from '@/routes';
 
+vi.mock('@/lib/navigation');
+
+const settings = {
+  openRegistration: false,
+  openOidcRegistration: false,
+  hidePasswordSignIn: false,
+};
+const signInOptions = { openRegistration: false, hidePasswordSignIn: false, oidc: null };
+const localMethods = { password: true, oidc: null };
 const signedIn = {
   status: 'signed-in',
   account: { id: '1', email: 'camille@example.org', role: 'admin' },
@@ -44,11 +54,14 @@ beforeEach(() => {
     'GET /api/session': () => Response.json(signedIn),
     'GET /api/health': () => Response.json(healthy),
     'GET /api/account/sessions': () => Response.json([]),
-    'GET /api/sign-in-options': () => Response.json({ openRegistration: false }),
-    'GET /api/admin/settings': () => Response.json({ openRegistration: false }),
+    'GET /api/account/sign-in-methods': () => Response.json(localMethods),
+    'GET /api/sign-in-options': () => Response.json(signInOptions),
+    'GET /api/admin/settings': () => Response.json(settings),
+    'GET /api/admin/oidc': () => Response.json(null),
     'GET /api/admin/accounts': () => Response.json([]),
     'GET /api/admin/invitations': () => Response.json([]),
   };
+  vi.mocked(openWebsite).mockReset();
   fetchMock.mockReset();
   fetchMock.mockImplementation(async (path, init) => {
     const answer = answers[`${init?.method ?? 'GET'} ${path as string}`];
@@ -327,11 +340,11 @@ describe('administration', () => {
   const other = { ...own, id: '2', email: 'other@example.org', role: 'member' };
 
   it('opens and closes registration', async () => {
-    let settings = { openRegistration: false };
-    answers['GET /api/admin/settings'] = () => Response.json(settings);
+    let saved = settings;
+    answers['GET /api/admin/settings'] = () => Response.json(saved);
     answers['PUT /api/admin/settings'] = () => {
-      settings = { openRegistration: !settings.openRegistration };
-      return Response.json(settings);
+      saved = { ...saved, openRegistration: !saved.openRegistration };
+      return Response.json(saved);
     };
     renderApp('/administration');
     const control = await screen.findByRole<HTMLButtonElement>('switch', {
@@ -344,7 +357,7 @@ describe('administration', () => {
     await waitFor(() => {
       expect(control.getAttribute('aria-checked')).toBe('true');
     });
-    expect(sentBody('PUT /api/admin/settings')).toEqual({ openRegistration: true });
+    expect(sentBody('PUT /api/admin/settings')).toEqual({ ...settings, openRegistration: true });
   });
 
   it('leaves registration closed when the change fails', async () => {
@@ -399,7 +412,8 @@ describe('open registration', () => {
   });
 
   it('creates an account from the sign-in form', async () => {
-    answers['GET /api/sign-in-options'] = () => Response.json({ openRegistration: true });
+    answers['GET /api/sign-in-options'] = () =>
+      Response.json({ ...signInOptions, openRegistration: true });
     answers['POST /api/accounts'] = () => {
       answers['GET /api/session'] = () => Response.json(signedIn);
       return Response.json(signedIn, { status: 201 });
@@ -424,6 +438,142 @@ describe('open registration', () => {
     await userEvent.click(screen.getByRole('link', { name: 'J’ai déjà un compte' }));
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Créer un compte' })).toBeNull();
+  });
+});
+
+describe('OpenID Connect', () => {
+  const oidc = { label: 'Authentik' };
+  const url = 'https://auth.example.org/authorize?state=1';
+  const button = { name: 'Continuer avec Authentik' };
+
+  it('signs in with the provider, next to the password', async () => {
+    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/sign-in-options'] = () => Response.json({ ...signInOptions, oidc });
+    answers['POST /api/oidc/sign-in'] = refuse(502, 'oidc_unavailable');
+    renderApp();
+    await userEvent.click(await screen.findByRole('button', button));
+    expect((await screen.findByRole('alert')).textContent).toContain('ne répond pas');
+    expect(screen.getByLabelText('Mot de passe')).toBeDefined();
+    expect(openWebsite).not.toHaveBeenCalled();
+
+    answers['POST /api/oidc/sign-in'] = () => Response.json({ url });
+    await userEvent.click(screen.getByRole('button', button));
+    await waitFor(() => {
+      expect(openWebsite).toHaveBeenCalledWith(url);
+    });
+    expect(sentBody('POST /api/oidc/sign-in')).toEqual({});
+  });
+
+  it('hides the password, but keeps it as a fallback', async () => {
+    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/sign-in-options'] = () =>
+      Response.json({ ...signInOptions, oidc, hidePasswordSignIn: true });
+    renderApp();
+    expect(await screen.findByRole('button', button)).toBeDefined();
+    expect(screen.queryByLabelText('Mot de passe')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Utiliser un mot de passe' }));
+    expect(screen.getByLabelText('Mot de passe')).toBeDefined();
+  });
+
+  it('still offers the password when the options are unknown', async () => {
+    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/sign-in-options'] = () => new Response(null, { status: 500 });
+    renderApp();
+    expect(await screen.findByLabelText('Mot de passe')).toBeDefined();
+  });
+
+  it('creates an account from an invitation', async () => {
+    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/sign-in-options'] = () =>
+      Response.json({ ...signInOptions, oidc, hidePasswordSignIn: true });
+    answers['POST /api/invitations/check'] = () =>
+      Response.json({ expiresAt: '2026-12-23T10:00:00.000Z' });
+    answers['POST /api/oidc/sign-in'] = () => Response.json({ url });
+    renderApp('/invitation#secret');
+    await userEvent.click(await screen.findByRole('button', button));
+    await waitFor(() => {
+      expect(openWebsite).toHaveBeenCalledWith(url);
+    });
+    expect(sentBody('POST /api/oidc/sign-in')).toEqual({ invitationToken: 'secret' });
+    expect(screen.queryByLabelText('Mot de passe')).toBeNull();
+  });
+
+  it('links the account, then unlinks it', async () => {
+    let linked = false;
+    answers['GET /api/account/sign-in-methods'] = () =>
+      Response.json({ password: true, oidc: { ...oidc, linked } });
+    answers['POST /api/account/oidc'] = () => Response.json({ url });
+    answers['DELETE /api/account/oidc'] = () => {
+      linked = false;
+      return new Response(null, { status: 204 });
+    };
+    renderApp('/reglages');
+    await userEvent.click(await screen.findByRole('button', { name: 'Lier mon compte' }));
+    await waitFor(() => {
+      expect(openWebsite).toHaveBeenCalledWith(url);
+    });
+    cleanup();
+
+    linked = true;
+    renderApp('/reglages');
+    await userEvent.click(await screen.findByRole('button', { name: 'Délier mon compte' }));
+    expect(await screen.findByRole('button', { name: 'Lier mon compte' })).toBeDefined();
+  });
+
+  it('does not offer to remove the only way to sign in', async () => {
+    answers['GET /api/account/sign-in-methods'] = () =>
+      Response.json({ password: false, oidc: { ...oidc, linked: true } });
+    renderApp('/reglages');
+    expect(await screen.findByText(/seul moyen de connexion/)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Délier mon compte' })).toBeNull();
+    expect(screen.queryByLabelText('Mot de passe actuel')).toBeNull();
+  });
+
+  it('shows the provider and its settings to the administrator', async () => {
+    answers['GET /api/admin/oidc'] = () =>
+      Response.json({
+        ...oidc,
+        issuer: 'https://auth.example.org',
+        clientId: 'smi',
+        redirectUri: 'https://smi.example.org/api/oidc/callback',
+        reachable: false,
+      });
+    answers['PUT /api/admin/settings'] = () =>
+      Response.json({ ...settings, openOidcRegistration: true });
+    renderApp('/administration');
+    expect(await screen.findByText('Injoignable')).toBeDefined();
+    expect(screen.getByText('https://smi.example.org/api/oidc/callback')).toBeDefined();
+    const name = 'Inscription avec Authentik';
+    const control = await screen.findByRole<HTMLButtonElement>('switch', { name });
+    await waitFor(() => {
+      expect(control.disabled).toBe(false);
+    });
+    await userEvent.click(control);
+    await waitFor(() => {
+      expect(control.getAttribute('aria-checked')).toBe('true');
+    });
+    expect(sentBody('PUT /api/admin/settings')).toEqual({
+      ...settings,
+      openOidcRegistration: true,
+    });
+  });
+
+  it('hides the settings of a provider that is not configured', async () => {
+    renderApp('/administration');
+    expect(await screen.findByText(/Aucun fournisseur n’est configuré/)).toBeDefined();
+    expect(screen.getAllByRole('switch')).toHaveLength(1);
+  });
+
+  it.each([
+    ['registration_closed', /inscriptions sont fermées/],
+    ['oidc_account_not_linked', /puis liez-le depuis les réglages/],
+    ['anything', /a échoué/],
+  ])('explains the failure "%s"', async (code, message) => {
+    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    renderApp(`/connexion-externe#${code}`);
+    expect(await screen.findByText(message)).toBeDefined();
+    await userEvent.click(await screen.findByRole('link', { name: 'Revenir à la connexion' }));
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeDefined();
   });
 });
 

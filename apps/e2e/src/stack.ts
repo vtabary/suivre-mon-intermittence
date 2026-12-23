@@ -3,18 +3,30 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const port = process.env['E2E_PORT'] ?? '3100';
+const oidcPort = process.env['E2E_OIDC_PORT'] ?? '3101';
 
 export const baseURL = `http://127.0.0.1:${port}`;
 
-const environment = { ...process.env, SMI_HOST: '127.0.0.1', SMI_PORT: port };
+/** Lets the browser reach the identity provider by the address that the application uses. */
+export const hostRules = `MAP oidc.test:5556 127.0.0.1:${oidcPort}`;
+
+const environment = { ...process.env, SMI_HOST: '127.0.0.1', SMI_PORT: port, OIDC_PORT: oidcPort };
 // A project name of its own keeps the tests away from the containers and data of a real instance.
-const project = ['compose', '--project-name', 'smi-e2e', '--file', 'compose.yml'];
+const project = [
+  'compose',
+  '--project-name',
+  'smi-e2e',
+  '--file',
+  'compose.yml',
+  '--file',
+  'apps/e2e/compose.yml',
+];
 
 function compose(...args: string[]): void {
   execFileSync('docker', [...project, ...args], { cwd: root, env: environment, stdio: 'inherit' });
 }
 
-/** Builds the image, then waits until the container reports itself healthy. */
+/** Builds the image, then waits until the application reports itself healthy. */
 export function start(): void {
   compose('up', '--build', '--wait');
 }

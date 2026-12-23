@@ -3,6 +3,7 @@ import { passwordMaxLength, passwordMinLength } from '@smi/schemas';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { admin } from 'better-auth/plugins/admin';
+import { genericOAuth, type GenericOAuthConfig } from 'better-auth/plugins/generic-oauth';
 import { hashPassword, verifyPassword } from './password.ts';
 
 /** A session ends when it has not been used for this long. */
@@ -13,10 +14,28 @@ type ActiveSession = Auth['$Infer']['Session'];
 export type User = ActiveSession['user'];
 export type Session = ActiveSession['session'];
 
+/** Throws to refuse the account that a first sign-in with OpenID Connect would create. */
+export type AdmitUser = (user: { email: string }) => Promise<void>;
+
+// The application only needs to know who signs in, not to act on their behalf at the provider.
+const forgetTokens = () =>
+  Promise.resolve({
+    data: {
+      accessToken: null,
+      refreshToken: null,
+      idToken: null,
+      accessTokenExpiresAt: null,
+      refreshTokenExpiresAt: null,
+      scope: null,
+    },
+  });
+
 export interface AuthOptions {
   database: DatabaseConnection;
   /** Signs the cookies. Without it, the tokens stored in the database are useless. */
   secret: string;
+  /** Signs in with OpenID Connect. See `oidc.ts`. */
+  oidc?: { provider: GenericOAuthConfig; admitUser: AdmitUser } | undefined;
   logError?: ((message: string) => void) | undefined;
 }
 
@@ -24,7 +43,7 @@ export interface AuthOptions {
  * Configures Better Auth. Its own HTTP routes are deliberately not exposed: the application calls
  * it from its routes, which decide what is allowed.
  */
-export function createAuth({ database, secret, logError }: AuthOptions) {
+export function createAuth({ database, secret, oidc, logError }: AuthOptions) {
   const { db } = database;
   return betterAuth({
     appName: 'Suivre mon intermittence',
@@ -57,7 +76,20 @@ export function createAuth({ database, secret, logError }: AuthOptions) {
       freshAge: 0,
     },
     verification: { storeIdentifier: 'hashed' },
+    account: {
+      // Encrypted in the browser: strangers who start a sign-in do not fill the database.
+      storeStateStrategy: 'cookie',
+      updateAccountOnSignIn: false,
+      accountLinking: {
+        // An address proves nothing: only a signed-in person links their account.
+        disableImplicitLinking: true,
+        allowDifferentEmails: true,
+        trustedProviders: oidc ? [oidc.provider.providerId] : [],
+      },
+    },
     databaseHooks: {
+      user: { create: { before: async (user) => oidc?.admitUser(user) } },
+      account: { create: { before: forgetTokens }, update: { before: forgetTokens } },
       session: {
         create: {
           // The library only removes an expired session when its own device comes back.
@@ -75,9 +107,14 @@ export function createAuth({ database, secret, logError }: AuthOptions) {
       // Added according to each request: a local network has no HTTPS. See `library.ts`.
       useSecureCookies: false,
       defaultCookieAttributes: { path: '/api', httpOnly: true, sameSite: 'strict' },
+      // Needed when the provider sends the browser back, which is a navigation between websites.
+      cookies: { oauth_state: { attributes: { sameSite: 'lax' } } },
       ipAddress: { disableIpTracking: true },
       database: { generateId: 'uuid' },
     },
-    plugins: [admin({ defaultRole: 'member' })],
+    plugins: [
+      admin({ defaultRole: 'member' }),
+      genericOAuth({ config: oidc ? [oidc.provider] : [] }),
+    ],
   });
 }

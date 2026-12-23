@@ -13,7 +13,7 @@ import { authenticate } from '../auth/guard.ts';
 import { callLibrary } from '../auth/library.ts';
 import { hashPassword } from '../auth/password.ts';
 import { signIn, toAccount } from '../auth/sign-in.ts';
-import { HttpError, parseBody } from '../http.ts';
+import { HttpError, invalidInvitation, parseBody } from '../http.ts';
 import type { InvitationRepository } from '../repositories/invitations.ts';
 import type { SettingsRepository } from '../repositories/settings.ts';
 import type { UserRepository } from '../repositories/users.ts';
@@ -52,9 +52,6 @@ export function registerSessionRoutes(
     reply.code(201);
     return signIn(auth, request, reply, { email, password });
   });
-
-  const invalidInvitation = () =>
-    new HttpError(404, 'invalid_invitation', 'The invitation is unknown, used, revoked or expired');
 
   app.post('/api/invitations/check', { config }, (request): InvitationCheck => {
     const { token } = parseBody(invitationCheckRequestSchema, request.body);

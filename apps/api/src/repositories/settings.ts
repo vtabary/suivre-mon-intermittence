@@ -15,7 +15,11 @@ export class SettingsRepository {
   read(): InstanceSettings {
     const row = this.#db.select().from(instanceSetting).where(eq(instanceSetting.id, rowId)).get();
     // Everything that opens the instance to strangers is off until the administrator decides.
-    return { openRegistration: row?.openRegistration ?? false };
+    return {
+      openRegistration: row?.openRegistration ?? false,
+      openOidcRegistration: row?.openOidcRegistration ?? false,
+      hidePasswordSignIn: row?.hidePasswordSignIn ?? false,
+    };
   }
 
   update(settings: InstanceSettings): void {

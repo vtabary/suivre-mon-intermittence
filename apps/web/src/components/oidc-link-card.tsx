@@ -1,0 +1,57 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { FormError } from '@/components/form';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { signInMethodsQuery } from '@/lib/account';
+import { describeError } from '@/lib/api';
+import { linkOidc, unlinkOidc } from '@/lib/oidc';
+
+/** Link between the account and the identity provider. Hidden when there is no provider. */
+export function OidcLinkCard() {
+  const client = useQueryClient();
+  const { data: methods } = useQuery(signInMethodsQuery);
+  const link = useMutation({ mutationFn: linkOidc });
+  const unlink = useMutation({
+    mutationFn: unlinkOidc,
+    onSettled: () => client.invalidateQueries({ queryKey: signInMethodsQuery.queryKey }),
+  });
+  if (!methods?.oidc) return null;
+  const { label, linked } = methods.oidc;
+  const action = linked ? unlink : link;
+  const error = link.error ?? unlink.error;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>Connexion avec {label}</h2>
+        </CardTitle>
+        <CardDescription>
+          {linked
+            ? `Votre compte est lié : vous pouvez vous connecter avec ${label}.`
+            : `Liez votre compte pour vous connecter avec ${label}, en plus de votre mot de passe.`}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid justify-items-start gap-4">
+        {error && <FormError>{describeError(error)}</FormError>}
+        {linked && !methods.password ? (
+          <p className="text-sm">
+            C’est votre seul moyen de connexion. Pour le délier, demandez d’abord à l’administrateur
+            un lien de réinitialisation, qui permet de choisir un mot de passe.
+          </p>
+        ) : (
+          <Button
+            variant="outline"
+            size="lg"
+            disabled={action.isPending}
+            onClick={() => {
+              action.mutate();
+            }}
+          >
+            {linked ? 'Délier' : 'Lier'} mon compte
+          </Button>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

@@ -58,6 +58,12 @@ export class InvitationRepository {
     return this.#db.delete(invitation).where(eq(invitation.id, id)).run().changes > 0;
   }
 
+  /** Uses up an invitation that is still valid. Returns false when it no longer is. */
+  consume(id: string): boolean {
+    const isPending = and(eq(invitation.id, id), gt(invitation.expiresAt, new Date()));
+    return this.#db.delete(invitation).where(isPending).run().changes > 0;
+  }
+
   /** Creates the account of the guest and uses up the invitation, or changes nothing. */
   redeem(
     token: string,

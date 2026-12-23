@@ -1,10 +1,16 @@
-import { openSessionsSchema, type PasswordChangeRequest } from '@smi/schemas';
+import { openSessionsSchema, signInMethodsSchema, type PasswordChangeRequest } from '@smi/schemas';
 import { queryOptions } from '@tanstack/react-query';
 import { send, sendAndRead } from '@/lib/api';
 
 export const openSessionsQuery = queryOptions({
   queryKey: ['account', 'sessions'],
   queryFn: ({ signal }) => sendAndRead(openSessionsSchema, '/api/account/sessions', { signal }),
+});
+
+export const signInMethodsQuery = queryOptions({
+  queryKey: ['account', 'sign-in-methods'],
+  queryFn: ({ signal }) =>
+    sendAndRead(signInMethodsSchema, '/api/account/sign-in-methods', { signal }),
 });
 
 export const revokeSession = (id: string) =>

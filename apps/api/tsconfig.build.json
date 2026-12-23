@@ -7,5 +7,5 @@
     "types": ["node"]
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts", "src/test-server.ts"]
+  "exclude": ["src/**/*.test.ts", "src/test-server.ts", "src/test-provider.ts"]
 }

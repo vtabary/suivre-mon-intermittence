@@ -64,9 +64,9 @@ libs/
 
 | Table | Contenu principal |
 |---|---|
-| `user`, `session`, `account`, `verification` | tables de Better Auth : rôle, compte désactivé, sessions, hash argon2id ou identité OIDC (fournisseur et `sub`, couple unique), liens à usage unique hachés |
+| `user`, `session`, `account`, `verification` | tables de Better Auth : rôle, compte désactivé, sessions, hash argon2id ou identité OIDC (fournisseur, nommé d'après l'adresse de l'émetteur, et `sub`, couple unique), liens à usage unique hachés |
 | `invitation` | jeton haché, libellé, expiration |
-| `instance_setting` | inscriptions libres, inscription par OIDC, connexion par mot de passe |
+| `instance_setting` | inscriptions libres, inscription par OIDC, connexion par mot de passe masquée |
 | `profile` | date de naissance, annexe habituelle, Alsace-Moselle, taux de CSG |
 | `employer` | nom, SIRET facultatif |
 | `contract` | regroupe un ou plusieurs cachets (`work_entry`) ; employeur, dates, annexe 8 / 10 / enseignement / régime général, statut prévu / confirmé / terminé |
@@ -134,7 +134,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 5. [x] **Connexion** : création de l'administrateur au premier lancement, sessions révocables, limitation des tentatives, changement de mot de passe. *Fini quand* aucune route métier ne répond sans session.
 6. [x] **Invitations** : création, copie, révocation et expiration des liens, inscription par lien. *Fini quand* un lien ne sert qu'une fois.
 7. [x] **Écran d'administration** : inscriptions libres oui / non, liste et désactivation des comptes, réinitialisation d'un mot de passe par lien. *Fini quand* le serveur refuse l'accès aux autres comptes.
-8. [ ] **Connexion OIDC** : bouton de connexion, interrupteur « inscription par OIDC » dans l'écran d'administration, liaison et déliaison depuis le profil, option pour masquer la connexion par mot de passe. *Fini quand* le parcours passe contre un fournisseur de test lancé par Docker.
+8. [x] **Connexion OIDC** : bouton de connexion, interrupteur « inscription par OIDC » dans l'écran d'administration, liaison et déliaison depuis le profil, option pour masquer la connexion par mot de passe. *Fini quand* le parcours passe contre un fournisseur de test lancé par Docker.
 9. [ ] **Envoi d'e-mails** : configuration SMTP facultative et message d'essai, invitations, confirmation de l'adresse, mot de passe oublié, alerte de changement de mot de passe. *Fini quand* le parcours « mot de passe oublié » passe contre un serveur SMTP de test lancé par Docker, et que l'application fonctionne toujours sans SMTP.
 10. [ ] **Double authentification et passkeys** : modules de Better Auth, codes de secours, gestion depuis les réglages, réinitialisation par l'administrateur. *Fini quand* un compte protégé ne s'ouvre plus avec le seul mot de passe, et qu'une passkey virtuelle passe dans Playwright.
 

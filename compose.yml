@@ -10,6 +10,11 @@ services:
       - '${SMI_HOST:-127.0.0.1}:${SMI_PORT:-3000}:3000'
     environment:
       TRUSTED_PROXIES: ${SMI_TRUSTED_PROXIES:-}
+      PUBLIC_URL: ${SMI_PUBLIC_URL:-}
+      OIDC_ISSUER: ${SMI_OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${SMI_OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${SMI_OIDC_CLIENT_SECRET:-}
+      OIDC_LABEL: ${SMI_OIDC_LABEL:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     volumes:
       - data:/data

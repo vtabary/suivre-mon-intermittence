@@ -46,7 +46,10 @@ export const session = sqliteTable(
   (table) => [index('session_user_id_index').on(table.userId)],
 );
 
-/** Ways to sign in to an account. The password is the one of the provider `credential`. */
+/**
+ * Ways to sign in to an account. The password is the one of the provider `credential`. The other
+ * providers are named after the address of their issuer. Their tokens are never recorded.
+ */
 export const account = sqliteTable(
   'account',
   {
@@ -106,4 +109,12 @@ export const instanceSetting = sqliteTable('instance_setting', {
   id: integer('id').primaryKey(),
   /** Lets anyone create a local account without an invitation. */
   openRegistration: integer('open_registration', { mode: 'boolean' }).notNull().default(false),
+  /** Creates an account on the first sign-in of anyone whom the OpenID Connect provider knows. */
+  openOidcRegistration: integer('open_oidc_registration', { mode: 'boolean' })
+    .notNull()
+    .default(false),
+  /** Only hides the form, which stays available if the provider is down. */
+  hidePasswordSignIn: integer('hide_password_sign_in', { mode: 'boolean' })
+    .notNull()
+    .default(false),
 });

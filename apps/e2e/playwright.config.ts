@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { adminState } from './src/account.ts';
-import { baseURL } from './src/stack.ts';
+import { baseURL, hostRules } from './src/stack.ts';
 
 const isCI = Boolean(process.env['CI']);
 
@@ -11,7 +11,12 @@ export default defineConfig({
   workers: 1,
   forbidOnly: isCI,
   reporter: isCI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL, locale: 'fr-FR', trace: 'retain-on-failure' },
+  use: {
+    baseURL,
+    locale: 'fr-FR',
+    trace: 'retain-on-failure',
+    launchOptions: { args: [`--host-resolver-rules=${hostRules}`] },
+  },
   projects: [
     { name: 'installation', testMatch: 'installation.setup.ts' },
     {

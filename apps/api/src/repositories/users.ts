@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { asc, eq, schema, type Database } from '@smi/db';
+import { and, asc, eq, isNotNull, schema, type Database } from '@smi/db';
 
 const { account, user, verification } = schema;
 
@@ -75,6 +75,35 @@ export class UserRepository {
     return this.#db.transaction((tx) => insertUser(tx, email, passwordHash, 'member'), {
       behavior: 'immediate',
     });
+  }
+
+  /** Lists the providers with which the account can sign in. */
+  signInProviders(userId: string): string[] {
+    return this.#db
+      .select({ providerId: account.providerId })
+      .from(account)
+      .where(eq(account.userId, userId))
+      .all()
+      .map(({ providerId }) => providerId);
+  }
+
+  /** Returns false, and changes nothing, when the account could no longer sign in. */
+  unlinkProvider(userId: string, providerId: string): boolean {
+    return this.#db.transaction(
+      (tx) => {
+        const password = tx
+          .select({ id: account.id })
+          .from(account)
+          .where(and(eq(account.userId, userId), isNotNull(account.password)))
+          .get();
+        if (!password) return false;
+        tx.delete(account)
+          .where(and(eq(account.userId, userId), eq(account.providerId, providerId)))
+          .run();
+        return true;
+      },
+      { behavior: 'immediate' },
+    );
   }
 
   /** Cancels the pending links of an account, whose identifiers are hashed by the library. */

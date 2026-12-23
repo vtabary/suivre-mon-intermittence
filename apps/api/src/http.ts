@@ -13,6 +13,9 @@ export class HttpError extends Error {
   }
 }
 
+export const invalidInvitation = () =>
+  new HttpError(404, 'invalid_invitation', 'The invitation is unknown, used, revoked or expired');
+
 /** Validates a request body. The error does not repeat the values, which can be secret. */
 export function parseBody<Schema extends z.ZodType>(
   schema: Schema,

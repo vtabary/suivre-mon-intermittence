@@ -12,8 +12,10 @@ beforeEach(async () => {
 });
 afterEach(() => server.close());
 
+const closed = { openRegistration: false, openOidcRegistration: false, hidePasswordSignIn: false };
+
 const setOpen = (openRegistration: boolean) =>
-  browser.send('PUT', '/api/admin/settings', { openRegistration });
+  browser.send('PUT', '/api/admin/settings', { ...closed, openRegistration });
 
 const signUp = (account: object = guest, from = server.browser()) =>
   from.send('POST', '/api/accounts', account);
@@ -32,16 +34,14 @@ async function expectClosed() {
 
 describe('open registration', () => {
   it('is closed by default, and follows the choice of the administrator', async () => {
-    expect((await browser.send('GET', '/api/admin/settings')).json()).toEqual({
-      openRegistration: false,
-    });
-    expect(await options()).toEqual({ openRegistration: false });
+    expect((await browser.send('GET', '/api/admin/settings')).json()).toEqual(closed);
+    expect(await options()).toMatchObject({ openRegistration: false });
     await expectClosed();
 
-    expect((await setOpen(true)).json()).toEqual({ openRegistration: true });
-    expect(await options()).toEqual({ openRegistration: true });
+    expect((await setOpen(true)).json()).toEqual({ ...closed, openRegistration: true });
+    expect(await options()).toMatchObject({ openRegistration: true });
     await setOpen(false);
-    expect(await options()).toEqual({ openRegistration: false });
+    expect(await options()).toMatchObject({ openRegistration: false });
     await expectClosed();
   });
 
@@ -75,7 +75,10 @@ describe('open registration', () => {
   });
 
   it('refuses a malformed setting', async () => {
-    const response = await browser.send('PUT', '/api/admin/settings', { openRegistration: 'no' });
+    const response = await browser.send('PUT', '/api/admin/settings', {
+      ...closed,
+      openRegistration: 'no',
+    });
     expect(response.statusCode).toBe(400);
   });
 });

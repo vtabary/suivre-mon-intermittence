@@ -1,6 +1,7 @@
 import {
   instanceSettingsSchema,
   managedAccountsSchema,
+  oidcStatusSchema,
   type AccountUpdateRequest,
   type InstanceSettings,
 } from '@smi/schemas';
@@ -14,6 +15,11 @@ export const instanceSettingsQuery = queryOptions({
 
 export const updateInstanceSettings = (body: InstanceSettings) =>
   sendAndRead(instanceSettingsSchema, '/api/admin/settings', { method: 'PUT', body });
+
+export const oidcStatusQuery = queryOptions({
+  queryKey: ['admin', 'oidc'],
+  queryFn: ({ signal }) => sendAndRead(oidcStatusSchema, '/api/admin/oidc', { signal }),
+});
 
 export const managedAccountsQuery = queryOptions({
   queryKey: ['admin', 'accounts'],
