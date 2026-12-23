@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Field, FormError, readField } from '@/components/form';
 import {
@@ -7,16 +8,20 @@ import {
 } from '@/components/new-password-fields';
 import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/api';
+import { signInOptionsQuery } from '@/lib/session';
 
 interface NewAccountFormProps {
+  /** Address suggested at first. */
+  defaultEmail?: string | undefined;
   isPending: boolean;
   error: Error | null;
   onSubmit: (account: { email: string; password: string }) => void;
 }
 
 /** Address and password of a new account. */
-export function NewAccountForm({ isPending, error, onSubmit }: NewAccountFormProps) {
+export function NewAccountForm({ defaultEmail, isPending, error, onSubmit }: NewAccountFormProps) {
   const [mismatch, setMismatch] = useState(false);
+  const { data: options } = useQuery(signInOptionsQuery);
   return (
     <form
       className="grid gap-5"
@@ -33,7 +38,12 @@ export function NewAccountForm({ isPending, error, onSubmit }: NewAccountFormPro
         name="email"
         type="email"
         autoComplete="username"
-        hint="Elle sert uniquement à vous connecter : aucun e-mail n’est envoyé."
+        defaultValue={defaultEmail}
+        hint={
+          options?.emailEnabled
+            ? 'Elle sert à vous connecter et à retrouver l’accès à votre compte en cas d’oubli du mot de passe.'
+            : 'Elle sert uniquement à vous connecter : aucun e-mail n’est envoyé.'
+        }
       />
       <NewPasswordFields label="Mot de passe" />
       {mismatch && <FormError>{passwordMismatch}</FormError>}

@@ -11,6 +11,7 @@ const app = buildApp({
   webFolder: config.webFolder,
   trustedProxies: config.trustedProxies,
   oidc: config.oidc,
+  email: config.email,
   logger: { level: config.logLevel },
 });
 app.addHook('onClose', () => {

@@ -100,6 +100,8 @@ export const invitation = sqliteTable('invitation', {
   tokenHash: text('token_hash').notNull().unique(),
   /** Reminds the administrator who the link is for. */
   label: text('label').notNull(),
+  /** Address that received the link. Signing up with it proves that it belongs to the guest. */
+  email: text('email'),
   createdAt: timestamp('created_at').notNull(),
   expiresAt: timestamp('expires_at').notNull(),
 });

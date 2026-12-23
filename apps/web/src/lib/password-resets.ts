@@ -1,17 +1,18 @@
 import {
   createdPasswordResetSchema,
+  linkPaths,
   passwordResetCheckSchema,
   sessionStateSchema,
+  type PasswordResetEmailRequest,
   type PasswordResetRequest,
 } from '@smi/schemas';
 import { queryOptions } from '@tanstack/react-query';
-import { sendAndRead } from '@/lib/api';
+import { send, sendAndRead } from '@/lib/api';
 
-export const passwordResetPath = '/nouveau-mot-de-passe';
+export const forgottenPasswordPath = '/mot-de-passe-oublie';
 
-/** The token is placed after the `#`, which browsers never send: it stays out of server logs. */
 export const passwordResetLink = (token: string) =>
-  `${window.location.origin}${passwordResetPath}#${token}`;
+  `${window.location.origin}${linkPaths.passwordReset}#${token}`;
 
 export const createPasswordReset = (accountId: string) =>
   sendAndRead(
@@ -19,6 +20,10 @@ export const createPasswordReset = (accountId: string) =>
     `/api/admin/accounts/${encodeURIComponent(accountId)}/password-reset`,
     { method: 'POST' },
   );
+
+/** The server answers the same whether the address has an account or not. */
+export const requestPasswordReset = (body: PasswordResetEmailRequest) =>
+  send('/api/password-resets/request', { method: 'POST', body });
 
 export const passwordResetCheckQuery = (token: string) =>
   queryOptions({

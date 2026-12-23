@@ -1,7 +1,9 @@
 import { apiErrorSchema, type ErrorCode } from '@smi/schemas';
 import type { z } from 'zod';
 
-const timeout = 10_000;
+const defaultTimeout = 10_000;
+/** For the requests during which the server sends an e-mail: some mail servers are slow. */
+export const emailTimeout = 40_000;
 
 /** Refusal explained by the server. */
 export class ApiError extends Error {
@@ -17,12 +19,13 @@ interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: object;
   signal?: AbortSignal;
+  timeout?: number;
 }
 
 /** Calls the API, and throws an `ApiError` when the server explains why it refuses. */
 export async function send(
   path: string,
-  { method = 'GET', body, signal }: RequestOptions = {},
+  { method = 'GET', body, signal, timeout = defaultTimeout }: RequestOptions = {},
 ): Promise<Response> {
   const limit = AbortSignal.timeout(timeout);
   const response = await fetch(path, {
@@ -61,12 +64,16 @@ const messages: Partial<Record<ErrorCode, string>> = {
   account_disabled: 'Ce compte est désactivé. Contactez l’administrateur.',
   administrator_account: 'Cette action est impossible sur un compte administrateur.',
   invalid_invitation: 'Ce lien d’invitation n’est plus valable. Demandez-en un nouveau.',
-  invalid_password_reset:
-    'Ce lien de réinitialisation n’est plus valable. Demandez-en un nouveau à l’administrateur.',
+  invalid_password_reset: 'Ce lien de réinitialisation n’est plus valable. Demandez-en un nouveau.',
   registration_closed:
     'Les inscriptions sont fermées. Demandez un lien d’invitation à l’administrateur.',
   email_taken: 'Un compte utilise déjà cette adresse e-mail.',
   too_many_attempts: 'Trop de tentatives. Réessayez dans 15 minutes.',
+  email_unavailable: 'L’envoi d’e-mails n’est pas configuré sur ce serveur.',
+  email_not_sent:
+    'Le message n’a pas pu être envoyé. Les journaux du serveur en indiquent la raison.',
+  invalid_email_confirmation:
+    'Ce lien n’est plus valable, ou concerne un autre compte. Demandez-en un nouveau depuis les réglages.',
   password_required:
     'Ce compte n’a pas de mot de passe. Demandez d’abord un lien de réinitialisation à l’administrateur pour en choisir un.',
   oidc_unavailable: 'Le fournisseur d’identité ne répond pas. Réessayez dans un instant.',

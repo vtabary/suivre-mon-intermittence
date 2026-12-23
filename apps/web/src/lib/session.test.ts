@@ -5,7 +5,7 @@ import { sessionQuery, setSession } from './session';
 
 const signedInAs = (id: string): SessionState => ({
   status: 'signed-in',
-  account: { id, email: `${id}@example.org`, role: 'member' },
+  account: { id, email: `${id}@example.org`, role: 'member', emailConfirmed: true },
 });
 const signedOut: SessionState = { status: 'signed-out' };
 const privateKey = ['account', 'sessions'];

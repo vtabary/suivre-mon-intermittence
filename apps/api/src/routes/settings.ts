@@ -1,6 +1,7 @@
 import { instanceSettingsSchema, type InstanceSettings, type SignInOptions } from '@smi/schemas';
 import type { FastifyInstance } from 'fastify';
 import type { Oidc } from '../auth/oidc.ts';
+import type { Emails } from '../email/emails.ts';
 import { parseBody } from '../http.ts';
 import type { SettingsRepository } from '../repositories/settings.ts';
 
@@ -9,12 +10,14 @@ export function registerSettingsRoutes(
   app: FastifyInstance,
   settings: SettingsRepository,
   oidc: Oidc | undefined,
+  emails: Emails | undefined,
 ): void {
   app.get('/api/sign-in-options', { config: { public: true } }, (): SignInOptions => {
     const { openRegistration } = settings.read();
     return {
       openRegistration,
       oidc: oidc ? { label: oidc.config.label } : null,
+      emailEnabled: emails !== undefined,
     };
   });
 

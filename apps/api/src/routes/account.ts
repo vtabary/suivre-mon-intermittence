@@ -4,6 +4,7 @@ import { AttemptLimiter, tooManyAttempts } from '../auth/attempt-limiter.ts';
 import type { Auth } from '../auth/auth.ts';
 import { requireAuthentication } from '../auth/guard.ts';
 import { callLibrary } from '../auth/library.ts';
+import type { Emails } from '../email/emails.ts';
 import { HttpError, parseBody } from '../http.ts';
 import type { UserRepository } from '../repositories/users.ts';
 
@@ -12,6 +13,7 @@ export function registerAccountRoutes(
   app: FastifyInstance,
   auth: Auth,
   users: UserRepository,
+  emails: Emails | undefined,
 ): void {
   // An unattended device must not allow guessing the password.
   const passwordAttempts = new AttemptLimiter(5, 15 * 60 * 1000);
@@ -30,6 +32,7 @@ export function registerAccountRoutes(
     );
     passwordAttempts.reset(user.id);
     users.cancelLinks(user.id);
+    emails?.alertPasswordChange(user);
     return reply.code(204).send();
   });
 

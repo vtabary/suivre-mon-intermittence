@@ -1,0 +1,54 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link, useLocation } from 'react-router';
+import { FormError } from '@/components/form';
+import { Button } from '@/components/ui/button';
+import { Page } from '@/layout/page';
+import { confirmEmail } from '@/lib/account';
+import { describeError } from '@/lib/api';
+import { sessionQuery, useAccount } from '@/lib/session';
+
+/** Opened from a confirmation link, whose token is after the `#`, once signed in. */
+export function EmailConfirmationPage() {
+  const token = useLocation().hash.slice(1);
+  const client = useQueryClient();
+  const account = useAccount();
+  const { mutate, isPending, error } = useMutation({
+    mutationFn: confirmEmail,
+    onSuccess: () => client.invalidateQueries({ queryKey: sessionQuery.queryKey }),
+  });
+  if (!account) return null;
+
+  return (
+    <Page title="Adresse e-mail">
+      <div className="grid justify-items-start gap-4">
+        {account.emailConfirmed ? (
+          <>
+            <p role="status">
+              L’adresse <strong className="break-all">{account.email}</strong> est confirmée.
+            </p>
+            <Button asChild size="lg">
+              <Link to="/">Continuer</Link>
+            </Button>
+          </>
+        ) : (
+          <>
+            <p>
+              Confirmez que l’adresse <strong className="break-all">{account.email}</strong> est
+              bien la vôtre. Elle servira à choisir un nouveau mot de passe en cas d’oubli.
+            </p>
+            {error && <FormError>{describeError(error)}</FormError>}
+            <Button
+              size="lg"
+              disabled={isPending}
+              onClick={() => {
+                mutate({ token });
+              }}
+            >
+              Confirmer mon adresse
+            </Button>
+          </>
+        )}
+      </div>
+    </Page>
+  );
+}

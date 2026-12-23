@@ -5,6 +5,7 @@ import { OidcButton } from '@/components/oidc-button';
 import { Button } from '@/components/ui/button';
 import { WelcomeLayout } from '@/layout/welcome-layout';
 import { describeError } from '@/lib/api';
+import { forgottenPasswordPath } from '@/lib/password-resets';
 import { registrationPath, setSession, signIn, signInOptionsQuery } from '@/lib/session';
 
 export function SignInPage() {
@@ -14,14 +15,23 @@ export function SignInPage() {
   return (
     <WelcomeLayout title="Connexion">
       <div className="grid gap-5">
-        <PasswordForm canRegister={options.data?.openRegistration ?? false} />
+        <PasswordForm
+          canRegister={options.data?.openRegistration ?? false}
+          canRecover={options.data?.emailEnabled ?? false}
+        />
         {oidc && <OidcButton label={oidc.label} />}
       </div>
     </WelcomeLayout>
   );
 }
 
-function PasswordForm({ canRegister }: { canRegister: boolean }) {
+interface PasswordFormProps {
+  canRegister: boolean;
+  /** A forgotten password can be replaced with a link received by e-mail. */
+  canRecover: boolean;
+}
+
+function PasswordForm({ canRegister, canRecover }: PasswordFormProps) {
   const client = useQueryClient();
   const { mutate, isPending, error } = useMutation({
     mutationFn: signIn,
@@ -51,7 +61,13 @@ function PasswordForm({ canRegister }: { canRegister: boolean }) {
         </Button>
       )}
       <p className="text-sm text-muted-foreground">
-        Mot de passe oublié ? Demandez un lien de réinitialisation à l’administrateur.
+        {canRecover ? (
+          <Link to={forgottenPasswordPath} className="underline underline-offset-4">
+            Mot de passe oublié ?
+          </Link>
+        ) : (
+          'Mot de passe oublié ? Demandez un lien de réinitialisation à l’administrateur.'
+        )}
       </p>
     </form>
   );

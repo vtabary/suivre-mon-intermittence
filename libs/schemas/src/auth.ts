@@ -37,6 +37,8 @@ export const accountSchema = z.object({
   id: z.string(),
   email: z.string(),
   role: z.enum(['admin', 'member']),
+  /** Only a confirmed address receives the links that reset the password. */
+  emailConfirmed: z.boolean(),
 });
 export type Account = z.infer<typeof accountSchema>;
 

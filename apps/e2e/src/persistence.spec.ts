@@ -6,5 +6,5 @@ test('keeps the accounts and the sessions when the container is replaced', async
   test.setTimeout(120_000);
   replaceContainer();
   await page.goto('/reglages');
-  await expect(page.getByText(admin.email)).toBeVisible();
+  await expect(page.getByText(`${admin.email} (administrateur)`)).toBeVisible();
 });

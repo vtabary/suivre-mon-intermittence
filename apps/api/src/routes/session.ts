@@ -13,6 +13,7 @@ import { authenticate } from '../auth/guard.ts';
 import { callLibrary } from '../auth/library.ts';
 import { hashPassword } from '../auth/password.ts';
 import { signIn, toAccount } from '../auth/sign-in.ts';
+import type { Emails } from '../email/emails.ts';
 import { HttpError, invalidInvitation, parseBody } from '../http.ts';
 import type { InvitationRepository } from '../repositories/invitations.ts';
 import type { SettingsRepository } from '../repositories/settings.ts';
@@ -27,6 +28,7 @@ export function registerSessionRoutes(
   users: UserRepository,
   invitations: InvitationRepository,
   settings: SettingsRepository,
+  emails: Emails | undefined,
 ): void {
   // The account is counted per network: a stranger cannot lock its owner out.
   const accountAttempts = new AttemptLimiter(5, attemptDuration);
@@ -43,21 +45,32 @@ export function registerSessionRoutes(
     return { status: users.isEmpty() ? 'setup-required' : 'signed-out' };
   });
 
+  /** Signs in to an account that was just created. */
+  async function open(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    credentials: { email: string; password: string },
+  ): Promise<SessionState> {
+    const state = await signIn(auth, request, reply, credentials);
+    emails?.welcome(state.account);
+    reply.code(201);
+    return state;
+  }
+
   app.post('/api/setup', { config }, async (request, reply): Promise<SessionState> => {
     const alreadyDone = () =>
       new HttpError(409, 'setup_already_done', 'The administrator already exists');
     if (!users.isEmpty()) throw alreadyDone();
     const { email, password } = parseBody(setupRequestSchema, request.body);
     if (!users.createFirst(email, await hashPassword(password))) throw alreadyDone();
-    reply.code(201);
-    return signIn(auth, request, reply, { email, password });
+    return open(request, reply, { email, password });
   });
 
   app.post('/api/invitations/check', { config }, (request): InvitationCheck => {
     const { token } = parseBody(invitationCheckRequestSchema, request.body);
     const invitation = invitations.find(token);
     if (!invitation) throw invalidInvitation();
-    return { expiresAt: invitation.expiresAt.toISOString() };
+    return { email: invitation.email, expiresAt: invitation.expiresAt.toISOString() };
   });
 
   const emailTaken = () =>
@@ -105,8 +118,7 @@ export function registerSessionRoutes(
     await (token === undefined
       ? signUpFreely(request, reply, email, password)
       : signUpWithInvitation(reply, token, email, password));
-    reply.code(201);
-    return signIn(auth, request, reply, { email, password });
+    return open(request, reply, { email, password });
   });
 
   app.post('/api/session', { config }, async (request, reply): Promise<SessionState> => {

@@ -15,6 +15,12 @@ services:
       OIDC_CLIENT_ID: ${SMI_OIDC_CLIENT_ID:-}
       OIDC_CLIENT_SECRET: ${SMI_OIDC_CLIENT_SECRET:-}
       OIDC_LABEL: ${SMI_OIDC_LABEL:-}
+      SMTP_HOST: ${SMI_SMTP_HOST:-}
+      SMTP_PORT: ${SMI_SMTP_PORT:-}
+      SMTP_SECURITY: ${SMI_SMTP_SECURITY:-}
+      SMTP_USER: ${SMI_SMTP_USER:-}
+      SMTP_PASSWORD: ${SMI_SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMI_SMTP_FROM:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     volumes:
       - data:/data

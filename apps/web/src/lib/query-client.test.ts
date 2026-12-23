@@ -7,7 +7,7 @@ function failingQuery(error: Error) {
   const client = createQueryClient();
   setSession(client, {
     status: 'signed-in',
-    account: { id: '1', email: 'camille@example.org', role: 'admin' },
+    account: { id: '1', email: 'camille@example.org', role: 'admin', emailConfirmed: true },
   });
   const queryFn = vi.fn(() => Promise.reject(error));
   const result = client.query({

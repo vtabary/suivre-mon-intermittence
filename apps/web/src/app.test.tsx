@@ -14,11 +14,11 @@ const settings = {
   openRegistration: false,
   openOidcRegistration: false,
 };
-const signInOptions = { openRegistration: false, oidc: null };
+const signInOptions = { openRegistration: false, oidc: null, emailEnabled: false };
 const localMethods = { password: true, oidc: null };
 const signedIn = {
   status: 'signed-in',
-  account: { id: '1', email: 'camille@example.org', role: 'admin' },
+  account: { id: '1', email: 'camille@example.org', role: 'admin', emailConfirmed: false },
 };
 const healthy = { status: 'ok', database: 'ok' };
 const broken = { status: 'error', database: 'error' };
@@ -57,6 +57,7 @@ beforeEach(() => {
     'GET /api/sign-in-options': () => Response.json(signInOptions),
     'GET /api/admin/settings': () => Response.json(settings),
     'GET /api/admin/oidc': () => Response.json(null),
+    'GET /api/admin/email': () => Response.json(null),
     'GET /api/admin/accounts': () => Response.json([]),
     'GET /api/admin/invitations': () => Response.json([]),
   };
@@ -235,7 +236,7 @@ describe('account', () => {
 
 describe('invitations', () => {
   const date = '2026-12-23T10:00:00.000Z';
-  const pending = { id: 'a', label: 'Camille', createdAt: date, expiresAt: date };
+  const pending = { id: 'a', label: 'Camille', email: null, createdAt: date, expiresAt: date };
   const member = { status: 'signed-in', account: { ...signedIn.account, role: 'member' } };
 
   it('creates a link, copies it, then revokes it', async () => {
@@ -293,7 +294,7 @@ describe('invitations', () => {
 
   it('creates an account from a link', async () => {
     answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
-    answers['POST /api/invitations/check'] = () => Response.json({ expiresAt: date });
+    answers['POST /api/invitations/check'] = () => Response.json({ email: null, expiresAt: date });
     answers['POST /api/accounts'] = refuse(409, 'email_taken');
     renderApp('/invitation#secret');
     await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'camille@example.org');
@@ -325,7 +326,7 @@ describe('invitations', () => {
 
   it('asks to sign out before using a link', async () => {
     answers['DELETE /api/session'] = () => new Response(null, { status: 204 });
-    answers['POST /api/invitations/check'] = () => Response.json({ expiresAt: date });
+    answers['POST /api/invitations/check'] = () => Response.json({ email: null, expiresAt: date });
     renderApp('/invitation#secret');
     expect(await screen.findByRole('heading', { name: 'Déjà connecté' })).toBeDefined();
     await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
@@ -474,7 +475,7 @@ describe('OpenID Connect', () => {
     answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
     answers['GET /api/sign-in-options'] = () => Response.json({ ...signInOptions, oidc });
     answers['POST /api/invitations/check'] = () =>
-      Response.json({ expiresAt: '2026-12-23T10:00:00.000Z' });
+      Response.json({ email: null, expiresAt: '2026-12-23T10:00:00.000Z' });
     answers['POST /api/oidc/sign-in'] = () => Response.json({ url });
     renderApp('/invitation#secret');
     await userEvent.click(await screen.findByRole('button', button));
@@ -603,6 +604,139 @@ describe('password reset', () => {
   it('asks to sign out before using a link', async () => {
     renderApp('/nouveau-mot-de-passe#secret');
     expect(await screen.findByRole('heading', { name: 'Déjà connecté' })).toBeDefined();
+  });
+});
+
+describe('e-mails', () => {
+  const date = '2026-12-23T10:00:00.000Z';
+  const done = () => new Response(null, { status: 204 });
+  const confirmed = {
+    ...signedIn,
+    account: { ...signedIn.account, emailConfirmed: true },
+  };
+  const status = {
+    host: 'smtp.example.org',
+    port: 587,
+    security: 'starttls',
+    user: null,
+    from: 'smi@example.org',
+    publicUrl: 'https://smi.example.org',
+  };
+
+  beforeEach(() => {
+    answers['GET /api/sign-in-options'] = () =>
+      Response.json({ ...signInOptions, emailEnabled: true });
+    answers['GET /api/admin/email'] = () => Response.json(status);
+  });
+
+  it('asks for a link when the password is forgotten', async () => {
+    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['POST /api/password-resets/request'] = done;
+    renderApp();
+    await userEvent.click(await screen.findByRole('link', { name: 'Mot de passe oublié ?' }));
+    await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'camille@example.org');
+    await userEvent.click(screen.getByRole('button', { name: 'Recevoir un lien' }));
+    expect(await screen.findByText(/Si un compte utilise cette adresse/)).toBeDefined();
+    expect(sentBody('POST /api/password-resets/request')).toEqual({ email: 'camille@example.org' });
+  });
+
+  it('sends back to the administrator when no e-mail can be sent', async () => {
+    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/sign-in-options'] = () => Response.json(signInOptions);
+    renderApp();
+    expect(await screen.findByText(/Demandez un lien de réinitialisation/)).toBeDefined();
+    cleanup();
+    renderApp('/mot-de-passe-oublie');
+    expect(await screen.findByText(/Demandez un lien de réinitialisation/)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Recevoir un lien' })).toBeNull();
+  });
+
+  it('reminds to confirm the address, only when it is useful', async () => {
+    const name = 'Recevoir un lien';
+    answers['POST /api/account/email-confirmation'] = refuse(502, 'email_not_sent');
+    renderApp();
+    await userEvent.click(await screen.findByRole('button', { name }));
+    expect((await screen.findByRole('alert')).textContent).toContain('n’a pas pu être envoyé');
+    answers['POST /api/account/email-confirmation'] = done;
+    await userEvent.click(screen.getByRole('button', { name }));
+    expect(await screen.findByText(/Lien envoyé/)).toBeDefined();
+    cleanup();
+
+    answers['GET /api/session'] = () => Response.json(confirmed);
+    renderApp();
+    expect(await screen.findByText('En service')).toBeDefined();
+    expect(screen.queryByRole('button', { name })).toBeNull();
+    cleanup();
+
+    answers['GET /api/session'] = () => Response.json(signedIn);
+    answers['GET /api/sign-in-options'] = () => Response.json(signInOptions);
+    renderApp();
+    expect(await screen.findByText('En service')).toBeDefined();
+    expect(screen.queryByRole('button', { name })).toBeNull();
+  });
+
+  it('confirms the address from the link, once signed in', async () => {
+    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['POST /api/session'] = () => {
+      answers['GET /api/session'] = () => Response.json(signedIn);
+      return Response.json(signedIn);
+    };
+    renderApp('/confirmation#secret');
+    await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'camille@example.org');
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'a long password');
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+
+    const button = { name: 'Confirmer mon adresse' };
+    answers['PUT /api/account/email-confirmation'] = refuse(404, 'invalid_email_confirmation');
+    await userEvent.click(await screen.findByRole('button', button));
+    expect((await screen.findByRole('alert')).textContent).toContain('n’est plus valable');
+    answers['PUT /api/account/email-confirmation'] = () => {
+      answers['GET /api/session'] = () => Response.json(confirmed);
+      return done();
+    };
+    await userEvent.click(screen.getByRole('button', button));
+    expect(await screen.findByText(/est confirmée/)).toBeDefined();
+    expect(sentBody('PUT /api/account/email-confirmation')).toEqual({ token: 'secret' });
+  });
+
+  it('shows the settings to the administrator, and tests them', async () => {
+    answers['POST /api/admin/email/test'] = done;
+    renderApp('/administration');
+    expect(await screen.findByText('smtp.example.org:587')).toBeDefined();
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer un message d’essai' }));
+    expect(await screen.findByText(/Message envoyé à camille@example.org/)).toBeDefined();
+  });
+
+  it('sends an invitation, and says when it did not leave', async () => {
+    const email = 'dominique@example.org';
+    const invitation = { id: 'a', label: '', email, createdAt: date, expiresAt: date };
+    const create = (sent: string | null) => () =>
+      Response.json({ invitation: { ...invitation, email: sent }, token: 'x' }, { status: 201 });
+    answers['POST /api/admin/invitations'] = create(null);
+    renderApp('/administration');
+    const field = await screen.findByLabelText('Adresse e-mail (facultatif)');
+    await userEvent.type(field, email);
+    await userEvent.click(screen.getByRole('button', { name: 'Créer un lien' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('transmettez le lien');
+    expect(screen.getByLabelText('Lien d’invitation')).toBeDefined();
+    expect(sentBody('POST /api/admin/invitations')).toEqual({ label: '', email });
+
+    answers['POST /api/admin/invitations'] = create(email);
+    // The form was reset, which the simulated keyboard does not notice.
+    await userEvent.clear(field);
+    await userEvent.type(field, email);
+    await userEvent.click(screen.getByRole('button', { name: 'Créer un lien' }));
+    expect(await screen.findByText(`Invitation envoyée à ${email}.`)).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('suggests the address that received the invitation', async () => {
+    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['POST /api/invitations/check'] = () =>
+      Response.json({ email: 'dominique@example.org', expiresAt: date });
+    renderApp('/invitation#secret');
+    const field = await screen.findByLabelText<HTMLInputElement>('Adresse e-mail');
+    expect(field.value).toBe('dominique@example.org');
   });
 });
 

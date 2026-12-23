@@ -22,6 +22,13 @@
       "when": 1798059944927,
       "tag": "0002_drop_hide_password_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798061242365,
+      "tag": "0003_invitation_email",
+      "breakpoints": true
     }
   ]
 }

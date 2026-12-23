@@ -12,6 +12,7 @@ describe('loadConfig', () => {
       webFolder: undefined,
       trustedProxies: [],
       oidc: undefined,
+      email: undefined,
       logLevel: 'info',
     });
   });
@@ -80,6 +81,59 @@ describe('loadConfig', () => {
       'rejects the public address %s',
       (PUBLIC_URL) => {
         expect(() => loadConfig({ ...complete, PUBLIC_URL })).toThrow(/PUBLIC_URL/);
+      },
+    );
+  });
+
+  describe('SMTP', () => {
+    const required = {
+      PUBLIC_URL: 'https://smi.example.org',
+      SMTP_HOST: 'smtp.example.org',
+      SMTP_FROM: 'smi@example.org',
+    };
+    const credentials = { SMTP_USER: 'smi', SMTP_PASSWORD: 'a secret' };
+
+    it('requires encryption by default', () => {
+      expect(loadConfig({ ...required, ...credentials }).email).toEqual({
+        host: 'smtp.example.org',
+        port: 587,
+        security: 'starttls',
+        credentials: { user: 'smi', password: 'a secret' },
+        from: 'smi@example.org',
+        publicUrl: 'https://smi.example.org',
+      });
+    });
+
+    it.each([
+      [{ SMTP_SECURITY: 'tls' }, 465],
+      [{ SMTP_SECURITY: 'none' }, 25],
+      [{ SMTP_SECURITY: 'none', SMTP_PORT: '1025' }, 1025],
+    ])('chooses the port for %o', (settings, port) => {
+      const { email } = loadConfig({ ...required, ...settings });
+      expect(email).toMatchObject({ port, credentials: undefined });
+    });
+
+    it('is off when Docker Compose passes empty settings', () => {
+      const names = ['HOST', 'PORT', 'SECURITY', 'USER', 'PASSWORD', 'FROM'];
+      const empty = Object.fromEntries(names.map((name) => [`SMTP_${name}`, '']));
+      expect(loadConfig(empty).email).toBeUndefined();
+    });
+
+    it.each(Object.keys({ ...required, ...credentials }))(
+      'names %s when only this one is missing, without repeating the password',
+      (name) => {
+        const load = () => loadConfig({ ...required, ...credentials, [name]: '' });
+        expect(load).toThrow(new RegExp(`needs ${name}$`));
+        expect(load).not.toThrow(/a secret/);
+      },
+    );
+
+    it.each([{ SMTP_SECURITY: 'ssl' }, { SMTP_PORT: '0' }, { SMTP_FROM: 'smi' }])(
+      'rejects %o',
+      (settings) => {
+        expect(() => loadConfig({ ...required, ...settings })).toThrow(
+          new RegExp(Object.keys(settings).join()),
+        );
       },
     );
   });

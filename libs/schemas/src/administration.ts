@@ -14,6 +14,8 @@ export type InstanceSettings = z.infer<typeof instanceSettingsSchema>;
 export const signInOptionsSchema = z.object({
   openRegistration: z.boolean(),
   oidc: z.object({ label: z.string() }).nullable(),
+  /** The instance can send e-mails. */
+  emailEnabled: z.boolean(),
 });
 export type SignInOptions = z.infer<typeof signInOptionsSchema>;
 

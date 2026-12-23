@@ -7,6 +7,10 @@ services:
       OIDC_CLIENT_ID: smi
       OIDC_CLIENT_SECRET: secret-of-the-tests
       OIDC_LABEL: Dex
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+      SMTP_SECURITY: none
+      SMTP_FROM: smi@example.org
 
   oidc:
     image: ghcr.io/dexidp/dex:v2.45.1
@@ -20,6 +24,12 @@ services:
     configs:
       - source: oidc
         target: /etc/dex/tests.yaml
+
+  # Keeps the messages instead of delivering them, and gives them to the tests.
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - 127.0.0.1:${MAIL_PORT}:8025
 
 configs:
   oidc:

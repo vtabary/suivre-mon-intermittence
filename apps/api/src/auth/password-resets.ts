@@ -1,4 +1,4 @@
-import type { UserRepository } from '../repositories/users.ts';
+import type { StoredUser, UserRepository } from '../repositories/users.ts';
 import type { Auth } from './auth.ts';
 import { createToken } from './token.ts';
 
@@ -9,8 +9,8 @@ export const passwordResetLifetime = 24 * 60 * 60 * 1000;
 const identifierOf = (token: string) => `reset-password:${token}`;
 
 /**
- * Creates the links that the administrator hands over. Better Auth uses them up, but can only
- * create them to send them by e-mail.
+ * Creates the links that the administrator hands over, or that are sent by e-mail. Better Auth uses
+ * them up, but its own way of creating them does not allow either.
  */
 export class PasswordResets {
   readonly #auth: Auth;
@@ -21,12 +21,14 @@ export class PasswordResets {
     this.#users = users;
   }
 
-  /** Replaces the link of the account and returns its token, which cannot be read again. */
-  async create(userId: string): Promise<{ token: string; expiresAt: Date }> {
+  /**
+   * Creates a link and returns its token, which cannot be read again. The previous links still
+   * work: a stranger who asks for an e-mail must not cancel the one that its holder is using.
+   */
+  async create(userId: string, lifetime: number): Promise<{ token: string; expiresAt: Date }> {
     const { internalAdapter } = await this.#auth.$context;
     const token = createToken();
-    const expiresAt = new Date(Date.now() + passwordResetLifetime);
-    this.#users.cancelLinks(userId);
+    const expiresAt = new Date(Date.now() + lifetime);
     await internalAdapter.createVerificationValue({
       identifier: identifierOf(token),
       value: userId,
@@ -35,12 +37,12 @@ export class PasswordResets {
     return { token, expiresAt };
   }
 
-  async find(token: string): Promise<{ email: string; expiresAt: Date } | undefined> {
+  async find(token: string): Promise<{ user: StoredUser; expiresAt: Date } | undefined> {
     const { internalAdapter } = await this.#auth.$context;
     const found = await internalAdapter.findVerificationValue(identifierOf(token));
     // The library accepts a link until the very end of its last millisecond.
     if (!found || found.expiresAt < new Date()) return undefined;
     const user = this.#users.findById(found.value);
-    return user && { email: user.email, expiresAt: found.expiresAt };
+    return user && { user, expiresAt: found.expiresAt };
   }
 }

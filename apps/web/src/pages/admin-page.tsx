@@ -1,4 +1,5 @@
 import { AccountsCard } from '@/components/accounts-card';
+import { EmailStatusCard } from '@/components/email-status-card';
 import { InvitationsCard } from '@/components/invitations-card';
 import { OidcStatusCard } from '@/components/oidc-status-card';
 import { RegistrationCard } from '@/components/registration-card';
@@ -15,6 +16,7 @@ export function AdminPage() {
         <RegistrationCard />
         <InvitationsCard />
         <AccountsCard />
+        <EmailStatusCard />
         <OidcStatusCard />
       </div>
     </Page>

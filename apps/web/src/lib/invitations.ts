@@ -2,16 +2,14 @@ import {
   createdInvitationSchema,
   invitationCheckSchema,
   invitationsSchema,
+  linkPaths,
   type InvitationRequest,
 } from '@smi/schemas';
 import { queryOptions } from '@tanstack/react-query';
-import { send, sendAndRead } from '@/lib/api';
+import { emailTimeout, send, sendAndRead } from '@/lib/api';
 
-export const invitationPath = '/invitation';
-
-/** The token is placed after the `#`, which browsers never send: it stays out of server logs. */
 export const invitationLink = (token: string) =>
-  `${window.location.origin}${invitationPath}#${token}`;
+  `${window.location.origin}${linkPaths.invitation}#${token}`;
 
 export const invitationsQuery = queryOptions({
   queryKey: ['admin', 'invitations'],
@@ -19,7 +17,11 @@ export const invitationsQuery = queryOptions({
 });
 
 export const createInvitation = (body: InvitationRequest) =>
-  sendAndRead(createdInvitationSchema, '/api/admin/invitations', { method: 'POST', body });
+  sendAndRead(createdInvitationSchema, '/api/admin/invitations', {
+    method: 'POST',
+    body,
+    ...(body.email !== undefined && { timeout: emailTimeout }),
+  });
 
 export const revokeInvitation = (id: string) =>
   send(`/api/admin/invitations/${encodeURIComponent(id)}`, { method: 'DELETE' });

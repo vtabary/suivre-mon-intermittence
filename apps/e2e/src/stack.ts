@@ -4,13 +4,23 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const port = process.env['E2E_PORT'] ?? '3100';
 const oidcPort = process.env['E2E_OIDC_PORT'] ?? '3101';
+const mailPort = process.env['E2E_MAIL_PORT'] ?? '3102';
 
 export const baseURL = `http://127.0.0.1:${port}`;
+
+/** Address of the server that keeps the messages sent by the application. */
+export const mailURL = `http://127.0.0.1:${mailPort}`;
 
 /** Lets the browser reach the identity provider by the address that the application uses. */
 export const hostRules = `MAP oidc.test:5556 127.0.0.1:${oidcPort}`;
 
-const environment = { ...process.env, SMI_HOST: '127.0.0.1', SMI_PORT: port, OIDC_PORT: oidcPort };
+const environment = {
+  ...process.env,
+  SMI_HOST: '127.0.0.1',
+  SMI_PORT: port,
+  OIDC_PORT: oidcPort,
+  MAIL_PORT: mailPort,
+};
 // A project name of its own keeps the tests away from the containers and data of a real instance.
 const project = [
   'compose',

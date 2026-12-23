@@ -79,7 +79,10 @@ describe('management of invitations', () => {
 describe('sign-up with an invitation', () => {
   it('creates an ordinary account and signs it in', async () => {
     const { invitation, token } = await invite();
-    expect((await check(token)).json()).toEqual({ expiresAt: invitation.expiresAt });
+    expect((await check(token)).json()).toEqual({
+      email: null,
+      expiresAt: invitation.expiresAt,
+    });
 
     const phone = server.browser();
     const response = await signUp(token, { ...guest, email: 'Guest@Example.org' }, phone);

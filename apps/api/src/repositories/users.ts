@@ -16,12 +16,13 @@ export function insertUser(
   email: string,
   passwordHash: string,
   role: StoredUser['role'],
+  emailVerified = false,
 ): StoredUser | undefined {
   const now = new Date();
   const dates = { createdAt: now, updatedAt: now };
   const created = tx
     .insert(user)
-    .values({ id: randomUUID(), email, role, ...dates })
+    .values({ id: randomUUID(), email, emailVerified, role, ...dates })
     .onConflictDoNothing({ target: user.email })
     .returning()
     .get() as StoredUser | undefined;
@@ -52,6 +53,19 @@ export class UserRepository {
 
   findById(id: string): StoredUser | undefined {
     return this.#db.select().from(user).where(eq(user.id, id)).get();
+  }
+
+  /** The address must be in lower case. */
+  findByEmail(email: string): StoredUser | undefined {
+    return this.#db.select().from(user).where(eq(user.email, email)).get();
+  }
+
+  confirmEmail(id: string): void {
+    this.#db
+      .update(user)
+      .set({ emailVerified: true, updatedAt: new Date() })
+      .where(eq(user.id, id))
+      .run();
   }
 
   list(): StoredUser[] {
@@ -106,8 +120,11 @@ export class UserRepository {
     );
   }
 
-  /** Cancels the pending links of an account, whose identifiers are hashed by the library. */
-  cancelLinks(userId: string): void {
-    this.#db.delete(verification).where(eq(verification.value, userId)).run();
+  /**
+   * Cancels pending links, whose identifiers are hashed by the library. The identifier of a user
+   * is the value of the links that reset their password.
+   */
+  cancelLinks(value: string): void {
+    this.#db.delete(verification).where(eq(verification.value, value)).run();
   }
 }

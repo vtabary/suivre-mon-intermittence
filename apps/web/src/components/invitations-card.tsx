@@ -12,11 +12,14 @@ import {
   invitationsQuery,
   revokeInvitation,
 } from '@/lib/invitations';
+import { signInOptionsQuery } from '@/lib/session';
 
 /** Creation and revocation of the links that allow creating an account. */
 export function InvitationsCard() {
   const client = useQueryClient();
   const invitations = useQuery(invitationsQuery);
+  const { data: options } = useQuery(signInOptionsQuery);
+  const emailEnabled = options?.emailEnabled ?? false;
   const refresh = () => client.invalidateQueries({ queryKey: invitationsQuery.queryKey });
   const creation = useMutation({ mutationFn: createInvitation, onSettled: refresh });
   const revocation = useMutation({
@@ -42,8 +45,10 @@ export function InvitationsCard() {
           <h2>Invitations</h2>
         </CardTitle>
         <CardDescription>
-          Chaque lien permet de créer un seul compte, pendant 7 jours. Aucun e-mail n’est envoyé :
-          transmettez le lien vous-même.
+          Chaque lien permet de créer un seul compte, pendant 7 jours.{' '}
+          {emailEnabled
+            ? 'Il peut être envoyé par e-mail, ou transmis par vous-même.'
+            : 'Aucun e-mail n’est envoyé : transmettez le lien vous-même.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-6">
@@ -52,8 +57,9 @@ export function InvitationsCard() {
           onSubmit={(event) => {
             event.preventDefault();
             const form = event.currentTarget;
+            const email = readField(form, 'email');
             creation.mutate(
-              { label: readField(form, 'label') },
+              { label: readField(form, 'label'), ...(email && { email }) },
               {
                 onSuccess: () => {
                   form.reset();
@@ -70,17 +76,38 @@ export function InvitationsCard() {
             maxLength={invitationLabelMaxLength}
             hint="Visible uniquement ici, pour reconnaître l’invitation."
           />
+          {emailEnabled && (
+            <Field
+              label="Adresse e-mail (facultatif)"
+              name="email"
+              type="email"
+              required={false}
+              autoComplete="off"
+              hint="Le lien y sera envoyé, en plus d’être affiché ici."
+            />
+          )}
           <Button
             type="submit"
             size="lg"
             disabled={creation.isPending}
             className="justify-self-start"
           >
-            Créer un lien
+            {creation.isPending && creation.variables.email ? 'Envoi en cours…' : 'Créer un lien'}
           </Button>
         </form>
         {creation.data && (
           <div className="grid gap-2 rounded-md border p-4">
+            {creation.data.invitation.email && (
+              <p role="status" className="text-sm font-medium break-words">
+                Invitation envoyée à {creation.data.invitation.email}.
+              </p>
+            )}
+            {creation.variables.email && !creation.data.invitation.email && (
+              <FormError>
+                L’e-mail n’a pas pu être envoyé : transmettez le lien vous-même. Les journaux du
+                serveur en indiquent la raison.
+              </FormError>
+            )}
             <CopyField
               key={creation.data.invitation.id}
               label="Lien d’invitation"
@@ -95,12 +122,13 @@ export function InvitationsCard() {
         )}
         {invitations.data && invitations.data.length > 0 && (
           <ul aria-label="Invitations en attente" className="divide-y">
-            {invitations.data.map(({ id, label, createdAt, expiresAt }) => {
-              const name = label || 'Sans nom';
+            {invitations.data.map(({ id, label, email, createdAt, expiresAt }) => {
+              const name = label || (email ?? 'Sans nom');
               return (
                 <li key={id} className="flex min-h-16 items-center justify-between gap-4 py-2">
                   <div className="min-w-0">
                     <p className="font-medium break-words">{name}</p>
+                    {email && email !== name && <p className="text-sm break-all">{email}</p>}
                     <p className="text-sm text-muted-foreground">
                       Créée le {formatDateTime(createdAt)}, expire le {formatDateTime(expiresAt)}
                     </p>

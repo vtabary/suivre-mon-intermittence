@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Detail } from '@/components/detail';
 import { FormError } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -39,14 +40,5 @@ export function OidcStatusCard() {
         </CardContent>
       )}
     </Card>
-  );
-}
-
-function Detail({ name, children }: { name: string; children: React.ReactNode }) {
-  return (
-    <div className="grid gap-1">
-      <dt className="text-muted-foreground">{name}</dt>
-      <dd className="font-medium break-all">{children}</dd>
-    </div>
   );
 }

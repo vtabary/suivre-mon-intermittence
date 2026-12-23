@@ -356,6 +356,7 @@ describe('state of the provider', () => {
     expect(options.json()).toEqual({
       openRegistration: false,
       oidc: { label: 'Test' },
+      emailEnabled: false,
     });
   });
 

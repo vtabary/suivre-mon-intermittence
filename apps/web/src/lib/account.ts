@@ -1,6 +1,11 @@
-import { openSessionsSchema, signInMethodsSchema, type PasswordChangeRequest } from '@smi/schemas';
+import {
+  openSessionsSchema,
+  signInMethodsSchema,
+  type EmailConfirmationRequest,
+  type PasswordChangeRequest,
+} from '@smi/schemas';
 import { queryOptions } from '@tanstack/react-query';
-import { send, sendAndRead } from '@/lib/api';
+import { emailTimeout, send, sendAndRead } from '@/lib/api';
 
 export const openSessionsQuery = queryOptions({
   queryKey: ['account', 'sessions'],
@@ -20,3 +25,9 @@ export const revokeOtherSessions = () => send('/api/account/sessions', { method:
 
 export const changePassword = (body: PasswordChangeRequest) =>
   send('/api/account/password', { method: 'PUT', body });
+
+export const requestEmailConfirmation = () =>
+  send('/api/account/email-confirmation', { method: 'POST', timeout: emailTimeout });
+
+export const confirmEmail = (body: EmailConfirmationRequest) =>
+  send('/api/account/email-confirmation', { method: 'PUT', body });

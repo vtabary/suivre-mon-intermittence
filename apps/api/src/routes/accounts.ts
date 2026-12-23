@@ -6,7 +6,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import type { Auth } from '../auth/auth.ts';
 import { callLibrary } from '../auth/library.ts';
-import type { PasswordResets } from '../auth/password-resets.ts';
+import { passwordResetLifetime, type PasswordResets } from '../auth/password-resets.ts';
 import { toAccount } from '../auth/sign-in.ts';
 import { HttpError, parseBody } from '../http.ts';
 import type { StoredUser, UserRepository } from '../repositories/users.ts';
@@ -61,7 +61,8 @@ export function registerAccountsRoutes(
     async (request, reply): Promise<CreatedPasswordReset> => {
       const user = findManageable(request.params.id);
       if (user.banned) throw new HttpError(409, 'account_disabled', 'The account is disabled');
-      const { token, expiresAt } = await passwordResets.create(user.id);
+      users.cancelLinks(user.id);
+      const { token, expiresAt } = await passwordResets.create(user.id, passwordResetLifetime);
       reply.code(201);
       return { token, expiresAt: expiresAt.toISOString() };
     },

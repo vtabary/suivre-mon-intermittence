@@ -10,7 +10,7 @@ Une application Android, iOS et desktop permet également d'accéder aux fonctio
 
 ## Installation
 
-L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes et se connecter avec un fournisseur d'identité, mais il n'y a pas encore de saisie.
+L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité et envoyer des e-mails, mais il n'y a pas encore de saisie.
 
 Depuis une copie du dépôt :
 
@@ -29,8 +29,9 @@ Les réglages se placent dans un fichier `.env`, à côté de `compose.yml`. Le 
 | `SMI_HOST` | `127.0.0.1` | adresse d'écoute sur la machine ; `0.0.0.0` rend l'application accessible depuis le réseau, en HTTP non chiffré et sans tenir compte de certains pare-feu comme `ufw` |
 | `SMI_PORT` | `3000` | port d'écoute sur la machine |
 | `SMI_TRUSTED_PROXIES` | aucun | adresses du proxy placé devant l'application (voir ci-dessous) |
-| `SMI_PUBLIC_URL` | aucun | adresse à laquelle on ouvre l'application, par exemple `https://smi.example.org`, sans chemin ; obligatoire avec OIDC |
+| `SMI_PUBLIC_URL` | aucun | adresse à laquelle on ouvre l'application, par exemple `https://smi.example.org`, sans chemin ; obligatoire avec OIDC et SMTP |
 | `SMI_OIDC_…` | aucun | connexion avec un fournisseur d'identité (voir [plus bas](#se-connecter-avec-un-fournisseur-didentité-oidc)) |
+| `SMI_SMTP_…` | aucun | envoi d'e-mails (voir [plus bas](#envoyer-des-e-mails-smtp)) |
 | `LOG_LEVEL` | `info` | détail des journaux, visibles avec `docker compose logs` |
 
 La base de données est dans le volume Docker `suivre-mon-intermittence_data`, avec le fichier `auth-secret`, créé au premier lancement : cette clé signe les cookies de connexion. Ne pas la communiquer. Si elle est perdue, une autre est créée et tout le monde doit se reconnecter.
@@ -45,12 +46,12 @@ Sans ce réglage, le cookie de connexion n'est pas réservé au HTTPS, et les te
 
 ### Inviter d'autres personnes
 
-La page « Administration », visible du seul administrateur, crée des liens d'invitation. L'application n'envoie pas d'e-mail : le lien est à transmettre soi-même.
+La page « Administration », visible du seul administrateur, crée des liens d'invitation, à transmettre soi-même. Si l'[envoi d'e-mails](#envoyer-des-e-mails-smtp) est configuré, on peut aussi indiquer une adresse : le lien y est envoyé, en plus d'être affiché.
 
 - Un lien permet de créer un seul compte, dans les 7 jours. Il peut être révoqué avant d'avoir servi.
 - Il n'est affiché qu'à sa création, car seule son empreinte est enregistrée. S'il est perdu, le révoquer et en créer un autre.
 - Toute personne qui a le lien peut s'en servir : le transmettre par un moyen privé.
-- Il reprend l'adresse ouverte dans le navigateur de l'administrateur. Le créer depuis une adresse que l'invité peut joindre, et non depuis `127.0.0.1`.
+- Le lien affiché reprend l'adresse ouverte dans le navigateur de l'administrateur. Le créer depuis une adresse que l'invité peut joindre, et non depuis `127.0.0.1`.
 
 ### Ouvrir les inscriptions
 
@@ -100,16 +101,45 @@ Le fournisseur doit être joignable à la même adresse depuis le navigateur et 
 - Désactiver quelqu'un chez le fournisseur ne ferme pas ses sessions dans l'application : désactiver aussi son compte dans la page « Administration ». De même, se déconnecter de l'application ne déconnecte pas du fournisseur.
 - Les jetons du fournisseur ne sont pas conservés.
 
+### Envoyer des e-mails (SMTP)
+
+Facultatif : sans ces réglages, tout fonctionne avec des liens à transmettre soi-même. Dans le fichier `.env`, renseigner `SMI_PUBLIC_URL` et ces variables, puis relancer `docker compose up --detach` :
+
+| Variable | Défaut | Effet |
+|---|---|---|
+| `SMI_SMTP_HOST` | aucun | nom du serveur d'envoi ; obligatoire |
+| `SMI_SMTP_FROM` | aucun | adresse de l'expéditeur, que le serveur doit accepter ; obligatoire |
+| `SMI_SMTP_USER`, `SMI_SMTP_PASSWORD` | aucun | identifiant et mot de passe ; à omettre tous les deux si le serveur n'en demande pas |
+| `SMI_SMTP_SECURITY` | `starttls` | chiffrement : `starttls` (exigé après la connexion), `tls` (dès le début) ou `none` |
+| `SMI_SMTP_PORT` | selon le chiffrement | `587` pour `starttls`, `465` pour `tls`, `25` pour `none` |
+
+Avec `none`, les messages, leurs liens et le mot de passe circulent en clair : à réserver à un serveur situé sur la même machine ou sur un réseau de confiance.
+
+La page « Administration » affiche ces réglages, sauf le mot de passe, et permet de s'envoyer un message d'essai. En cas d'échec, la raison est dans les journaux (`docker compose logs`).
+
+L'application envoie alors :
+
+- **les invitations** pour lesquelles une adresse est indiquée ;
+- **un lien de confirmation** à la création d'un compte. Il est valable 24 heures et ne fonctionne qu'une fois connecté à ce compte : la personne qui recevrait le lien par erreur ne peut rien en faire. Un autre lien peut être demandé depuis l'accueil ou les réglages. S'inscrire avec l'adresse qui a reçu l'invitation vaut confirmation, de même qu'une adresse que le fournisseur d'identité déclare vérifiée ;
+- **un lien « Mot de passe oublié ? »**, demandé depuis l'écran de connexion. Il est valable une heure et ne sert qu'une fois ;
+- **une alerte** quand le mot de passe est changé ou réinitialisé.
+
+Les deux derniers ne partent que vers une adresse confirmée. L'écran « Mot de passe oublié » répond la même chose que le compte existe ou non. Une même adresse IP peut faire 10 demandes par période de 15 minutes, et un compte reçoit au plus 3 liens par heure.
+
+**À faire après la configuration :** les comptes déjà créés, dont celui de l'administrateur, doivent demander leur lien de confirmation depuis l'accueil. C'est le seul moyen pour l'administrateur de retrouver son accès s'il oublie son mot de passe.
+
+Les liens envoyés commencent toujours par `SMI_PUBLIC_URL`, quelle que soit l'adresse par laquelle la demande est arrivée.
+
 ### Comptes et connexion
 
-- Un compte est identifié par une adresse e-mail, qui sert uniquement à se connecter : aucun e-mail n'est envoyé.
+- Un compte est identifié par une adresse e-mail. Elle sert à se connecter et, si l'[envoi d'e-mails](#envoyer-des-e-mails-smtp) est configuré, à recevoir les messages décrits plus haut.
 - Le mot de passe compte au moins 12 caractères. Seule son empreinte (Argon2id) est enregistrée.
 - Une copie de la base de données seule ne permet pas de se connecter à la place de quelqu'un ; avec le fichier `auth-secret`, si. Protéger les deux.
 - Un appareil reste connecté tant qu'il est utilisé au moins une fois tous les 30 jours.
 - Après 5 échecs sur un compte, ou 30 au total, les connexions venant de la même adresse sont bloquées pendant 15 minutes au plus. Redémarrer l'application lève le blocage.
 - Les réglages permettent de changer le mot de passe, ce qui déconnecte les autres appareils, et de déconnecter les appareils un par un ou tous à la fois.
 
-En cas de mot de passe oublié, demander un lien de réinitialisation à l'administrateur. Il n'existe pas encore de moyen de récupérer le mot de passe de l'administrateur lui-même.
+En cas de mot de passe oublié, utiliser « Mot de passe oublié ? » sur l'écran de connexion si l'envoi d'e-mails est configuré et l'adresse confirmée. Sinon, demander un lien de réinitialisation à l'administrateur. Sans envoi d'e-mails, il n'existe pas de moyen de récupérer le mot de passe de l'administrateur lui-même.
 
 ## Développement
 
@@ -149,9 +179,12 @@ Hors Docker, le serveur se règle par variables d'environnement, toutes facultat
 | `DATA_DIR` | `data` | dossier de la base de données ; un chemin relatif part du dossier de lancement, soit `apps/api/data` avec les commandes ci-dessus |
 | `WEB_DIR` | aucun | dossier de l'interface compilée à distribuer ; sans lui, le serveur ne fournit que l'API |
 | `TRUSTED_PROXIES` | aucun | adresses IP ou plages CIDR des proxys dont les en-têtes `X-Forwarded-*` sont pris en compte, séparées par des virgules |
-| `PUBLIC_URL` | aucun | adresse de l'application dans le navigateur, sans chemin ; obligatoire avec OIDC, `http://127.0.0.1:5173` en développement |
+| `PUBLIC_URL` | aucun | adresse de l'application dans le navigateur, sans chemin ; obligatoire avec OIDC et SMTP, `http://127.0.0.1:5173` en développement |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | aucun | fournisseur d'identité ; à renseigner tous les trois |
 | `OIDC_LABEL` | `OpenID` | nom du fournisseur affiché sur les boutons |
+| `SMTP_HOST`, `SMTP_FROM` | aucun | serveur d'envoi et adresse de l'expéditeur ; à renseigner tous les deux |
+| `SMTP_USER`, `SMTP_PASSWORD` | aucun | identifiant et mot de passe du serveur d'envoi, facultatifs |
+| `SMTP_SECURITY`, `SMTP_PORT` | `starttls`, `587` | chiffrement (`starttls`, `tls` ou `none`) et port |
 | `LOG_LEVEL` | `info` | détail des journaux : `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent` |
 
 La base `smi.sqlite` et la clé `auth-secret` sont créées dans `DATA_DIR` au premier lancement, et les migrations en attente sont appliquées à chaque démarrage.
@@ -161,6 +194,15 @@ La base `smi.sqlite` et la clé `auth-secret` sont créées dans `DATA_DIR` au p
 Les mots de passe, les sessions et la désactivation des comptes reposent sur [Better Auth](https://www.better-auth.com), configurée dans `apps/api/src/auth/auth.ts`. Ses propres routes ne sont pas exposées : celles de l'application l'appellent, et y ajoutent les invitations, les inscriptions libres et la limite de tentatives.
 
 La connexion OIDC (`apps/api/src/auth/oidc.ts`) utilise une seconde instance de Better Auth, créée à la première utilisation : un fournisseur en panne n'empêche ni le démarrage, ni la connexion par mot de passe. Seul le retour du fournisseur, `GET /api/oidc/callback`, est transmis à une route de la bibliothèque.
+
+Les e-mails (`apps/api/src/email`) partent avec [Nodemailer](https://nodemailer.com), en texte seul. Ceux que personne n'attend à l'écran sont envoyés après la réponse : un serveur d'envoi en panne ne bloque rien, et la durée de la réponse ne révèle pas si un compte existe. La réponse d'un serveur qui refuse un message n'est écrite dans les journaux que pour le message d'essai, car elle peut citer le lien refusé.
+
+Pour essayer en développement, lancer [Mailpit](https://mailpit.axllent.org), qui garde les messages sans les distribuer, puis ouvrir <http://127.0.0.1:8025> :
+
+```sh
+docker run --rm -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1.35.1
+PUBLIC_URL=http://127.0.0.1:5173 SMTP_HOST=127.0.0.1 SMTP_PORT=1025 SMTP_SECURITY=none SMTP_FROM=smi@example.org pnpm serve
+```
 
 Toute route sous `/api` exige une session, sauf si elle est déclarée avec `config: { public: true }`. Celles sous `/api/admin` sont réservées à l'administrateur. Les requêtes de modification venant d'un autre site sont refusées.
 
@@ -176,9 +218,9 @@ Le logo est dans `apps/web/src/components/logo.tsx`, le favicon et l'icône pour
 
 ### Tests de bout en bout
 
-`pnpm e2e` construit l'image Docker, la lance sur un volume vide, crée le compte administrateur et parcourt l'application avec [Playwright](https://playwright.dev), en tailles ordinateur et téléphone. Il vérifie aussi que les données survivent au remplacement du conteneur, et la connexion OIDC avec un fournisseur [Dex](https://dexidp.io), ajouté par `apps/e2e/compose.yml`. Tout est supprimé à la fin, sans toucher à une instance déjà installée sur la machine.
+`pnpm e2e` construit l'image Docker, la lance sur un volume vide, crée le compte administrateur et parcourt l'application avec [Playwright](https://playwright.dev), en tailles ordinateur et téléphone. Il vérifie aussi que les données survivent au remplacement du conteneur, et la connexion OIDC avec un fournisseur [Dex](https://dexidp.io), et l'envoi d'e-mails avec le serveur de test [Mailpit](https://mailpit.axllent.org), ajoutés par `apps/e2e/compose.yml`. Tout est supprimé à la fin, sans toucher à une instance déjà installée sur la machine.
 
-Il faut Docker et, la première fois, le navigateur de test : `pnpm --filter @smi/e2e exec playwright install --only-shell chromium`. Les ports `3100` et `3101` sont utilisés, ou ceux des variables `E2E_PORT` et `E2E_OIDC_PORT`.
+Il faut Docker et, la première fois, le navigateur de test : `pnpm --filter @smi/e2e exec playwright install --only-shell chromium`. Les ports `3100`, `3101` et `3102` sont utilisés, ou ceux des variables `E2E_PORT`, `E2E_OIDC_PORT` et `E2E_MAIL_PORT`.
 
 Sur GitHub, `.github/workflows/ci.yml` lance `pnpm check` et `pnpm e2e` à chaque modification de `main` et à chaque pull request.
 

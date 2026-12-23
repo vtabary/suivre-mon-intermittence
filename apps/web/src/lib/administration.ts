@@ -1,4 +1,5 @@
 import {
+  emailStatusSchema,
   instanceSettingsSchema,
   managedAccountsSchema,
   oidcStatusSchema,
@@ -6,7 +7,7 @@ import {
   type InstanceSettings,
 } from '@smi/schemas';
 import { queryOptions } from '@tanstack/react-query';
-import { send, sendAndRead } from '@/lib/api';
+import { emailTimeout, send, sendAndRead } from '@/lib/api';
 
 export const instanceSettingsQuery = queryOptions({
   queryKey: ['admin', 'settings'],
@@ -20,6 +21,14 @@ export const oidcStatusQuery = queryOptions({
   queryKey: ['admin', 'oidc'],
   queryFn: ({ signal }) => sendAndRead(oidcStatusSchema, '/api/admin/oidc', { signal }),
 });
+
+export const emailStatusQuery = queryOptions({
+  queryKey: ['admin', 'email'],
+  queryFn: ({ signal }) => sendAndRead(emailStatusSchema, '/api/admin/email', { signal }),
+});
+
+export const sendTestEmail = () =>
+  send('/api/admin/email/test', { method: 'POST', timeout: emailTimeout });
 
 export const managedAccountsQuery = queryOptions({
   queryKey: ['admin', 'accounts'],

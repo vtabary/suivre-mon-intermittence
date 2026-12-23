@@ -1,16 +1,20 @@
 import { resolve } from 'node:path';
 import { z } from 'zod';
+import { emailSchema, smtpSecurities } from '@smi/schemas';
 import { oidcCallbackPath, type OidcConfig } from './auth/oidc-config.ts';
+import { defaultSmtpPorts, type EmailConfig } from './email/email-config.ts';
 
 const httpUrl = z.url({ protocol: /^https?$/ });
 // Docker Compose passes an empty text for a setting that is missing.
 const optional = <Schema extends z.ZodType>(schema: Schema) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 
+const port = z.coerce.number().int().min(1).max(65_535);
+
 const environmentSchema = z.object({
   // Local access only by default: exposing the server is an explicit choice.
   HOST: z.string().min(1).default('127.0.0.1'),
-  PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
+  PORT: port.default(3000),
   DATA_DIR: z.string().min(1).default('data'),
   WEB_DIR: z.string().min(1).optional(),
   TRUSTED_PROXIES: z
@@ -35,6 +39,12 @@ const environmentSchema = z.object({
   OIDC_CLIENT_ID: optional(z.string()),
   OIDC_CLIENT_SECRET: optional(z.string()),
   OIDC_LABEL: optional(z.string().trim().min(1).max(50)),
+  SMTP_HOST: optional(z.string().trim().min(1)),
+  SMTP_PORT: optional(port),
+  SMTP_SECURITY: optional(z.enum(smtpSecurities)),
+  SMTP_USER: optional(z.string()),
+  SMTP_PASSWORD: optional(z.string()),
+  SMTP_FROM: optional(emailSchema),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -47,19 +57,52 @@ export interface Config {
   trustedProxies: string[];
   /** Undefined when nobody signs in with OpenID Connect. */
   oidc: OidcConfig | undefined;
+  /** Undefined when the application sends no e-mail. */
+  email: EmailConfig | undefined;
   logLevel: string;
 }
 
 type Environment = z.output<typeof environmentSchema>;
 
+/**
+ * Error that names the settings left out. Starting without them would hide the mistake until
+ * someone needs the feature.
+ */
+function incomplete(feature: string, required: Record<string, string | undefined>): Error {
+  const missing = Object.entries(required).flatMap(([name, value]) => (value ? [] : [name]));
+  return new Error(`Invalid configuration:\n${feature} also needs ${missing.join(', ')}`);
+}
+
+function readEmail(environment: Environment): EmailConfig | undefined {
+  const { PUBLIC_URL, SMTP_HOST, SMTP_PORT, SMTP_SECURITY, SMTP_USER, SMTP_PASSWORD, SMTP_FROM } =
+    environment;
+  if (!SMTP_HOST && !SMTP_USER && !SMTP_PASSWORD && !SMTP_FROM) return undefined;
+  if (!PUBLIC_URL || !SMTP_HOST || !SMTP_FROM) {
+    throw incomplete('SMTP', { PUBLIC_URL, SMTP_HOST, SMTP_FROM });
+  }
+  let credentials: EmailConfig['credentials'];
+  // Some servers of a local network do not ask for them.
+  if (SMTP_USER || SMTP_PASSWORD) {
+    if (!SMTP_USER || !SMTP_PASSWORD) throw incomplete('SMTP', { SMTP_USER, SMTP_PASSWORD });
+    credentials = { user: SMTP_USER, password: SMTP_PASSWORD };
+  }
+  const security = SMTP_SECURITY ?? 'starttls';
+  return {
+    host: SMTP_HOST,
+    port: SMTP_PORT ?? defaultSmtpPorts[security],
+    security,
+    credentials,
+    from: SMTP_FROM,
+    publicUrl: PUBLIC_URL,
+  };
+}
+
 function readOidc(environment: Environment): OidcConfig | undefined {
   const { PUBLIC_URL, OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_LABEL } = environment;
   if (!OIDC_ISSUER && !OIDC_CLIENT_ID && !OIDC_CLIENT_SECRET) return undefined;
-  // Starting without it would hide the mistake until someone tries to sign in.
   if (!PUBLIC_URL || !OIDC_ISSUER || !OIDC_CLIENT_ID || !OIDC_CLIENT_SECRET) {
     const required = { PUBLIC_URL, OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET };
-    const missing = Object.entries(required).flatMap(([name, value]) => (value ? [] : [name]));
-    throw new Error(`Invalid configuration:\nOpenID Connect also needs ${missing.join(', ')}`);
+    throw incomplete('OpenID Connect', required);
   }
   return {
     issuer: OIDC_ISSUER,
@@ -85,6 +128,7 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
     webFolder: WEB_DIR === undefined ? undefined : resolve(WEB_DIR),
     trustedProxies: TRUSTED_PROXIES,
     oidc: readOidc(result.data),
+    email: readEmail(result.data),
     logLevel: LOG_LEVEL,
   };
 }

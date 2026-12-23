@@ -31,7 +31,7 @@ Vos choix : Capacitor (mobile) + Tauri (desktop), consultation hors ligne, compt
   - Configuré par variables d'environnement (serveur, port, chiffrement, identifiant, mot de passe, expéditeur), avec l'adresse publique de l'application : les liens envoyés ne doivent jamais être construits à partir de l'en-tête `Host` de la requête. L'écran d'administration affiche l'état et permet d'envoyer un message d'essai, sans jamais montrer le mot de passe.
   - Invitation envoyée à une adresse, en plus du lien à copier.
   - « Mot de passe oublié ? » sur l'écran de connexion : la personne reçoit elle-même un lien de réinitialisation. Vaut aussi pour l'administrateur, qui n'a sinon aucun recours. La réponse est la même que le compte existe ou non, et les demandes sont limitées.
-  - Confirmation de l'adresse e-mail par un lien : le mot de passe oublié n'écrit qu'aux adresses confirmées, car une adresse mal saisie donnerait l'accès au compte à un inconnu. Une invitation reçue par e-mail vaut confirmation si le compte garde cette adresse.
+  - Confirmation de l'adresse e-mail par un lien, une fois connecté au compte : le mot de passe oublié n'écrit qu'aux adresses confirmées, car une adresse mal saisie donnerait l'accès au compte à un inconnu. Une invitation reçue par e-mail vaut confirmation si le compte garde cette adresse.
   - Alerte de sécurité quand le mot de passe est changé ou réinitialisé.
 - **Double authentification et passkeys** : facultatives, activées par chacun depuis ses réglages.
   - Code temporaire d'une application d'authentification, avec des codes de secours affichés une seule fois. Le secret est chiffré par la clé `auth-secret`, à sauvegarder avec la base.
@@ -65,7 +65,7 @@ libs/
 | Table | Contenu principal |
 |---|---|
 | `user`, `session`, `account`, `verification` | tables de Better Auth : rôle, compte désactivé, sessions, hash argon2id ou identité OIDC (fournisseur, nommé d'après l'adresse de l'émetteur, et `sub`, couple unique), liens à usage unique hachés |
-| `invitation` | jeton haché, libellé, expiration |
+| `invitation` | jeton haché, libellé, adresse qui a reçu le lien, expiration |
 | `instance_setting` | inscriptions libres, inscription par OIDC |
 | `profile` | date de naissance, annexe habituelle, Alsace-Moselle, taux de CSG |
 | `employer` | nom, SIRET facultatif |
@@ -135,7 +135,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 6. [x] **Invitations** : création, copie, révocation et expiration des liens, inscription par lien. *Fini quand* un lien ne sert qu'une fois.
 7. [x] **Écran d'administration** : inscriptions libres oui / non, liste et désactivation des comptes, réinitialisation d'un mot de passe par lien. *Fini quand* le serveur refuse l'accès aux autres comptes.
 8. [x] **Connexion OIDC** : bouton de connexion, interrupteur « inscription par OIDC » dans l'écran d'administration, liaison et déliaison depuis le profil. *Fini quand* le parcours passe contre un fournisseur de test lancé par Docker.
-9. [ ] **Envoi d'e-mails** : configuration SMTP facultative et message d'essai, invitations, confirmation de l'adresse, mot de passe oublié, alerte de changement de mot de passe. *Fini quand* le parcours « mot de passe oublié » passe contre un serveur SMTP de test lancé par Docker, et que l'application fonctionne toujours sans SMTP.
+9. [x] **Envoi d'e-mails** : configuration SMTP facultative et message d'essai, invitations, confirmation de l'adresse, mot de passe oublié, alerte de changement de mot de passe. *Fini quand* le parcours « mot de passe oublié » passe contre un serveur SMTP de test lancé par Docker, et que l'application fonctionne toujours sans SMTP.
 10. [ ] **Double authentification et passkeys** : modules de Better Auth, codes de secours, gestion depuis les réglages, réinitialisation par l'administrateur. *Fini quand* un compte protégé ne s'ouvre plus avec le seul mot de passe, et qu'une passkey virtuelle passe dans Playwright.
 
 **C. Saisie des dates**
@@ -191,6 +191,19 @@ L'interface rappelle partout que les résultats sont des estimations et que seul
 
 - Export des utilisateurs (Nom, prénom, email)
 - Interdire la connexion par mot de passe
+- Possibilité de configurer les informations SMTP depuis la page d'administration
+- Possibilité de configurer l'intitulé du "sender" pour les emails depuis la page d'administration
+- Envoyer des emails au contenu HTML
+- Vérifier les failles de sécurité (xss, injections sql, ...)
+- Intégrer le coverage dans le README, et ajouter une règle pour ne jamais diminuer le coverage
+- Forcer la confirmation de l'email utilisé avant de pouvoir utiliser l'application
+- Séparer la page d'administration en plusieurs pages
+- Créer un encard "utilisateur" avec un avatar utilisant ses initiales et un sous-menu pour accéder à la page de modification de son profil, et un lien de déconnexion
+- Ajouter une option pour supprimer son compte et ses données, sauf pour l'administrateur
+- Ajouter la possibilité de traduire l'interface
+- Proposer l'utilisation d'un service communautaire pour proposer des traductions
+- Proposer un site public de présentation de l'application open-source
+- Fournir un site de documentation de l'utilisation et l'installation de l'application
 
 ## Fichiers clés à créer
 

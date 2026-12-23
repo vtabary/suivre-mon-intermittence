@@ -72,7 +72,7 @@ function SignUpForm({ token, ...form }: SignUpFormProps) {
       description={`Créez votre compte. Ce lien ne sert qu’une fois et expire le ${formatDateTime(invitation.data.expiresAt)}.`}
     >
       <div className="grid gap-5">
-        <NewAccountForm {...form} />
+        <NewAccountForm defaultEmail={invitation.data.email ?? undefined} {...form} />
         {oidc && <OidcButton label={oidc.label} invitationToken={token} />}
       </div>
     </WelcomeLayout>

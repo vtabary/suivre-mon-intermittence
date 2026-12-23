@@ -1,10 +1,12 @@
+import { linkPaths } from '@smi/schemas';
 import type { RouteObject } from 'react-router';
 import { SessionGate } from '@/layout/session-gate';
-import { invitationPath } from '@/lib/invitations';
 import { oidcFailurePath } from '@/lib/oidc';
-import { passwordResetPath } from '@/lib/password-resets';
+import { forgottenPasswordPath } from '@/lib/password-resets';
 import { registrationPath } from '@/lib/session';
 import { AdminPage } from '@/pages/admin-page';
+import { EmailConfirmationPage } from '@/pages/email-confirmation-page';
+import { ForgottenPasswordPage } from '@/pages/forgotten-password-page';
 import { HomePage } from '@/pages/home-page';
 import { InvitationPage } from '@/pages/invitation-page';
 import { NotFoundPage } from '@/pages/not-found-page';
@@ -14,8 +16,9 @@ import { RegistrationPage } from '@/pages/registration-page';
 import { SettingsPage } from '@/pages/settings-page';
 
 export const routes: RouteObject[] = [
-  { path: invitationPath, Component: InvitationPage },
-  { path: passwordResetPath, Component: PasswordResetPage },
+  { path: linkPaths.invitation, Component: InvitationPage },
+  { path: linkPaths.passwordReset, Component: PasswordResetPage },
+  { path: forgottenPasswordPath, Component: ForgottenPasswordPage },
   { path: oidcFailurePath, Component: OidcFailurePage },
   { path: registrationPath, Component: RegistrationPage },
   {
@@ -24,6 +27,8 @@ export const routes: RouteObject[] = [
       { path: '/', Component: HomePage },
       { path: '/reglages', Component: SettingsPage },
       { path: '/administration', Component: AdminPage },
+      // Requires to be signed in: whoever only holds the link confirms nothing.
+      { path: linkPaths.emailConfirmation, Component: EmailConfirmationPage },
       { path: '*', Component: NotFoundPage },
     ],
   },

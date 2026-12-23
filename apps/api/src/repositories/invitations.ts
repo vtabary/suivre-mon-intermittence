@@ -53,6 +53,11 @@ export class InvitationRepository {
     return this.#db.select().from(invitation).where(isValid(token)).get();
   }
 
+  /** Remembers that the link was sent to this address. */
+  recordDelivery(id: string, email: string): void {
+    this.#db.update(invitation).set({ email }).where(eq(invitation.id, id)).run();
+  }
+
   /** Returns false when there is no such invitation. */
   delete(id: string): boolean {
     return this.#db.delete(invitation).where(eq(invitation.id, id)).run().changes > 0;
@@ -75,7 +80,9 @@ export class InvitationRepository {
       (tx) => {
         const found = tx.select().from(invitation).where(isValid(token)).get();
         if (!found) return 'invalid_invitation';
-        const created = insertUser(tx, email, passwordHash, 'member');
+        // The link was in the mailbox of this address: it needs no other confirmation.
+        const emailVerified = found.email === email;
+        const created = insertUser(tx, email, passwordHash, 'member', emailVerified);
         // The invitation remains valid, to try again with another address.
         if (!created) return 'email_taken';
         tx.delete(invitation).where(eq(invitation.id, found.id)).run();
