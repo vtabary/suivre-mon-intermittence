@@ -5,9 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { openSessionsQuery, revokeOtherSessions, revokeSession } from '@/lib/account';
 import { ApiError, describeError } from '@/lib/api';
+import { formatDateTime } from '@/lib/date';
 import { describeDevice } from '@/lib/device';
-
-const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
 
 /** Devices on which the account is signed in. */
 export function SessionsCard() {
@@ -45,7 +44,7 @@ export function SessionsCard() {
                 <div>
                   <p className="font-medium">{device}</p>
                   <p className="text-sm text-muted-foreground">
-                    Dernière activité : {dateFormat.format(new Date(lastSeenAt))}
+                    Dernière activité : {formatDateTime(lastSeenAt)}
                   </p>
                 </div>
                 {current ? (

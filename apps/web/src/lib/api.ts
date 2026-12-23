@@ -52,11 +52,14 @@ export async function sendAndRead<Schema extends z.ZodType>(
 const messages: Partial<Record<ErrorCode, string>> = {
   invalid_request: 'Certaines informations sont incorrectes. Vérifiez votre saisie.',
   unauthenticated: 'Votre session est terminée. Reconnectez-vous.',
+  forbidden: 'Cette action est réservée à l’administrateur.',
   cross_origin:
     'Le serveur ne reconnaît pas l’adresse de cette page. Vérifiez la configuration du proxy.',
   setup_already_done: 'L’administrateur existe déjà. Rechargez la page pour vous connecter.',
   invalid_credentials: 'Adresse e-mail ou mot de passe incorrect.',
   wrong_password: 'Le mot de passe actuel est incorrect.',
+  invalid_invitation: 'Ce lien d’invitation n’est plus valable. Demandez-en un nouveau.',
+  email_taken: 'Un compte utilise déjà cette adresse e-mail.',
   too_many_attempts: 'Trop de tentatives. Réessayez dans 15 minutes.',
 };
 

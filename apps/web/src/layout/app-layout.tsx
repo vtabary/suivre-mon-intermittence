@@ -1,15 +1,21 @@
 import { cn } from 'cn';
-import { HouseIcon, SettingsIcon } from 'lucide-react';
+import { HouseIcon, SettingsIcon, UsersIcon } from 'lucide-react';
 import { NavLink, Outlet, ScrollRestoration } from 'react-router';
 import { Logo } from '@/components/logo';
+import { useAccount } from '@/lib/session';
 
 const navigation = [
   { to: '/', label: 'Accueil', icon: HouseIcon },
   { to: '/reglages', label: 'Réglages', icon: SettingsIcon },
 ];
+const adminNavigation = [
+  ...navigation,
+  { to: '/administration', label: 'Administration', icon: UsersIcon },
+];
 
 /** Bottom navigation bar on a phone, side column from the `md` breakpoint. */
 export function AppLayout() {
+  const links = useAccount()?.role === 'admin' ? adminNavigation : navigation;
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[16rem_1fr]">
       <a
@@ -32,7 +38,7 @@ export function AppLayout() {
           className="fixed inset-x-0 bottom-0 z-10 border-t bg-card pb-[env(safe-area-inset-bottom)] md:static md:border-t-0 md:px-3 md:pb-0"
         >
           <ul className="flex md:flex-col md:gap-1">
-            {navigation.map(({ to, label, icon: Icon }) => (
+            {links.map(({ to, label, icon: Icon }) => (
               <li key={to} className="flex-1">
                 <NavLink
                   to={to}

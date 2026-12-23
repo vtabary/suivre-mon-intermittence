@@ -1,5 +1,6 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { and, desc, eq, gt, lte, ne, schema, type Database } from '@smi/db';
+import { createToken, hashToken } from '../auth/token.ts';
 import type { User } from './users.ts';
 
 const { session, user } = schema;
@@ -12,9 +13,6 @@ export const sessionLifetime = 30 * 24 * 60 * 60 * 1000;
 // Avoids writing to the database on every request.
 const renewalInterval = 60 * 60 * 1000;
 
-// The token is random and long: unlike a password, a fast hash is enough to protect it.
-const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
-
 export class SessionRepository {
   readonly #db: Database;
 
@@ -26,7 +24,7 @@ export class SessionRepository {
   create(userId: string, userAgent: string | undefined): string {
     const now = new Date();
     this.#db.delete(session).where(lte(session.expiresAt, now)).run();
-    const token = randomBytes(32).toString('base64url');
+    const token = createToken();
     this.#db
       .insert(session)
       .values({

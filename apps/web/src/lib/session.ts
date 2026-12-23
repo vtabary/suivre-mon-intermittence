@@ -1,10 +1,12 @@
 import {
   sessionStateSchema,
+  type Account,
   type SessionState,
   type SetupRequest,
   type SignInRequest,
+  type SignUpRequest,
 } from '@smi/schemas';
-import { queryOptions, type QueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query';
 import { send, sendAndRead } from '@/lib/api';
 
 const sessionKey = ['session'];
@@ -28,6 +30,12 @@ export const sessionQuery = queryOptions({
   },
 });
 
+/** Returns the signed-in account, if any. */
+export function useAccount(): Account | undefined {
+  const { data } = useQuery(sessionQuery);
+  return data?.status === 'signed-in' ? data.account : undefined;
+}
+
 export function setSession(client: QueryClient, state: SessionState): void {
   // An older answer still on its way must not replace this one.
   void client.cancelQueries({ queryKey: sessionKey });
@@ -40,5 +48,8 @@ export const signIn = (body: SignInRequest) =>
 
 export const setUp = (body: SetupRequest) =>
   sendAndRead(sessionStateSchema, '/api/setup', { method: 'POST', body });
+
+export const signUp = (body: SignUpRequest) =>
+  sendAndRead(sessionStateSchema, '/api/accounts', { method: 'POST', body });
 
 export const signOut = () => send('/api/session', { method: 'DELETE' });

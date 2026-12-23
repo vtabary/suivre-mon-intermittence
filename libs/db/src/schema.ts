@@ -31,3 +31,14 @@ export const session = sqliteTable(
   },
   (table) => [index('session_user_id_index').on(table.userId)],
 );
+
+/** Pending invitations only: a row is deleted once the link is used or revoked. */
+export const invitation = sqliteTable('invitation', {
+  id: text('id').primaryKey(),
+  /** The token itself is only in the link. */
+  tokenHash: text('token_hash').notNull().unique(),
+  /** Reminds the administrator who the link is for. */
+  label: text('label').notNull(),
+  createdAt: timestamp('created_at').notNull(),
+  expiresAt: timestamp('expires_at').notNull(),
+});

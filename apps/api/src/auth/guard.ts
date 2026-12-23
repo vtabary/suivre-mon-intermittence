@@ -62,6 +62,8 @@ export function requireAuthentication(request: FastifyRequest): Authentication {
   return request.authentication;
 }
 
+const adminRoute = /^\/api\/admin(\/|$)/;
+
 /** Tells whether a browser sends the request on behalf of another website. */
 function isCrossOrigin({ headers, host }: FastifyRequest): boolean {
   // Browsers only send this header over HTTPS or to the local machine.
@@ -75,7 +77,8 @@ function isCrossOrigin({ headers, host }: FastifyRequest): boolean {
 
 /**
  * Protects the whole API. A route needs a session unless it is explicitly declared public, so
- * forgetting the setting closes a route instead of exposing it.
+ * forgetting the setting closes a route instead of exposing it. Everything under `/api/admin` is
+ * reserved for administrators.
  */
 export function registerGuard(app: FastifyInstance, sessions: SessionRepository): void {
   app.register(fastifyCookie);
@@ -95,6 +98,9 @@ export function registerGuard(app: FastifyInstance, sessions: SessionRepository)
     }
     if (config.public) return;
     request.authentication = authenticate(request, reply, sessions);
-    requireAuthentication(request);
+    const { user } = requireAuthentication(request);
+    if (adminRoute.test(url) && user.role !== 'admin') {
+      throw new HttpError(403, 'forbidden', 'Only an administrator can do this');
+    }
   });
 }

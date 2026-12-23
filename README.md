@@ -10,7 +10,7 @@ Une application Android, iOS et desktop permet également d'accéder aux fonctio
 
 ## Installation
 
-L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur et s'y connecter, mais il n'y a pas encore d'autres comptes ni de saisie.
+L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur et inviter d'autres personnes, mais il n'y a pas encore de saisie.
 
 Depuis une copie du dépôt :
 
@@ -38,6 +38,15 @@ La base de données est dans le volume Docker `suivre-mon-intermittence_data`. E
 Indiquer dans `SMI_TRUSTED_PROXIES` l'adresse du proxy telle que le conteneur la voit : IP ou plage CIDR, séparées par des virgules, par exemple `172.18.0.1`. Le proxy doit transmettre `X-Forwarded-For` et `X-Forwarded-Proto`.
 
 Sans ce réglage, le cookie de connexion n'est pas réservé au HTTPS, et les tentatives de connexion de tous les visiteurs sont comptées ensemble. Ne pas y mettre d'adresses autres que celles du proxy : elles pourraient contourner cette limite.
+
+### Inviter d'autres personnes
+
+La page « Administration », visible du seul administrateur, crée des liens d'invitation. L'application n'envoie pas d'e-mail : le lien est à transmettre soi-même.
+
+- Un lien permet de créer un seul compte, dans les 7 jours. Il peut être révoqué avant d'avoir servi.
+- Il n'est affiché qu'à sa création, car seule son empreinte est enregistrée. S'il est perdu, le révoquer et en créer un autre.
+- Toute personne qui a le lien peut s'en servir : le transmettre par un moyen privé.
+- Il reprend l'adresse ouverte dans le navigateur de l'administrateur. Le créer depuis une adresse que l'invité peut joindre, et non depuis `127.0.0.1`.
 
 ### Comptes et connexion
 
@@ -93,7 +102,7 @@ La base `smi.sqlite` est créée au premier lancement, et les migrations en atte
 
 `GET /api/health` indique l'état du serveur et de la base : code 200 si tout fonctionne, 503 sinon.
 
-Toute route sous `/api` exige une session, sauf si elle est déclarée avec `config: { public: true }`. Les requêtes de modification venant d'un autre site sont refusées.
+Toute route sous `/api` exige une session, sauf si elle est déclarée avec `config: { public: true }`. Celles sous `/api/admin` sont réservées à l'administrateur. Les requêtes de modification venant d'un autre site sont refusées.
 
 ### Interface
 

@@ -1,3 +1,4 @@
+import { schema } from '@smi/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { admin, createTestServer, type TestServer } from '../test-server.ts';
 
@@ -17,6 +18,17 @@ describe('protected routes', () => {
 
     const signedIn = await server.setup();
     expect((await signedIn.send('GET', '/api/forgotten')).body).toBe('secret');
+  });
+
+  it('reserves every route under /api/admin for administrators', async () => {
+    server.app.get('/api/admin/forgotten', () => 'secret');
+    const administrator = await server.setup();
+    expect((await administrator.send('GET', '/api/admin/forgotten')).body).toBe('secret');
+
+    server.database.db.update(schema.user).set({ role: 'member' }).run();
+    const response = await administrator.send('GET', '/api/admin/forgotten');
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toMatchObject({ code: 'forbidden' });
   });
 
   it.each([

@@ -217,6 +217,106 @@ describe('account', () => {
   });
 });
 
+describe('invitations', () => {
+  const date = '2026-12-23T10:00:00.000Z';
+  const pending = { id: 'a', label: 'Camille', createdAt: date, expiresAt: date };
+  const member = { status: 'signed-in', account: { ...signedIn.account, role: 'member' } };
+
+  it('creates a link, copies it, then revokes it', async () => {
+    let list: object[] = [];
+    answers['GET /api/admin/invitations'] = () => Response.json(list);
+    answers['POST /api/admin/invitations'] = () => {
+      list = [pending];
+      return Response.json({ invitation: pending, token: 'secret' }, { status: 201 });
+    };
+    answers['DELETE /api/admin/invitations/a'] = () => {
+      list = [];
+      return new Response(null, { status: 204 });
+    };
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(await screen.findByRole('link', { name: 'Administration' }));
+    expect(await screen.findByText('Aucune invitation en attente.')).toBeDefined();
+    await user.type(screen.getByLabelText('Pour qui ? (facultatif)'), 'Camille');
+    await user.click(screen.getByRole('button', { name: 'Créer un lien' }));
+
+    const link = await screen.findByLabelText<HTMLInputElement>('Lien d’invitation');
+    expect(link.value).toBe(`${window.location.origin}/invitation#secret`);
+    expect(sentBody('POST /api/admin/invitations')).toEqual({ label: 'Camille' });
+    await user.click(screen.getByRole('button', { name: 'Copier' }));
+    expect(await screen.findByText('Copié.')).toBeDefined();
+    expect(await navigator.clipboard.readText()).toBe(link.value);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Révoquer l’invitation : Camille' }),
+    );
+    expect(await screen.findByText('Aucune invitation en attente.')).toBeDefined();
+    expect(screen.queryByLabelText('Lien d’invitation')).toBeNull();
+  });
+
+  it('selects the link when the browser does not allow copying it', async () => {
+    answers['GET /api/admin/invitations'] = () => Response.json([]);
+    answers['POST /api/admin/invitations'] = () =>
+      Response.json({ invitation: pending, token: 'secret' }, { status: 201 });
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('Not allowed'));
+    renderApp('/administration');
+    await user.click(await screen.findByRole('button', { name: 'Créer un lien' }));
+    await user.click(await screen.findByRole('button', { name: 'Copier' }));
+    expect(await screen.findByText(/copiez le texte sélectionné/)).toBeDefined();
+    const link = screen.getByLabelText<HTMLInputElement>('Lien d’invitation');
+    expect(link.selectionEnd).toBe(link.value.length);
+  });
+
+  it('hides the administration from other accounts', async () => {
+    answers['GET /api/session'] = () => Response.json(member);
+    renderApp('/administration');
+    expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'Administration' })).toBeNull();
+  });
+
+  it('creates an account from a link', async () => {
+    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['POST /api/invitations/check'] = () => Response.json({ expiresAt: date });
+    answers['POST /api/accounts'] = refuse(409, 'email_taken');
+    renderApp('/invitation#secret');
+    await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'camille@example.org');
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'a long password');
+    await userEvent.type(screen.getByLabelText('Confirmer le mot de passe'), 'a long password');
+    await userEvent.click(screen.getByRole('button', { name: 'Créer le compte' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('déjà cette adresse');
+    expect(sentBody('POST /api/invitations/check')).toEqual({ token: 'secret' });
+    expect(sentBody('POST /api/accounts')).toEqual({
+      token: 'secret',
+      email: 'camille@example.org',
+      password: 'a long password',
+    });
+
+    answers['GET /api/session'] = () => Response.json(member);
+    answers['POST /api/accounts'] = () => Response.json(member, { status: 201 });
+    await userEvent.click(screen.getByRole('button', { name: 'Créer le compte' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
+  });
+
+  it('explains that a link no longer works', async () => {
+    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['POST /api/invitations/check'] = refuse(404, 'invalid_invitation');
+    renderApp('/invitation#used');
+    expect(await screen.findByText(/n’est plus valable/)).toBeDefined();
+    await userEvent.click(screen.getByRole('link', { name: 'J’ai déjà un compte' }));
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeDefined();
+  });
+
+  it('asks to sign out before using a link', async () => {
+    answers['DELETE /api/session'] = () => new Response(null, { status: 204 });
+    answers['POST /api/invitations/check'] = () => Response.json({ expiresAt: date });
+    renderApp('/invitation#secret');
+    expect(await screen.findByRole('heading', { name: 'Déjà connecté' })).toBeDefined();
+    await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+    expect(await screen.findByRole('button', { name: 'Créer le compte' })).toBeDefined();
+  });
+});
+
 describe('server status', () => {
   it('shows a working server', async () => {
     renderApp();
