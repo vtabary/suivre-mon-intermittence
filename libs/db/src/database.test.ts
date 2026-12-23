@@ -1,15 +1,6 @@
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase } from './database.ts';
@@ -99,66 +90,6 @@ ALTER TABLE new_parent RENAME TO parent;`;
 
     const { db, close } = openDatabase(filePath);
     expect(db.all(sql`select name from sqlite_schema where name = 'item'`)).toEqual([]);
-    close();
-  });
-});
-
-describe('migration to Better Auth', () => {
-  /** Copies the first migrations of the application, as they were in an older version. */
-  function copyMigrations(count: number): string {
-    const migrations = join(folder, 'older');
-    cpSync(fileURLToPath(new URL('../migrations', import.meta.url)), migrations, {
-      recursive: true,
-    });
-    const journalPath = join(migrations, 'meta', '_journal.json');
-    const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: unknown[] };
-    journal.entries = journal.entries.slice(0, count);
-    writeFileSync(journalPath, JSON.stringify(journal));
-    return migrations;
-  }
-
-  it('keeps the accounts, their passwords and the invitations, and closes the sessions', () => {
-    const filePath = join(folder, 'smi.sqlite');
-    const older = openDatabase(filePath, copyMigrations(3));
-    older.db.run(sql`insert into user (id, email, password_hash, role, created_at, disabled)
-      values ('a', 'admin@example.org', 'hash a', 'admin', 1000, 0),
-             ('b', 'member@example.org', 'hash b', 'member', 2000, 1)`);
-    older.db.run(sql`insert into session
-      (id, token_hash, user_id, created_at, last_seen_at, expires_at)
-      values ('s', 'hash', 'a', 1000, 1000, 9000)`);
-    older.db.run(sql`insert into invitation (id, token_hash, label, created_at, expires_at)
-      values ('i', 'hash', 'Camille', 1000, 9000)`);
-    older.close();
-
-    const { db, close } = openDatabase(filePath);
-    expect(
-      db.all(sql`select u.id, email, role, banned, u.created_at, password, provider_id, account_id
-        from user u join account a on a.user_id = u.id order by u.id`),
-    ).toEqual([
-      {
-        id: 'a',
-        email: 'admin@example.org',
-        role: 'admin',
-        banned: 0,
-        created_at: 1000,
-        password: 'hash a',
-        provider_id: 'credential',
-        account_id: 'a',
-      },
-      {
-        id: 'b',
-        email: 'member@example.org',
-        role: 'member',
-        banned: 1,
-        created_at: 2000,
-        password: 'hash b',
-        provider_id: 'credential',
-        account_id: 'b',
-      },
-    ]);
-    expect(db.all(sql`select id from session`)).toEqual([]);
-    expect(db.all(sql`select id from invitation`)).toEqual([{ id: 'i' }]);
-    expect(db.all(sql`pragma foreign_key_check`)).toEqual([]);
     close();
   });
 });

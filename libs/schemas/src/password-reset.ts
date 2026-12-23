@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import { newPasswordSchema } from './auth.ts';
-import { tokenSchema } from './token.ts';
+import { newPasswordSchema, tokenSchema } from './auth.ts';
 
 /** Response of `POST /api/admin/accounts/:id/password-reset`: the only one with the token. */
 export const createdPasswordResetSchema = z.object({

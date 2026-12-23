@@ -7,13 +7,12 @@ import {
   type SessionState,
 } from '@smi/schemas';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { AttemptLimiter, networkOf } from '../auth/attempt-limiter.ts';
+import { AttemptLimiter, networkOf, tooManyAttempts } from '../auth/attempt-limiter.ts';
 import type { Auth } from '../auth/auth.ts';
 import { authenticate } from '../auth/guard.ts';
 import { callLibrary } from '../auth/library.ts';
 import { hashPassword } from '../auth/password.ts';
 import { signIn, toAccount } from '../auth/sign-in.ts';
-import { tooManyAttempts } from '../auth/too-many-attempts.ts';
 import { HttpError, parseBody } from '../http.ts';
 import type { InvitationRepository } from '../repositories/invitations.ts';
 import type { SettingsRepository } from '../repositories/settings.ts';

@@ -5,29 +5,8 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1798040064714,
-      "tag": "0000_accounts",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1798044872510,
-      "tag": "0001_invitations",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1798046511408,
-      "tag": "0002_administration",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
       "when": 1798053942563,
-      "tag": "0003_better_auth",
+      "tag": "0000_initial",
       "breakpoints": true
     }
   ]

@@ -1,10 +1,9 @@
 import { passwordChangeRequestSchema, type OpenSessions } from '@smi/schemas';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { AttemptLimiter } from '../auth/attempt-limiter.ts';
+import { AttemptLimiter, tooManyAttempts } from '../auth/attempt-limiter.ts';
 import type { Auth } from '../auth/auth.ts';
 import { requireAuthentication } from '../auth/guard.ts';
 import { callLibrary } from '../auth/library.ts';
-import { tooManyAttempts } from '../auth/too-many-attempts.ts';
 import { HttpError, parseBody } from '../http.ts';
 import type { UserRepository } from '../repositories/users.ts';
 

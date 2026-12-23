@@ -12,6 +12,9 @@ export const newPasswordSchema = z.string().min(passwordMinLength).max(passwordM
 // An existing password is only compared, so its rules are not checked again.
 const existingPasswordSchema = z.string().min(1).max(passwordMaxLength);
 
+/** Secret of a link. Any text is accepted: an incomplete link is invalid, not a malformed request. */
+export const tokenSchema = z.string().max(200);
+
 /** Body of `POST /api/setup`. */
 export const setupRequestSchema = z.object({ email: emailSchema, password: newPasswordSchema });
 export type SetupRequest = z.infer<typeof setupRequestSchema>;

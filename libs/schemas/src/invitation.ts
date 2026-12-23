@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import { emailSchema, newPasswordSchema } from './auth.ts';
-import { tokenSchema } from './token.ts';
+import { emailSchema, newPasswordSchema, tokenSchema } from './auth.ts';
 
 export const invitationLabelMaxLength = 100;
 
