@@ -1,0 +1,23 @@
+import { openDatabase } from '@smi/db';
+import { buildApp } from './app.ts';
+import { loadConfig } from './config.ts';
+
+const config = loadConfig(process.env);
+const database = openDatabase(config.databasePath);
+const app = buildApp({ database, logger: { level: config.logLevel } });
+app.addHook('onClose', () => {
+  database.close();
+});
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  // Finish pending requests and close the database before exiting.
+  process.once(signal, () => void app.close());
+}
+
+try {
+  await app.listen({ host: config.host, port: config.port });
+} catch (error) {
+  app.log.fatal(error, 'The server could not start');
+  process.exitCode = 1;
+  await app.close();
+}

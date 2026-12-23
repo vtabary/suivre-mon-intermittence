@@ -9,3 +9,6 @@ coverage/
 *.sqlite
 *.sqlite-*
 .DS_Store
+
+# Local application data
+/apps/api/data/

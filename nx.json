@@ -8,7 +8,12 @@
       "{workspaceRoot}/vitest.shared.ts",
       "{workspaceRoot}/pnpm-lock.yaml"
     ],
-    "default": ["{projectRoot}/**/*", "!{projectRoot}/dist/**", "sharedGlobals"],
+    "default": [
+      "{projectRoot}/**/*",
+      "!{projectRoot}/dist/**",
+      "!{projectRoot}/data/**",
+      "sharedGlobals"
+    ],
     "production": ["default", "!{projectRoot}/src/**/*.test.ts", "!{projectRoot}/vitest.config.ts"]
   },
   "targetDefaults": {

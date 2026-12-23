@@ -112,7 +112,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 
 **A. Socle**
 1. [x] **Workspace** : Nx, pnpm, TypeScript strict, ESLint avec limites entre modules, Vitest. *Fini quand* lint, tests et build passent.
-2. [ ] **API et base** : Fastify, Drizzle, SQLite, migrations au démarrage, route de santé, cible `serve` lancée par `pnpm serve`. *Fini quand* la base se crée sur un dossier vide.
+2. [x] **API et base** : Fastify, Drizzle, SQLite, migrations au démarrage, route de santé, cible `serve` lancée par `pnpm serve`. *Fini quand* la base se crée sur un dossier vide.
 3. [ ] **Interface** : React, Vite, shadcn, navigation, thème clair / sombre, mise en page mobile, cible `serve`. *Fini quand* la page affiche l'état de l'API.
 4. [ ] **Docker et CI** : image, `compose.yml`, volume, Playwright. *Fini quand* les données survivent à un redémarrage.
 

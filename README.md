@@ -24,18 +24,37 @@ L'avancement est suivi dans [docs/plan.md](docs/plan.md).
 | Commande | Effet |
 |---|---|
 | `pnpm install` | installe les dépendances |
-| `pnpm serve` | lance l'application en développement (sans effet tant que `apps/` est vide) |
+| `pnpm serve` | lance le serveur en développement sur <http://127.0.0.1:3000>, relancé à chaque modification |
 | `pnpm check` | lance toutes les vérifications ci-dessous |
 | `pnpm format` | met en forme le code (`pnpm format:check` pour vérifier seulement) |
 | `pnpm lint` | analyse le code avec ESLint |
 | `pnpm typecheck` | vérifie les types |
 | `pnpm test` | lance les tests |
-| `pnpm build` | compile les bibliothèques |
+| `pnpm build` | compile le serveur et les bibliothèques |
+| `pnpm --filter @smi/api start` | lance le serveur compilé |
+| `pnpm --filter @smi/db generate` | crée une migration après une modification de `libs/db/src/schema.ts` |
+
+### Configuration du serveur
+
+Le serveur se règle par variables d'environnement, toutes facultatives :
+
+| Variable | Défaut | Effet |
+|---|---|---|
+| `HOST` | `127.0.0.1` | adresse d'écoute ; `0.0.0.0` rend le serveur accessible depuis le réseau |
+| `PORT` | `3000` | port d'écoute |
+| `DATA_DIR` | `data` | dossier de la base de données ; un chemin relatif part du dossier de lancement, soit `apps/api/data` avec les commandes ci-dessus |
+| `LOG_LEVEL` | `info` | détail des journaux : `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent` |
+
+La base `smi.sqlite` est créée au premier lancement, et les migrations en attente sont appliquées à chaque démarrage.
+
+`GET /api/health` indique l'état du serveur et de la base : code 200 si tout fonctionne, 503 sinon.
 
 ### Organisation
 
 | Dossier | Contenu |
 |---|---|
+| `apps/api` | serveur Fastify |
+| `libs/db` | schéma de la base, migrations et connexion SQLite |
 | `libs/rules` | calculs réglementaires, sans aucune dépendance |
 | `libs/schemas` | schémas de validation partagés entre le serveur et l'interface |
 

@@ -1,0 +1,25 @@
+{
+  "name": "@smi/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "node --watch --conditions=@smi/source src/main.ts",
+    "start": "node dist/main.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "nx": {
+    "tags": [
+      "scope:api"
+    ]
+  },
+  "dependencies": {
+    "@smi/db": "workspace:*",
+    "@smi/schemas": "workspace:*",
+    "fastify": "^5.12.10",
+    "zod": "^4.6.7"
+  }
+}

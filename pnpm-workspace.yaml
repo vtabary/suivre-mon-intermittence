@@ -4,4 +4,5 @@ packages:
 
 # Install scripts are blocked unless a package is explicitly allowed here.
 allowBuilds:
+  esbuild: false
   nx: false
