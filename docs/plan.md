@@ -27,7 +27,7 @@ Vos choix : Capacitor (mobile) + Tauri (desktop), consultation hors ligne, compt
     - désactivé : seuls les comptes déjà liés se connectent ; une personne inconnue est refusée avec un message clair, sauf si elle arrive par un lien d'invitation valide.
   - Le désactiver ne bloque pas les comptes OIDC existants.
   - Le premier administrateur reste un compte local, avec un accès de secours si le fournisseur est en panne, même quand la connexion par mot de passe est masquée.
-- **Export des cachets** : intervalle de dates au choix, filtres facultatifs (employeur, annexe, paiement), en CSV (compatible LibreOffice et Excel) et PDF. Colonnes : date, employeur, type, quantité, heures, annexe, brut, payé le ; totaux en bas du PDF.
+- **Export des cachets** : intervalle de dates au choix, filtres facultatifs (employeur, annexe, paiement), en CSV (compatible LibreOffice et Excel) et PDF. Colonnes : date, employeur, base (journée ou heures), heures créditées, annexe, brut, payé le ; totaux en bas du PDF.
 
 ## Architecture (monorepo Nx, TypeScript strict, pnpm)
 
@@ -56,8 +56,8 @@ libs/
 | `instance_setting` | inscriptions libres, inscription par OIDC, connexion par mot de passe |
 | `profile` | date de naissance, annexe habituelle, Alsace-Moselle, taux de CSG |
 | `employer` | nom, SIRET facultatif |
-| `contract` | employeur, dates, annexe 8 / 10 / enseignement / régime général, statut prévu / confirmé / terminé |
-| `work_entry` | contrat, date, type (cachet, heures, répétition), quantité, brut avant abattement, jours travaillés, `paid_on` (vide = à payer) |
+| `contract` | regroupe un ou plusieurs cachets (`work_entry`) ; employeur, dates, annexe 8 / 10 / enseignement / régime général, statut prévu / confirmé / terminé |
+| `work_entry` | contrat, date, base (journée, annexe 10 seulement ; heures), nombre d'heures, répétition oui / non, brut avant abattement, jours travaillés, `paid_on` (vide = à payer) |
 | `payslip` | contrat, mois de paiement, brut, net imposable, prélèvement à la source |
 | `credited_period` | maternité, adoption, accident du travail, ALD, maladie, formation |
 | `entitlement` | fin de contrat retenue, date anniversaire, allocation notifiée, franchises, historique |
@@ -71,7 +71,9 @@ libs/
 Source : [guide France Travail](https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf).
 
 **Affiliation**
-- 507 h sur les 365 jours qui précèdent la fin de contrat retenue ; 1 cachet = 12 h.
+- 507 h sur les 365 jours qui précèdent la fin de contrat retenue.
+- Un cachet est un engagement, pas une unité de temps. Annexe 10 : 12 h s'il est à la journée, ou son nombre d'heures si l'employeur a déclaré des heures (une période attestée en cachets compte toujours 12 h par cachet).
+- Annexe 8 : toujours en heures réelles, même quand la rémunération est appelée « cachet ». La saisie demande donc un nombre d'heures.
 - Plafonds mensuels : 28 cachets (artistes), 208 h ou 250 h si plusieurs employeurs (techniciens), avec prorata sur les mois partiels.
 - Enseignement : 70 h, 120 h dès 50 ans. Formation : 338 h, enseignement compris.
 - Maternité, adoption, accident du travail, ALD : 5 h/jour. Maladie indemnisée entre contrats : allonge la période.
@@ -109,9 +111,9 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 **Langue :** code, commentaires, tables et messages de commit en anglais ; interface et documentation en français.
 
 **A. Socle**
-1. [ ] **Workspace** : Nx, pnpm, TypeScript strict, ESLint avec limites entre modules, Vitest. *Fini quand* lint, tests et build passent.
-2. [ ] **API et base** : Fastify, Drizzle, SQLite, migrations au démarrage, route de santé. *Fini quand* la base se crée sur un dossier vide.
-3. [ ] **Interface** : React, Vite, shadcn, navigation, thème clair / sombre, mise en page mobile. *Fini quand* la page affiche l'état de l'API.
+1. [x] **Workspace** : Nx, pnpm, TypeScript strict, ESLint avec limites entre modules, Vitest. *Fini quand* lint, tests et build passent.
+2. [ ] **API et base** : Fastify, Drizzle, SQLite, migrations au démarrage, route de santé, cible `serve` lancée par `pnpm serve`. *Fini quand* la base se crée sur un dossier vide.
+3. [ ] **Interface** : React, Vite, shadcn, navigation, thème clair / sombre, mise en page mobile, cible `serve`. *Fini quand* la page affiche l'état de l'API.
 4. [ ] **Docker et CI** : image, `compose.yml`, volume, Playwright. *Fini quand* les données survivent à un redémarrage.
 
 **B. Comptes**
@@ -135,7 +137,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 15. [ ] **Moteur de base** : fenêtre de 365 jours, cachets, plafonds mensuels, prorata. *Fini quand* les cas limites passent.
 16. [ ] **Heures particulières** : enseignement, formation, maternité, maladie, accident du travail, ALD ; saisie de ces périodes.
 17. [ ] **Droits et date anniversaire** : saisie du droit en cours, historique, réadmission allongée, rattrapage.
-18. [ ] **Tableau de bord** : heures faites, prévues, manquantes, équivalent en cachets, repère de la date anniversaire dans le calendrier. **→ Première version utile, à essayer avec vos vraies données.**
+18. [ ] **Tableau de bord** : heures faites, prévues, manquantes, repère de la date anniversaire dans le calendrier. **→ Première version utile, à essayer avec vos vraies données.**
 19. [ ] **Annexe de la prochaine année** : répartition des heures, annexe selon dates faites et selon dates prévues.
 
 **E. Allocation**

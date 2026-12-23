@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "analytics": false,
+  "neverConnectToCloud": true,
+  "namedInputs": {
+    "sharedGlobals": [
+      "{workspaceRoot}/tsconfig.base.json",
+      "{workspaceRoot}/vitest.shared.ts",
+      "{workspaceRoot}/pnpm-lock.yaml"
+    ],
+    "default": ["{projectRoot}/**/*", "!{projectRoot}/dist/**", "sharedGlobals"],
+    "production": ["default", "!{projectRoot}/src/**/*.test.ts", "!{projectRoot}/vitest.config.ts"]
+  },
+  "targetDefaults": {
+    "serve": {
+      "continuous": true,
+      "cache": false
+    },
+    "build": {
+      "cache": true,
+      "dependsOn": ["^build"],
+      "inputs": ["production", "^production"],
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "typecheck": {
+      "cache": true,
+      "inputs": ["default", "^production"]
+    },
+    "lint": {
+      "cache": true,
+      "inputs": ["default", "^production", "{workspaceRoot}/eslint.config.js"]
+    },
+    "test": {
+      "cache": true,
+      "inputs": ["default", "^production"]
+    }
+  }
+}
