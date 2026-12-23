@@ -5,7 +5,7 @@ test('invites someone, with a link that works only once', async ({ page, browser
   await page.getByLabel('Pour qui ?').fill('Camille');
   await page.getByRole('button', { name: 'Créer un lien' }).click();
   const link = await page.getByLabel('Lien d’invitation').inputValue();
-  await expect(page.getByText('Camille')).toBeVisible();
+  await expect(page.getByLabel('Invitations en attente').getByText('Camille')).toBeVisible();
 
   // Every test project uses the same server.
   const email = `camille-${testInfo.project.name}@example.org`;

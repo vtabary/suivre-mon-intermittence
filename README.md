@@ -10,7 +10,7 @@ Une application Android, iOS et desktop permet également d'accéder aux fonctio
 
 ## Installation
 
-L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur et inviter d'autres personnes, mais il n'y a pas encore de saisie.
+L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes et gérer les comptes, mais il n'y a pas encore de saisie.
 
 Depuis une copie du dépôt :
 
@@ -37,7 +37,7 @@ La base de données est dans le volume Docker `suivre-mon-intermittence_data`. E
 
 Indiquer dans `SMI_TRUSTED_PROXIES` l'adresse du proxy telle que le conteneur la voit : IP ou plage CIDR, séparées par des virgules, par exemple `172.18.0.1`. Le proxy doit transmettre `X-Forwarded-For` et `X-Forwarded-Proto`.
 
-Sans ce réglage, le cookie de connexion n'est pas réservé au HTTPS, et les tentatives de connexion de tous les visiteurs sont comptées ensemble. Ne pas y mettre d'adresses autres que celles du proxy : elles pourraient contourner cette limite.
+Sans ce réglage, le cookie de connexion n'est pas réservé au HTTPS, et les tentatives de connexion et d'inscription de tous les visiteurs sont comptées ensemble. Ne pas y mettre d'adresses autres que celles du proxy : elles pourraient contourner cette limite.
 
 ### Inviter d'autres personnes
 
@@ -48,6 +48,21 @@ La page « Administration », visible du seul administrateur, crée des liens d'
 - Toute personne qui a le lien peut s'en servir : le transmettre par un moyen privé.
 - Il reprend l'adresse ouverte dans le navigateur de l'administrateur. Le créer depuis une adresse que l'invité peut joindre, et non depuis `127.0.0.1`.
 
+### Ouvrir les inscriptions
+
+Dans la page « Administration », l'interrupteur « Inscriptions libres » permet à toute personne qui peut ouvrir l'application de créer un compte, sans invitation. Il est désactivé par défaut. Le désactiver ne change rien aux comptes existants ni aux invitations en attente.
+
+Quand il est activé, une même adresse peut faire 10 tentatives d'inscription par période de 15 minutes.
+
+### Gérer les comptes
+
+La page « Administration » liste les comptes et permet de :
+
+- **désactiver un compte** : il est aussitôt déconnecté de tous ses appareils et ne peut plus se connecter. Ses données sont conservées, et il peut être réactivé ;
+- **réinitialiser un mot de passe** : l'application crée un lien à transmettre soi-même, par un moyen privé. Il ne sert qu'une fois, dans les 24 heures, et n'est affiché qu'à sa création. En créer un autre annule le précédent. L'ancien mot de passe reste valable tant que le lien n'a pas servi ; ensuite, les autres appareils du compte sont déconnectés.
+
+Ces actions sont impossibles sur le compte administrateur. L'administrateur ne voit pas les données des autres comptes dans l'application, mais il pourrait utiliser lui-même un lien de réinitialisation pour entrer dans un compte : la personne le remarquerait, car son mot de passe ne fonctionnerait plus.
+
 ### Comptes et connexion
 
 - Un compte est identifié par une adresse e-mail, qui sert uniquement à se connecter : aucun e-mail n'est envoyé.
@@ -56,7 +71,7 @@ La page « Administration », visible du seul administrateur, crée des liens d'
 - Après 5 échecs sur un compte, ou 30 au total, les connexions venant de la même adresse sont bloquées pendant 15 minutes au plus. Redémarrer l'application lève le blocage.
 - Les réglages permettent de changer le mot de passe, ce qui déconnecte les autres appareils, et de déconnecter les appareils un par un ou tous à la fois.
 
-Il n'existe pas encore de moyen de récupérer un mot de passe oublié.
+En cas de mot de passe oublié, demander un lien de réinitialisation à l'administrateur. Il n'existe pas encore de moyen de récupérer le mot de passe de l'administrateur lui-même.
 
 ## Développement
 

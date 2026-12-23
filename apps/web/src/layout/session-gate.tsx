@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { AppLayout } from '@/layout/app-layout';
+import { Loading } from '@/layout/loading';
 import { WelcomeLayout } from '@/layout/welcome-layout';
 import { Button } from '@/components/ui/button';
 import { sessionQuery } from '@/lib/session';
@@ -26,9 +27,5 @@ export function SessionGate() {
       </WelcomeLayout>
     );
   }
-  return (
-    <p role="status" className="p-6 text-center text-muted-foreground">
-      Chargement…
-    </p>
-  );
+  return <Loading />;
 }

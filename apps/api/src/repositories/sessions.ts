@@ -47,7 +47,13 @@ export class SessionRepository {
       .select({ session, user })
       .from(session)
       .innerJoin(user, eq(user.id, session.userId))
-      .where(and(eq(session.tokenHash, hashToken(token)), gt(session.expiresAt, now)))
+      .where(
+        and(
+          eq(session.tokenHash, hashToken(token)),
+          gt(session.expiresAt, now),
+          eq(user.disabled, false),
+        ),
+      )
       .get();
     if (!found) return undefined;
 

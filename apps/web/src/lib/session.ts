@@ -1,5 +1,6 @@
 import {
   sessionStateSchema,
+  signInOptionsSchema,
   type Account,
   type SessionState,
   type SetupRequest,
@@ -8,6 +9,8 @@ import {
 } from '@smi/schemas';
 import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query';
 import { send, sendAndRead } from '@/lib/api';
+
+export const registrationPath = '/inscription';
 
 const sessionKey = ['session'];
 
@@ -28,6 +31,12 @@ export const sessionQuery = queryOptions({
     forgetPreviousAccount(client, state);
     return state;
   },
+});
+
+/** What the instance offers to visitors. */
+export const signInOptionsQuery = queryOptions({
+  queryKey: ['sign-in-options'],
+  queryFn: ({ signal }) => sendAndRead(signInOptionsSchema, '/api/sign-in-options', { signal }),
 });
 
 /** Returns the signed-in account, if any. */

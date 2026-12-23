@@ -17,7 +17,7 @@ Vos choix : Capacitor (mobile) + Tauri (desktop), consultation hors ligne, compt
 - **Paiement des dates** : chaque date réalisée est « à payer » ou « payée le … ». Marquage possible sur plusieurs dates à la fois, filtre des impayés, total restant dû par employeur. Une date future ne peut pas être marquée payée.
 - **Annexe de la prochaine année indemnisée** : affichée sur le tableau de bord avec la répartition des heures (ex. « Annexe 10 : 320 h, annexe 8 : 210 h »). Deux valeurs si elles diffèrent : selon les dates faites, et selon les dates faites + prévues. Mention « provisoire » tant que les 507 h ne sont pas atteintes. L'égalité n'est pas traitée par le guide : signalée, sans trancher.
 - **Calendrier** : vues mois et année, dates passées et à venir distinguées, repères d'annexe, de paiement et de date anniversaire, totaux du mois. Un clic ouvre la date ou en crée une.
-- **Écran d'administration** : interrupteurs « inscriptions libres » (comptes locaux) et « inscription par OIDC », désactivés par défaut, création, copie et révocation des liens d'invitation, liste et désactivation des comptes. Sans envoi d'e-mail : le lien est à transmettre soi-même.
+- **Écran d'administration** : interrupteurs « inscriptions libres » (comptes locaux) et « inscription par OIDC », désactivés par défaut, création, copie et révocation des liens d'invitation, liste et désactivation des comptes. Sans SMTP configuré, le lien est à transmettre soi-même.
 - **Connexion OIDC** : en plus des comptes locaux, pour un fournisseur compatible (Authentik, Authelia, Keycloak…).
   - Un fournisseur par instance, configuré par variables d'environnement (adresse, identifiant client, secret, libellé du bouton). L'écran d'administration affiche son état, jamais le secret.
   - Flux Authorization Code + PKCE, avec `state` et `nonce`, via `openid-client`.
@@ -27,6 +27,12 @@ Vos choix : Capacitor (mobile) + Tauri (desktop), consultation hors ligne, compt
     - désactivé : seuls les comptes déjà liés se connectent ; une personne inconnue est refusée avec un message clair, sauf si elle arrive par un lien d'invitation valide.
   - Le désactiver ne bloque pas les comptes OIDC existants.
   - Le premier administrateur reste un compte local, avec un accès de secours si le fournisseur est en panne, même quand la connexion par mot de passe est masquée.
+- **Envoi d'e-mails (SMTP)** : facultatif. Sans lui, tout continue de fonctionner avec des liens à transmettre soi-même.
+  - Configuré par variables d'environnement (serveur, port, chiffrement, identifiant, mot de passe, expéditeur), avec l'adresse publique de l'application : les liens envoyés ne doivent jamais être construits à partir de l'en-tête `Host` de la requête. L'écran d'administration affiche l'état et permet d'envoyer un message d'essai, sans jamais montrer le mot de passe.
+  - Invitation envoyée à une adresse, en plus du lien à copier.
+  - « Mot de passe oublié ? » sur l'écran de connexion : la personne reçoit elle-même un lien de réinitialisation. Vaut aussi pour l'administrateur, qui n'a sinon aucun recours. La réponse est la même que le compte existe ou non, et les demandes sont limitées.
+  - Confirmation de l'adresse e-mail par un lien : le mot de passe oublié n'écrit qu'aux adresses confirmées, car une adresse mal saisie donnerait l'accès au compte à un inconnu. Une invitation reçue par e-mail vaut confirmation si le compte garde cette adresse.
+  - Alerte de sécurité quand le mot de passe est changé ou réinitialisé.
 - **Export des cachets** : intervalle de dates au choix, filtres facultatifs (employeur, annexe, paiement), en CSV (compatible LibreOffice et Excel) et PDF. Colonnes : date, employeur, base (journée ou heures), heures créditées, annexe, brut, payé le ; totaux en bas du PDF.
 
 ## Architecture (monorepo Nx, TypeScript strict, pnpm)
@@ -121,55 +127,56 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 
 5. [x] **Connexion** : création de l'administrateur au premier lancement, sessions révocables, limitation des tentatives, changement de mot de passe. *Fini quand* aucune route métier ne répond sans session.
 6. [x] **Invitations** : création, copie, révocation et expiration des liens, inscription par lien. *Fini quand* un lien ne sert qu'une fois.
-7. [ ] **Écran d'administration** : inscriptions libres oui / non, liste et désactivation des comptes, réinitialisation d'un mot de passe par lien. *Fini quand* le serveur refuse l'accès aux autres comptes.
+7. [x] **Écran d'administration** : inscriptions libres oui / non, liste et désactivation des comptes, réinitialisation d'un mot de passe par lien. *Fini quand* le serveur refuse l'accès aux autres comptes.
 8. [ ] **Connexion OIDC** : bouton de connexion, interrupteur « inscription par OIDC » dans l'écran d'administration, liaison et déliaison depuis le profil, option pour masquer la connexion par mot de passe. *Fini quand* le parcours passe contre un fournisseur de test lancé par Docker.
+9. [ ] **Envoi d'e-mails** : configuration SMTP facultative et message d'essai, invitations, confirmation de l'adresse, mot de passe oublié, alerte de changement de mot de passe. *Fini quand* le parcours « mot de passe oublié » passe contre un serveur SMTP de test lancé par Docker, et que l'application fonctionne toujours sans SMTP.
 
 **C. Saisie des dates**
 
-9. [ ] **Profil et employeurs** : profil, création et modification des employeurs, premiers tests d'isolation entre comptes.
-10. [ ] **Contrats et prestations** : saisie, modification, suppression, liste filtrable. *Fini quand* une date se saisit depuis un téléphone.
-11. [ ] **Saisie rapide** : plusieurs dates d'un coup, duplication d'une date.
-12. [ ] **Suivi des paiements** : payée le / à payer, marquage groupé, impayés et total dû par employeur.
-13. [ ] **Calendrier** : vues mois et année, dates passées et à venir, création par clic.
-14. [ ] **Export des cachets** : intervalle de dates, filtres, CSV puis PDF.
+10. [ ] **Profil et employeurs** : profil, création et modification des employeurs, premiers tests d'isolation entre comptes.
+11. [ ] **Contrats et prestations** : saisie, modification, suppression, liste filtrable. *Fini quand* une date se saisit depuis un téléphone.
+12. [ ] **Saisie rapide** : plusieurs dates d'un coup, duplication d'une date.
+13. [ ] **Suivi des paiements** : payée le / à payer, marquage groupé, impayés et total dû par employeur.
+14. [ ] **Calendrier** : vues mois et année, dates passées et à venir, création par clic.
+15. [ ] **Export des cachets** : intervalle de dates, filtres, CSV puis PDF.
 
 **D. 507 heures**
 
-15. [ ] **Moteur de base** : fenêtre de 365 jours, cachets, plafonds mensuels, prorata. *Fini quand* les cas limites passent.
-16. [ ] **Heures particulières** : enseignement, formation, maternité, maladie, accident du travail, ALD ; saisie de ces périodes.
-17. [ ] **Droits et date anniversaire** : saisie du droit en cours, historique, réadmission allongée, rattrapage.
-18. [ ] **Tableau de bord** : heures faites, prévues, manquantes, repère de la date anniversaire dans le calendrier. **→ Première version utile, à essayer avec vos vraies données.**
-19. [ ] **Annexe de la prochaine année** : répartition des heures, annexe selon dates faites et selon dates prévues.
+16. [ ] **Moteur de base** : fenêtre de 365 jours, cachets, plafonds mensuels, prorata. *Fini quand* les cas limites passent.
+17. [ ] **Heures particulières** : enseignement, formation, maternité, maladie, accident du travail, ALD ; saisie de ces périodes.
+18. [ ] **Droits et date anniversaire** : saisie du droit en cours, historique, réadmission allongée, rattrapage.
+19. [ ] **Tableau de bord** : heures faites, prévues, manquantes, repère de la date anniversaire dans le calendrier. **→ Première version utile, à essayer avec vos vraies données.**
+20. [ ] **Annexe de la prochaine année** : répartition des heures, annexe selon dates faites et selon dates prévues.
 
 **E. Allocation**
 
-20. [ ] **Allocation journalière** : paramètres datés, salaire de référence, A / B / C, plancher, plafond, brut et net. *Fini quand* les exemples 6 et 7 passent.
-21. [ ] **Franchises et délai** : congés payés, salaires, 7 jours d'attente. *Fini quand* les exemples 10 et 11 passent.
-22. [ ] **Projection mensuelle** : jours indemnisables, seuil, plafond de cumul. *Fini quand* l'exemple 12 passe.
-23. [ ] **Simulation** : « et si j'ajoute ces cachets ? », sans modifier les données réelles.
+21. [ ] **Allocation journalière** : paramètres datés, salaire de référence, A / B / C, plancher, plafond, brut et net. *Fini quand* les exemples 6 et 7 passent.
+22. [ ] **Franchises et délai** : congés payés, salaires, 7 jours d'attente. *Fini quand* les exemples 10 et 11 passent.
+23. [ ] **Projection mensuelle** : jours indemnisables, seuil, plafond de cumul. *Fini quand* l'exemple 12 passe.
+24. [ ] **Simulation** : « et si j'ajoute ces cachets ? », sans modifier les données réelles.
 
 **F. Impôts**
 
-24. [ ] **Bulletins et allocations perçues** : net imposable, prélèvement à la source, congés spectacles.
-25. [ ] **Récapitulatif annuel** : totaux par employeur et par nature, selon la date de paiement, bulletins manquants signalés, export CSV et PDF.
-26. [ ] **Frais professionnels** : saisie des frais, forfaits, comparaison 10 % / frais réels.
-27. [ ] **Estimation de l'impôt** : foyer, barème, décote, quotient familial, reste à payer. *Fini quand* les résultats concordent avec le simulateur officiel.
+25. [ ] **Bulletins et allocations perçues** : net imposable, prélèvement à la source, congés spectacles.
+26. [ ] **Récapitulatif annuel** : totaux par employeur et par nature, selon la date de paiement, bulletins manquants signalés, export CSV et PDF.
+27. [ ] **Frais professionnels** : saisie des frais, forfaits, comparaison 10 % / frais réels.
+28. [ ] **Estimation de l'impôt** : foyer, barème, décote, quotient familial, reste à payer. *Fini quand* les résultats concordent avec le simulateur officiel.
 
 **G. Hors ligne et applications**
 
-28. [ ] **Consultation hors ligne** : cache local effacé à la déconnexion, date de dernière mise à jour affichée, saisie désactivée.
-29. [ ] **Préparation native** : choix de l'adresse du serveur, connexion par jeton, OIDC via le navigateur du système et retour vers l'app, stockage sécurisé, cache chiffré.
-30. [ ] **Android** : Capacitor, APK signé, essai sur un appareil réel.
-31. [ ] **Desktop** : Tauri, Linux d'abord, puis Windows et macOS via la CI.
-32. [ ] **iOS** : Capacitor. Exige un Mac et un compte Apple Developer ; peut être reportée sans bloquer la suite.
+29. [ ] **Consultation hors ligne** : cache local effacé à la déconnexion, date de dernière mise à jour affichée, saisie désactivée.
+30. [ ] **Préparation native** : choix de l'adresse du serveur, connexion par jeton, OIDC via le navigateur du système et retour vers l'app, stockage sécurisé, cache chiffré.
+31. [ ] **Android** : Capacitor, APK signé, essai sur un appareil réel.
+32. [ ] **Desktop** : Tauri, Linux d'abord, puis Windows et macOS via la CI.
+33. [ ] **iOS** : Capacitor. Exige un Mac et un compte Apple Developer ; peut être reportée sans bloquer la suite.
 
 **H. Publication**
 
-33. [ ] **Données personnelles** : export complet et suppression de son compte.
-34. [ ] **Sauvegarde** : sauvegarde et restauration de SQLite, essayées sur une base réelle.
-35. [ ] **Documentation** : installation, mise à jour, HTTPS derrière un proxy, configuration OIDC (exemples Authentik, Authelia, Keycloak), limites de confidentialité, sections « A faire » et « IA disclosure » du README.
+34. [ ] **Données personnelles** : export complet et suppression de son compte.
+35. [ ] **Sauvegarde** : sauvegarde et restauration de SQLite, essayées sur une base réelle.
+36. [ ] **Documentation** : installation, mise à jour, HTTPS derrière un proxy, configuration OIDC (exemples Authentik, Authelia, Keycloak), configuration SMTP, limites de confidentialité, sections « A faire » et « IA disclosure » du README.
 
-Ordre : A → B → C → D, puis E et F sont indépendants l'un de l'autre. G peut commencer dès l'étape 18, et l'étape 34 est à avancer si vous utilisez l'application pour de vrai dès ce moment.
+Ordre : A → B → C → D, puis E et F sont indépendants l'un de l'autre. G peut commencer dès l'étape 19, et l'étape 35 est à avancer si vous utilisez l'application pour de vrai dès ce moment.
 
 L'interface rappelle partout que les résultats sont des estimations et que seuls France Travail et l'administration fiscale font foi. Chaque calcul montre son détail.
 
@@ -194,6 +201,7 @@ L'interface rappelle partout que les résultats sont des estimations et que seul
 - **Impôts** : comparaison de plusieurs foyers avec le simulateur officiel impots.gouv.fr.
 - **API** : isolation entre deux comptes sur chaque route, invitation expirée, révoquée ou déjà utilisée ; inscription refusée par le serveur quand les inscriptions libres sont fermées ; écran d'administration interdit aux autres comptes.
 - **OIDC** : `state`, `nonce` ou signature invalides refusés ; même e-mail qu'un compte local → aucune liaison automatique ; inscription par OIDC désactivée → personne inconnue refusée, invitation valide acceptée, compte déjà lié toujours admis ; activée → compte créé, même si les inscriptions libres sont fermées ; compte désactivé refusé ; accès de secours de l'administrateur.
+- **E-mails** : même réponse pour une adresse connue, inconnue ou non confirmée ; liens construits avec l'adresse publique configurée, même si l'en-tête `Host` est falsifié ; serveur SMTP en panne signalé sans bloquer l'application ; ni jeton ni mot de passe SMTP dans les journaux.
 - **Dates et export** : bornes de l'intervalle incluses, totaux exacts, aucune donnée d'un autre compte ; annexe prévue qui change quand les dates à venir inversent la majorité.
 - **Bout en bout** (Playwright) : installation → invitation → saisie de 43 cachets → 516 h et annexe 10 affichées → calendrier → marquage payé → export → estimation → récapitulatif fiscal.
 - **Réel** : `docker compose up` sur un volume vide, redémarrage sans perte, restauration d'une sauvegarde, test sur Android et Linux. Idéalement, comparaison avec une de vos notifications France Travail.

@@ -58,7 +58,13 @@ const messages: Partial<Record<ErrorCode, string>> = {
   setup_already_done: 'L’administrateur existe déjà. Rechargez la page pour vous connecter.',
   invalid_credentials: 'Adresse e-mail ou mot de passe incorrect.',
   wrong_password: 'Le mot de passe actuel est incorrect.',
+  account_disabled: 'Ce compte est désactivé. Contactez l’administrateur.',
+  administrator_account: 'Cette action est impossible sur un compte administrateur.',
   invalid_invitation: 'Ce lien d’invitation n’est plus valable. Demandez-en un nouveau.',
+  invalid_password_reset:
+    'Ce lien de réinitialisation n’est plus valable. Demandez-en un nouveau à l’administrateur.',
+  registration_closed:
+    'Les inscriptions sont fermées. Demandez un lien d’invitation à l’administrateur.',
   email_taken: 'Un compte utilise déjà cette adresse e-mail.',
   too_many_attempts: 'Trop de tentatives. Réessayez dans 15 minutes.',
 };

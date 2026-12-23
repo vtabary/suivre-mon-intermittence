@@ -1,0 +1,24 @@
+import {
+  instanceSettingsSchema,
+  managedAccountsSchema,
+  type AccountUpdateRequest,
+  type InstanceSettings,
+} from '@smi/schemas';
+import { queryOptions } from '@tanstack/react-query';
+import { send, sendAndRead } from '@/lib/api';
+
+export const instanceSettingsQuery = queryOptions({
+  queryKey: ['admin', 'settings'],
+  queryFn: ({ signal }) => sendAndRead(instanceSettingsSchema, '/api/admin/settings', { signal }),
+});
+
+export const updateInstanceSettings = (body: InstanceSettings) =>
+  sendAndRead(instanceSettingsSchema, '/api/admin/settings', { method: 'PUT', body });
+
+export const managedAccountsQuery = queryOptions({
+  queryKey: ['admin', 'accounts'],
+  queryFn: ({ signal }) => sendAndRead(managedAccountsSchema, '/api/admin/accounts', { signal }),
+});
+
+export const updateAccount = ({ id, ...body }: AccountUpdateRequest & { id: string }) =>
+  send(`/api/admin/accounts/${encodeURIComponent(id)}`, { method: 'PUT', body });

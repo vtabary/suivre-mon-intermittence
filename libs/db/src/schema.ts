@@ -11,6 +11,8 @@ export const user = sqliteTable('user', {
   email: text('email').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
   role: text('role', { enum: ['admin', 'member'] }).notNull(),
+  /** A disabled account keeps its data, but nobody can sign in to it. */
+  disabled: integer('disabled', { mode: 'boolean' }).notNull().default(false),
   createdAt: timestamp('created_at').notNull(),
 });
 
@@ -41,4 +43,22 @@ export const invitation = sqliteTable('invitation', {
   label: text('label').notNull(),
   createdAt: timestamp('created_at').notNull(),
   expiresAt: timestamp('expires_at').notNull(),
+});
+
+/** Pending links to choose a new password: a row is deleted once the link is used. */
+export const passwordReset = sqliteTable('password_reset', {
+  /** Only one link per account: a new one replaces the previous one. */
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  /** The token itself is only in the link. */
+  tokenHash: text('token_hash').notNull().unique(),
+  expiresAt: timestamp('expires_at').notNull(),
+});
+
+/** Choices of the administrator, in a single row that is missing until the first change. */
+export const instanceSetting = sqliteTable('instance_setting', {
+  id: integer('id').primaryKey(),
+  /** Lets anyone create a local account without an invitation. */
+  openRegistration: integer('open_registration', { mode: 'boolean' }).notNull().default(false),
 });

@@ -1,0 +1,64 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, Navigate } from 'react-router';
+import { NewAccountForm } from '@/components/new-account-form';
+import { Button } from '@/components/ui/button';
+import { Loading } from '@/layout/loading';
+import { WelcomeLayout } from '@/layout/welcome-layout';
+import { describeError } from '@/lib/api';
+import { sessionQuery, setSession, signInOptionsQuery, signUp } from '@/lib/session';
+
+const title = 'Créer un compte';
+
+/** Sign-up without an invitation, when the administrator allows it. */
+export function RegistrationPage() {
+  const client = useQueryClient();
+  const session = useQuery(sessionQuery);
+  const options = useQuery(signInOptionsQuery);
+  const { mutate, isPending, error } = useMutation({
+    mutationFn: signUp,
+    onSuccess: (state) => {
+      setSession(client, state);
+    },
+  });
+
+  // Also covers the first launch, whose form is on the home page.
+  if (session.data && session.data.status !== 'signed-out') return <Navigate to="/" replace />;
+  if (session.isPending || options.isPending) return <Loading />;
+
+  const signInLink = (
+    <Button asChild variant="outline" size="lg">
+      <Link to="/">J’ai déjà un compte</Link>
+    </Button>
+  );
+  // A failed refresh does not hide a form that may already be filled in.
+  if (!options.data) {
+    return (
+      <WelcomeLayout title={title} description={describeError(options.error)}>
+        <div className="grid gap-4">
+          <Button size="lg" disabled={options.isFetching} onClick={() => void options.refetch()}>
+            Réessayer
+          </Button>
+          {signInLink}
+        </div>
+      </WelcomeLayout>
+    );
+  }
+  if (!options.data.openRegistration) {
+    return (
+      <WelcomeLayout
+        title={title}
+        description="Les inscriptions sont fermées. Demandez un lien d’invitation à l’administrateur."
+      >
+        {signInLink}
+      </WelcomeLayout>
+    );
+  }
+  return (
+    <WelcomeLayout title={title}>
+      <div className="grid gap-4">
+        <NewAccountForm isPending={isPending} error={error} onSubmit={mutate} />
+        {signInLink}
+      </div>
+    </WelcomeLayout>
+  );
+}

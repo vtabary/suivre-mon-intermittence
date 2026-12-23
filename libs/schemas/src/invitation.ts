@@ -1,10 +1,8 @@
 import { z } from 'zod';
 import { emailSchema, newPasswordSchema } from './auth.ts';
+import { tokenSchema } from './token.ts';
 
 export const invitationLabelMaxLength = 100;
-
-// Any text is accepted: an incomplete link is an invalid invitation, not a malformed request.
-const tokenSchema = z.string().max(200);
 
 /** Body of `POST /api/admin/invitations`. */
 export const invitationRequestSchema = z.object({
@@ -39,7 +37,8 @@ export type InvitationCheck = z.infer<typeof invitationCheckSchema>;
 
 /** Body of `POST /api/accounts`. */
 export const signUpRequestSchema = z.object({
-  token: tokenSchema,
+  /** Token of an invitation. Without it, open registration is required. */
+  token: tokenSchema.optional(),
   email: emailSchema,
   password: newPasswordSchema,
 });

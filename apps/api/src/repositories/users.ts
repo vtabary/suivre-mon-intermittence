@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, ne, schema, type Database } from '@smi/db';
+import { and, asc, eq, ne, schema, type Database } from '@smi/db';
 
-const { session, user } = schema;
+const { passwordReset, session, user } = schema;
 
 export type User = typeof user.$inferSelect;
 
@@ -40,10 +40,35 @@ export class UserRepository {
     );
   }
 
+  /** Creates an ordinary account, or returns undefined if the address is already used. */
+  createMember(email: string, passwordHash: string): User | undefined {
+    return this.#db
+      .insert(user)
+      .values({ id: randomUUID(), email, passwordHash, role: 'member', createdAt: new Date() })
+      .onConflictDoNothing({ target: user.email })
+      .returning()
+      .get();
+  }
+
+  list(): User[] {
+    return this.#db.select().from(user).orderBy(asc(user.createdAt)).all();
+  }
+
+  /** Disabling an account also signs out its devices and cancels its password reset link. */
+  setDisabled(userId: string, disabled: boolean): void {
+    this.#db.transaction((tx) => {
+      tx.update(user).set({ disabled }).where(eq(user.id, userId)).run();
+      if (!disabled) return;
+      tx.delete(session).where(eq(session.userId, userId)).run();
+      tx.delete(passwordReset).where(eq(passwordReset.userId, userId)).run();
+    });
+  }
+
   /** Changes the password and signs out every other session of the account. */
   changePassword(userId: string, passwordHash: string, keptSessionId: string): void {
     this.#db.transaction((tx) => {
       tx.update(user).set({ passwordHash }).where(eq(user.id, userId)).run();
+      tx.delete(passwordReset).where(eq(passwordReset.userId, userId)).run();
       tx.delete(session)
         .where(and(eq(session.userId, userId), ne(session.id, keptSessionId)))
         .run();

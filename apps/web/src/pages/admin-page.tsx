@@ -1,4 +1,6 @@
+import { AccountsCard } from '@/components/accounts-card';
 import { InvitationsCard } from '@/components/invitations-card';
+import { RegistrationCard } from '@/components/registration-card';
 import { Page } from '@/layout/page';
 import { useAccount } from '@/lib/session';
 import { NotFoundPage } from '@/pages/not-found-page';
@@ -9,7 +11,9 @@ export function AdminPage() {
   return (
     <Page title="Administration">
       <div className="grid gap-6">
+        <RegistrationCard />
         <InvitationsCard />
+        <AccountsCard />
       </div>
     </Page>
   );

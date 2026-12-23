@@ -1,0 +1,105 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CopyField } from '@/components/copy-field';
+import { FormError } from '@/components/form';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { managedAccountsQuery, updateAccount } from '@/lib/administration';
+import { describeError } from '@/lib/api';
+import { formatDateTime } from '@/lib/date';
+import { createPasswordReset, passwordResetLink } from '@/lib/password-resets';
+
+/** Accounts of the instance, without any of their data. */
+export function AccountsCard() {
+  const client = useQueryClient();
+  const accounts = useQuery(managedAccountsQuery);
+  const refresh = () => client.invalidateQueries({ queryKey: managedAccountsQuery.queryKey });
+  const reset = useMutation({ mutationFn: createPasswordReset, onSettled: refresh });
+  const update = useMutation({
+    mutationFn: updateAccount,
+    onSuccess: (_, { id }) => {
+      // Disabling the account cancelled its link.
+      if (reset.variables === id) reset.reset();
+    },
+    onSettled: refresh,
+  });
+  const isPending = reset.isPending || update.isPending;
+  const error = reset.error ?? update.error ?? accounts.error;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>Comptes</h2>
+        </CardTitle>
+        <CardDescription>
+          Désactiver un compte le déconnecte de tous ses appareils et conserve ses données.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        {error && <FormError>{describeError(error)}</FormError>}
+        <ul aria-label="Comptes" className="divide-y">
+          {accounts.data?.map(({ id, email, role, disabled, createdAt }) => (
+            <li key={id} className="grid gap-3 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                <div className="min-w-0">
+                  <p className="font-medium break-all">{email}</p>
+                  <p className="text-sm text-muted-foreground">
+                    Créé le {formatDateTime(createdAt)}
+                  </p>
+                </div>
+                {role === 'admin' ? (
+                  <Badge variant="secondary">Administrateur</Badge>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {disabled ? (
+                      <Badge variant="outline">Désactivé</Badge>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="lg"
+                        aria-label={`Réinitialiser le mot de passe de ${email}`}
+                        disabled={isPending}
+                        onClick={() => {
+                          reset.mutate(id);
+                        }}
+                      >
+                        Réinitialiser le mot de passe
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      aria-label={`${disabled ? 'Réactiver' : 'Désactiver'} ${email}`}
+                      disabled={isPending}
+                      onClick={() => {
+                        update.mutate({ id, disabled: !disabled });
+                      }}
+                    >
+                      {disabled ? 'Réactiver' : 'Désactiver'}
+                    </Button>
+                  </div>
+                )}
+              </div>
+              {reset.data && reset.variables === id && (
+                <div className="grid gap-2 rounded-md border p-4">
+                  <CopyField
+                    key={reset.data.token}
+                    label="Lien de réinitialisation"
+                    value={passwordResetLink(reset.data.token)}
+                  />
+                  <p className="text-sm">
+                    Copiez-le maintenant et transmettez-le vous-même : il ne sera plus affiché
+                    ensuite. Il ne sert qu’une fois et expire le{' '}
+                    {formatDateTime(reset.data.expiresAt)}. L’ancien mot de passe reste valable tant
+                    que le lien n’a pas servi.
+                  </p>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}

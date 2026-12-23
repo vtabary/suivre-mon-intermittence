@@ -1,0 +1,57 @@
+import { expect, test, type Page } from '@playwright/test';
+
+test('opens registration, disables an account, then resets its password', async ({
+  page,
+  browser,
+}, testInfo) => {
+  // Every test project uses the same server.
+  const email = `dominique-${testInfo.project.name}@example.org`;
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const guest = await context.newPage();
+
+  async function fillNewPassword(form: Page, label: string, password: string) {
+    await form.getByLabel(label, { exact: true }).fill(password);
+    await form.getByLabel('Confirmer le mot de passe').fill(password);
+  }
+  const home = guest.getByRole('heading', { level: 1, name: 'Accueil' });
+
+  await page.goto('/administration');
+  const registration = page.getByRole('switch', { name: 'Inscriptions libres' });
+  await registration.click();
+  await expect(registration).toBeChecked();
+
+  await guest.goto('/');
+  await guest.getByRole('link', { name: 'Créer un compte' }).click();
+  await guest.getByLabel('Adresse e-mail').fill(email);
+  await fillNewPassword(guest, 'Mot de passe', 'the first password');
+  await guest.getByRole('button', { name: 'Créer le compte' }).click();
+  await expect(home).toBeVisible();
+  for (const path of ['settings', 'accounts', 'invitations']) {
+    expect((await guest.request.get(`/api/admin/${path}`)).status()).toBe(403);
+  }
+
+  await registration.click();
+  await expect(registration).not.toBeChecked();
+  const refused = await page.request.post('/api/accounts', {
+    data: { email: 'nobody@example.org', password: 'a long password' },
+  });
+  expect(refused.status()).toBe(403);
+
+  await page.reload();
+  await page.getByRole('button', { name: `Désactiver ${email}` }).click();
+  await expect(page.getByRole('button', { name: `Réactiver ${email}` })).toBeVisible();
+  await guest.reload();
+  await guest.getByLabel('Adresse e-mail').fill(email);
+  await guest.getByLabel('Mot de passe').fill('the first password');
+  await guest.getByRole('button', { name: 'Se connecter' }).click();
+  await expect(guest.getByRole('alert')).toContainText('désactivé');
+
+  await page.getByRole('button', { name: `Réactiver ${email}` }).click();
+  await page.getByRole('button', { name: `Réinitialiser le mot de passe de ${email}` }).click();
+  await guest.goto(await page.getByLabel('Lien de réinitialisation').inputValue());
+  await expect(guest.getByText(email)).toBeVisible();
+  await fillNewPassword(guest, 'Nouveau mot de passe', 'the second password');
+  await guest.getByRole('button', { name: 'Enregistrer et se connecter' }).click();
+  await expect(home).toBeVisible();
+  await context.close();
+});

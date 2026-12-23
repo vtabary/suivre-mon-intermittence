@@ -44,6 +44,10 @@ beforeEach(() => {
     'GET /api/session': () => Response.json(signedIn),
     'GET /api/health': () => Response.json(healthy),
     'GET /api/account/sessions': () => Response.json([]),
+    'GET /api/sign-in-options': () => Response.json({ openRegistration: false }),
+    'GET /api/admin/settings': () => Response.json({ openRegistration: false }),
+    'GET /api/admin/accounts': () => Response.json([]),
+    'GET /api/admin/invitations': () => Response.json([]),
   };
   fetchMock.mockReset();
   fetchMock.mockImplementation(async (path, init) => {
@@ -314,6 +318,155 @@ describe('invitations', () => {
     expect(await screen.findByRole('heading', { name: 'Déjà connecté' })).toBeDefined();
     await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
     expect(await screen.findByRole('button', { name: 'Créer le compte' })).toBeDefined();
+  });
+});
+
+describe('administration', () => {
+  const date = '2026-12-23T10:00:00.000Z';
+  const own = { ...signedIn.account, disabled: false, createdAt: date };
+  const other = { ...own, id: '2', email: 'other@example.org', role: 'member' };
+
+  it('opens and closes registration', async () => {
+    let settings = { openRegistration: false };
+    answers['GET /api/admin/settings'] = () => Response.json(settings);
+    answers['PUT /api/admin/settings'] = () => {
+      settings = { openRegistration: !settings.openRegistration };
+      return Response.json(settings);
+    };
+    renderApp('/administration');
+    const control = await screen.findByRole<HTMLButtonElement>('switch', {
+      name: 'Inscriptions libres',
+    });
+    await waitFor(() => {
+      expect(control.disabled).toBe(false);
+    });
+    await userEvent.click(control);
+    await waitFor(() => {
+      expect(control.getAttribute('aria-checked')).toBe('true');
+    });
+    expect(sentBody('PUT /api/admin/settings')).toEqual({ openRegistration: true });
+  });
+
+  it('leaves registration closed when the change fails', async () => {
+    answers['PUT /api/admin/settings'] = () => new Response(null, { status: 500 });
+    renderApp('/administration');
+    const control = await screen.findByRole<HTMLButtonElement>('switch');
+    await waitFor(() => {
+      expect(control.disabled).toBe(false);
+    });
+    await userEvent.click(control);
+    expect(await screen.findByRole('alert')).toBeDefined();
+    expect(control.getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('creates a password reset link, then disables and enables the account', async () => {
+    let accounts = [own, other];
+    answers['GET /api/admin/accounts'] = () => Response.json(accounts);
+    answers['POST /api/admin/accounts/2/password-reset'] = () =>
+      Response.json({ token: 'secret', expiresAt: date }, { status: 201 });
+    answers['PUT /api/admin/accounts/2'] = () => {
+      accounts = accounts.map((account) =>
+        account.id === '2' ? { ...account, disabled: !account.disabled } : account,
+      );
+      return new Response(null, { status: 204 });
+    };
+    renderApp('/administration');
+    const resetName = 'Réinitialiser le mot de passe de other@example.org';
+    await userEvent.click(await screen.findByRole('button', { name: resetName }));
+    const link = await screen.findByLabelText<HTMLInputElement>('Lien de réinitialisation');
+    expect(link.value).toBe(`${window.location.origin}/nouveau-mot-de-passe#secret`);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Désactiver other@example.org' }));
+    const enable = await screen.findByRole('button', { name: 'Réactiver other@example.org' });
+    expect(sentBody('PUT /api/admin/accounts/2')).toEqual({ disabled: true });
+    expect(screen.queryByLabelText('Lien de réinitialisation')).toBeNull();
+    expect(screen.queryByRole('button', { name: resetName })).toBeNull();
+    await userEvent.click(enable);
+    expect(await screen.findByRole('button', { name: resetName })).toBeDefined();
+  });
+
+  it('offers no action on the administrator', async () => {
+    answers['GET /api/admin/accounts'] = () => Response.json([own]);
+    renderApp('/administration');
+    expect(await screen.findByText('Administrateur')).toBeDefined();
+    expect(screen.queryByRole('button', { name: /camille@example.org/ })).toBeNull();
+  });
+});
+
+describe('open registration', () => {
+  beforeEach(() => {
+    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+  });
+
+  it('creates an account from the sign-in form', async () => {
+    answers['GET /api/sign-in-options'] = () => Response.json({ openRegistration: true });
+    answers['POST /api/accounts'] = () => {
+      answers['GET /api/session'] = () => Response.json(signedIn);
+      return Response.json(signedIn, { status: 201 });
+    };
+    renderApp();
+    await userEvent.click(await screen.findByRole('link', { name: 'Créer un compte' }));
+    await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'camille@example.org');
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'a long password');
+    await userEvent.type(screen.getByLabelText('Confirmer le mot de passe'), 'a long password');
+    await userEvent.click(screen.getByRole('button', { name: 'Créer le compte' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
+    expect(sentBody('POST /api/accounts')).toEqual({
+      email: 'camille@example.org',
+      password: 'a long password',
+    });
+  });
+
+  it('is neither offered nor accessible when it is closed', async () => {
+    renderApp('/inscription');
+    expect(await screen.findByText(/inscriptions sont fermées/)).toBeDefined();
+    expect(screen.queryByLabelText('Adresse e-mail')).toBeNull();
+    await userEvent.click(screen.getByRole('link', { name: 'J’ai déjà un compte' }));
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'Créer un compte' })).toBeNull();
+  });
+});
+
+describe('password reset', () => {
+  const date = '2026-12-23T10:00:00.000Z';
+
+  it('chooses a new password from a link', async () => {
+    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['POST /api/password-resets/check'] = () =>
+      Response.json({ email: 'camille@example.org', expiresAt: date });
+    answers['POST /api/password-resets'] = () => {
+      answers['GET /api/session'] = () => Response.json(signedIn);
+      return Response.json(signedIn);
+    };
+    renderApp('/nouveau-mot-de-passe#secret');
+    expect(await screen.findByText(/Pour le compte camille@example.org/)).toBeDefined();
+    const confirmation = screen.getByLabelText('Confirmer le mot de passe');
+    const submit = screen.getByRole('button', { name: 'Enregistrer et se connecter' });
+    await userEvent.type(screen.getByLabelText('Nouveau mot de passe'), 'a new password');
+    await userEvent.type(confirmation, 'another password');
+    await userEvent.click(submit);
+    expect(screen.getByRole('alert').textContent).toContain('différents');
+
+    await userEvent.clear(confirmation);
+    await userEvent.type(confirmation, 'a new password');
+    await userEvent.click(submit);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
+    expect(sentBody('POST /api/password-resets')).toEqual({
+      token: 'secret',
+      password: 'a new password',
+    });
+  });
+
+  it('explains that a link no longer works', async () => {
+    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['POST /api/password-resets/check'] = refuse(404, 'invalid_password_reset');
+    renderApp('/nouveau-mot-de-passe#used');
+    expect(await screen.findByText(/n’est plus valable/)).toBeDefined();
+  });
+
+  it('asks to sign out before using a link', async () => {
+    renderApp('/nouveau-mot-de-passe#secret');
+    expect(await screen.findByRole('heading', { name: 'Déjà connecté' })).toBeDefined();
   });
 });
 
