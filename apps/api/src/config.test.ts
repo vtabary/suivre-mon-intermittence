@@ -9,6 +9,7 @@ describe('loadConfig', () => {
       port: 3000,
       databasePath: resolve('data/smi.sqlite'),
       webFolder: undefined,
+      trustedProxies: [],
       logLevel: 'info',
     });
   });
@@ -19,16 +20,22 @@ describe('loadConfig', () => {
       PORT: '8080',
       DATA_DIR: '/data',
       WEB_DIR: '/web',
+      TRUSTED_PROXIES: '192.168.1.2, 172.16.0.0/12',
     });
     expect(config).toMatchObject({
       host: '0.0.0.0',
       port: 8080,
       databasePath: '/data/smi.sqlite',
       webFolder: '/web',
+      trustedProxies: ['192.168.1.2', '172.16.0.0/12'],
     });
   });
 
   it.each(['abc', '', '70000'])('rejects port "%s" and names the setting', (PORT) => {
     expect(() => loadConfig({ PORT })).toThrow(/PORT/);
+  });
+
+  it('rejects a trusted proxy that is not an address', () => {
+    expect(() => loadConfig({ TRUSTED_PROXIES: 'proxy.local' })).toThrow(/TRUSTED_PROXIES/);
   });
 });

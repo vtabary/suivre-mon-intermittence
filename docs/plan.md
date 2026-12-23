@@ -119,7 +119,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 
 **B. Comptes**
 
-5. [ ] **Connexion** : création de l'administrateur au premier lancement, sessions révocables, limitation des tentatives, changement de mot de passe. *Fini quand* aucune route métier ne répond sans session.
+5. [x] **Connexion** : création de l'administrateur au premier lancement, sessions révocables, limitation des tentatives, changement de mot de passe. *Fini quand* aucune route métier ne répond sans session.
 6. [ ] **Invitations** : création, copie, révocation et expiration des liens, inscription par lien. *Fini quand* un lien ne sert qu'une fois.
 7. [ ] **Écran d'administration** : inscriptions libres oui / non, liste et désactivation des comptes, réinitialisation d'un mot de passe par lien. *Fini quand* le serveur refuse l'accès aux autres comptes.
 8. [ ] **Connexion OIDC** : bouton de connexion, interrupteur « inscription par OIDC » dans l'écran d'administration, liaison et déliaison depuis le profil, option pour masquer la connexion par mot de passe. *Fini quand* le parcours passe contre un fournisseur de test lancé par Docker.

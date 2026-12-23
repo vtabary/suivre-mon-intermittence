@@ -1,0 +1,69 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { openDatabase, type DatabaseConnection } from '@smi/db';
+import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from 'fastify';
+import { buildApp, type AppOptions } from './app.ts';
+
+export const admin = { email: 'admin@example.org', password: 'a long password' };
+
+/** Browser of a test: it keeps its cookie from one request to the next. */
+export class TestBrowser {
+  cookie: string | undefined;
+  readonly #app: FastifyInstance;
+
+  constructor(app: FastifyInstance) {
+    this.#app = app;
+  }
+
+  async send(
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    url: string,
+    body?: object,
+    options: InjectOptions = {},
+  ): Promise<LightMyRequestResponse> {
+    const response = await this.#app.inject({
+      method,
+      url,
+      ...(body && { payload: body }),
+      ...(this.cookie !== undefined && { cookies: { smi_session: this.cookie } }),
+      ...options,
+    });
+    for (const { name, value } of response.cookies) {
+      if (name === 'smi_session') this.cookie = value === '' ? undefined : value;
+    }
+    return response;
+  }
+}
+
+export interface TestServer {
+  app: FastifyInstance;
+  database: DatabaseConnection;
+  browser: () => TestBrowser;
+  /** Creates the administrator and returns their browser. */
+  setup: () => Promise<TestBrowser>;
+  close: () => Promise<void>;
+}
+
+/** Builds a server on an empty database of its own. */
+export function createTestServer(options: Omit<AppOptions, 'database'> = {}): TestServer {
+  const folder = mkdtempSync(join(tmpdir(), 'smi-api-'));
+  const database = openDatabase(join(folder, 'smi.sqlite'));
+  const app = buildApp({ database, ...options });
+  const browser = () => new TestBrowser(app);
+  return {
+    app,
+    database,
+    browser,
+    setup: async () => {
+      const created = browser();
+      await created.send('POST', '/api/setup', admin);
+      return created;
+    },
+    close: async () => {
+      await app.close();
+      database.close();
+      rmSync(folder, { recursive: true, force: true });
+    },
+  };
+}

@@ -1,0 +1,67 @@
+import { apiErrorSchema, type ErrorCode } from '@smi/schemas';
+import type { z } from 'zod';
+
+const timeout = 10_000;
+
+/** Refusal explained by the server. */
+export class ApiError extends Error {
+  readonly code: ErrorCode;
+
+  constructor(code: ErrorCode) {
+    super(code);
+    this.code = code;
+  }
+}
+
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  body?: object;
+  signal?: AbortSignal;
+}
+
+/** Calls the API, and throws an `ApiError` when the server explains why it refuses. */
+export async function send(
+  path: string,
+  { method = 'GET', body, signal }: RequestOptions = {},
+): Promise<Response> {
+  const limit = AbortSignal.timeout(timeout);
+  const response = await fetch(path, {
+    method,
+    signal: signal ? AbortSignal.any([signal, limit]) : limit,
+    ...(body && {
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  });
+  if (response.ok) return response;
+  const error = apiErrorSchema.safeParse(await response.json().catch(() => undefined));
+  if (error.success) throw new ApiError(error.data.code);
+  throw new Error(`Unexpected answer from the server: ${String(response.status)}`);
+}
+
+/** Calls the API and validates its answer. */
+export async function sendAndRead<Schema extends z.ZodType>(
+  schema: Schema,
+  path: string,
+  options?: RequestOptions,
+): Promise<z.output<Schema>> {
+  const response = await send(path, options);
+  return schema.parse(await response.json());
+}
+
+const messages: Partial<Record<ErrorCode, string>> = {
+  invalid_request: 'Certaines informations sont incorrectes. Vérifiez votre saisie.',
+  unauthenticated: 'Votre session est terminée. Reconnectez-vous.',
+  cross_origin:
+    'Le serveur ne reconnaît pas l’adresse de cette page. Vérifiez la configuration du proxy.',
+  setup_already_done: 'L’administrateur existe déjà. Rechargez la page pour vous connecter.',
+  invalid_credentials: 'Adresse e-mail ou mot de passe incorrect.',
+  wrong_password: 'Le mot de passe actuel est incorrect.',
+  too_many_attempts: 'Trop de tentatives. Réessayez dans 15 minutes.',
+};
+
+/** Explains a failure to the user. */
+export function describeError(error: unknown): string {
+  const known = error instanceof ApiError ? messages[error.code] : undefined;
+  return known ?? 'Le serveur n’a pas pu répondre. Réessayez dans un instant.';
+}

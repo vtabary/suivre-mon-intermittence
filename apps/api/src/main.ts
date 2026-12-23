@@ -7,6 +7,7 @@ const database = openDatabase(config.databasePath);
 const app = buildApp({
   database,
   webFolder: config.webFolder,
+  trustedProxies: config.trustedProxies,
   logger: { level: config.logLevel },
 });
 app.addHook('onClose', () => {

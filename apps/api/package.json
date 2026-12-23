@@ -17,6 +17,7 @@
     ]
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.6",
     "@fastify/static": "^11.0.0",
     "@smi/db": "workspace:*",
     "@smi/schemas": "workspace:*",

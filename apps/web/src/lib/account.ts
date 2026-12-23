@@ -1,0 +1,16 @@
+import { openSessionsSchema, type PasswordChangeRequest } from '@smi/schemas';
+import { queryOptions } from '@tanstack/react-query';
+import { send, sendAndRead } from '@/lib/api';
+
+export const openSessionsQuery = queryOptions({
+  queryKey: ['account', 'sessions'],
+  queryFn: ({ signal }) => sendAndRead(openSessionsSchema, '/api/account/sessions', { signal }),
+});
+
+export const revokeSession = (id: string) =>
+  send(`/api/account/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+export const revokeOtherSessions = () => send('/api/account/sessions', { method: 'DELETE' });
+
+export const changePassword = (body: PasswordChangeRequest) =>
+  send('/api/account/password', { method: 'PUT', body });

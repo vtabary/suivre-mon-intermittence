@@ -10,7 +10,7 @@ Une application Android, iOS et desktop permet également d'accéder aux fonctio
 
 ## Installation
 
-L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : il n'y a pas encore de comptes ni de saisie.
+L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur et s'y connecter, mais il n'y a pas encore d'autres comptes ni de saisie.
 
 Depuis une copie du dépôt :
 
@@ -18,7 +18,9 @@ Depuis une copie du dépôt :
 docker compose up --build --detach
 ```
 
-Ouvrir ensuite <http://127.0.0.1:3000>. Pour mettre à jour, récupérer la nouvelle version du dépôt et relancer la même commande.
+Ouvrir ensuite <http://127.0.0.1:3000> et créer le premier compte, qui sera l'administrateur. **Le faire avant de rendre l'application accessible à d'autres :** tant que ce compte n'existe pas, la première personne qui ouvre la page peut le créer.
+
+Pour mettre à jour, récupérer la nouvelle version du dépôt et relancer la même commande.
 
 Les réglages se placent dans un fichier `.env`, à côté de `compose.yml` :
 
@@ -26,9 +28,26 @@ Les réglages se placent dans un fichier `.env`, à côté de `compose.yml` :
 |---|---|---|
 | `SMI_HOST` | `127.0.0.1` | adresse d'écoute sur la machine ; `0.0.0.0` rend l'application accessible depuis le réseau, en HTTP non chiffré et sans tenir compte de certains pare-feu comme `ufw` |
 | `SMI_PORT` | `3000` | port d'écoute sur la machine |
+| `SMI_TRUSTED_PROXIES` | aucun | adresses du proxy placé devant l'application (voir ci-dessous) |
 | `LOG_LEVEL` | `info` | détail des journaux, visibles avec `docker compose logs` |
 
 La base de données est dans le volume Docker `suivre-mon-intermittence_data`. Elle est conservée quand le conteneur est arrêté, supprimé ou mis à jour. **`docker compose down --volumes` l'efface définitivement.**
+
+### Derrière un proxy HTTPS
+
+Indiquer dans `SMI_TRUSTED_PROXIES` l'adresse du proxy telle que le conteneur la voit : IP ou plage CIDR, séparées par des virgules, par exemple `172.18.0.1`. Le proxy doit transmettre `X-Forwarded-For` et `X-Forwarded-Proto`.
+
+Sans ce réglage, le cookie de connexion n'est pas réservé au HTTPS, et les tentatives de connexion de tous les visiteurs sont comptées ensemble. Ne pas y mettre d'adresses autres que celles du proxy : elles pourraient contourner cette limite.
+
+### Comptes et connexion
+
+- Un compte est identifié par une adresse e-mail, qui sert uniquement à se connecter : aucun e-mail n'est envoyé.
+- Le mot de passe compte au moins 12 caractères. Seule son empreinte (Argon2id) est enregistrée.
+- Un appareil reste connecté tant qu'il est utilisé au moins une fois tous les 30 jours.
+- Après 5 échecs sur un compte, ou 30 au total, les connexions venant de la même adresse sont bloquées pendant 15 minutes au plus. Redémarrer l'application lève le blocage.
+- Les réglages permettent de changer le mot de passe, ce qui déconnecte les autres appareils, et de déconnecter les appareils un par un ou tous à la fois.
+
+Il n'existe pas encore de moyen de récupérer un mot de passe oublié.
 
 ## Développement
 
@@ -67,11 +86,14 @@ Hors Docker, le serveur se règle par variables d'environnement, toutes facultat
 | `PORT` | `3000` | port d'écoute ; en développement, l'interface s'y adapte |
 | `DATA_DIR` | `data` | dossier de la base de données ; un chemin relatif part du dossier de lancement, soit `apps/api/data` avec les commandes ci-dessus |
 | `WEB_DIR` | aucun | dossier de l'interface compilée à distribuer ; sans lui, le serveur ne fournit que l'API |
+| `TRUSTED_PROXIES` | aucun | adresses IP ou plages CIDR des proxys dont les en-têtes `X-Forwarded-*` sont pris en compte, séparées par des virgules |
 | `LOG_LEVEL` | `info` | détail des journaux : `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent` |
 
 La base `smi.sqlite` est créée au premier lancement, et les migrations en attente sont appliquées à chaque démarrage.
 
 `GET /api/health` indique l'état du serveur et de la base : code 200 si tout fonctionne, 503 sinon.
+
+Toute route sous `/api` exige une session, sauf si elle est déclarée avec `config: { public: true }`. Les requêtes de modification venant d'un autre site sont refusées.
 
 ### Interface
 
@@ -85,7 +107,7 @@ Le logo est dans `apps/web/src/components/logo.tsx`, le favicon et l'icône pour
 
 ### Tests de bout en bout
 
-`pnpm e2e` construit l'image Docker, la lance sur un volume vide et parcourt l'application avec [Playwright](https://playwright.dev), en tailles ordinateur et téléphone. Il vérifie aussi que les données survivent au remplacement du conteneur. Tout est supprimé à la fin, sans toucher à une instance déjà installée sur la machine.
+`pnpm e2e` construit l'image Docker, la lance sur un volume vide, crée le compte administrateur et parcourt l'application avec [Playwright](https://playwright.dev), en tailles ordinateur et téléphone. Il vérifie aussi que les données survivent au remplacement du conteneur. Tout est supprimé à la fin, sans toucher à une instance déjà installée sur la machine.
 
 Il faut Docker et, la première fois, le navigateur de test : `pnpm --filter @smi/e2e exec playwright install --only-shell chromium`. Le port `3100` est utilisé, ou celui de la variable `E2E_PORT`.
 

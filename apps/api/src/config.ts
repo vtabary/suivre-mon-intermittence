@@ -7,6 +7,16 @@ const environmentSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   DATA_DIR: z.string().min(1).default('data'),
   WEB_DIR: z.string().min(1).optional(),
+  TRUSTED_PROXIES: z
+    .string()
+    .default('')
+    .transform((list) =>
+      list
+        .split(',')
+        .map((address) => address.trim())
+        .filter((address) => address !== ''),
+    )
+    .pipe(z.array(z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]))),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -15,6 +25,7 @@ export interface Config {
   port: number;
   databasePath: string;
   webFolder: string | undefined;
+  trustedProxies: string[];
   logLevel: string;
 }
 
@@ -24,12 +35,13 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
   if (!result.success) {
     throw new Error(`Invalid configuration:\n${z.prettifyError(result.error)}`);
   }
-  const { HOST, PORT, DATA_DIR, WEB_DIR, LOG_LEVEL } = result.data;
+  const { HOST, PORT, DATA_DIR, WEB_DIR, TRUSTED_PROXIES, LOG_LEVEL } = result.data;
   return {
     host: HOST,
     port: PORT,
     databasePath: resolve(DATA_DIR, 'smi.sqlite'),
     webFolder: WEB_DIR === undefined ? undefined : resolve(WEB_DIR),
+    trustedProxies: TRUSTED_PROXIES,
     logLevel: LOG_LEVEL,
   };
 }

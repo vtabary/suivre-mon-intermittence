@@ -29,12 +29,3 @@ export function replaceContainer(): void {
 export function destroy(): void {
   compose('down', '--volumes', '--rmi', 'local');
 }
-
-/** Runs a script inside the container and returns its output. */
-export function runInContainer(script: string): string {
-  return execFileSync('docker', [...project, 'exec', '-T', 'app', 'node', '-e', script], {
-    cwd: root,
-    env: environment,
-    encoding: 'utf8',
-  }).trim();
-}
