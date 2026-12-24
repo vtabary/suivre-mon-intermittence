@@ -31,7 +31,7 @@ interface SelectFieldProps extends Omit<ComponentProps<'select'>, 'id'> {
   options: [value: string, label: string][];
 }
 
-/** Choice in the list of the device, which suits a phone. The empty value is not a choice. */
+/** Choice in the list of the device, which suits a phone. The empty value is a choice only when not required. */
 export function SelectField({ label, options, ...props }: SelectFieldProps) {
   const id = useId();
   return (

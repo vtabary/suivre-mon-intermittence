@@ -37,6 +37,20 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await page.reload();
   await expect(item).toContainText('1 cachet · 7,5 h · brut à compléter');
 
+  await page.getByText('Filtrer', { exact: true }).click();
+  await page.getByLabel('Employeur').selectOption(employer);
+  // Typed digit by digit, which the filter must not disturb.
+  await page.getByLabel('À partir du').pressSequentially('03062026');
+  await expect(page.getByLabel('À partir du')).toHaveValue('2026-06-03');
+  await expect(page.getByText('Aucun contrat ne correspond à ces filtres.')).toBeVisible();
+  await page.getByLabel('À partir du').fill('2026-06-02');
+  await expect(item).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('À partir du')).toHaveValue('2026-06-02');
+  await expect(item).toBeVisible();
+  await page.getByRole('link', { name: 'Effacer les filtres' }).click();
+  await expect(page).toHaveURL('/contrats');
+
   await item.getByRole('link', { name: 'Modifier' }).click();
   await page.getByRole('button', { name: 'Supprimer le contrat' }).click();
   await page.getByRole('button', { name: 'Supprimer définitivement' }).click();

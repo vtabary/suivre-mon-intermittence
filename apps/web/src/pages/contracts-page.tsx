@@ -1,12 +1,14 @@
-import type { Contract } from '@smi/schemas';
+import type { Contract, Employer } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
+import { ContractFilterForm } from '@/components/contract-filter-form';
 import { FormError } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
+import { filterContracts, isFiltering, readFilter } from '@/lib/contract-filter';
 import {
   annexeLabels,
   contractsPath,
@@ -22,7 +24,6 @@ export function ContractsPage() {
   const contracts = useQuery(contractsQuery);
   const employers = useQuery(employersQuery);
   const error = contracts.error ?? employers.error;
-  const names = new Map(employers.data?.map(({ id, name }) => [id, name]));
   return (
     <Page title="Contrats">
       <div className="grid gap-6">
@@ -36,15 +37,7 @@ export function ContractsPage() {
               <p className="text-sm text-muted-foreground">Aucun contrat pour le moment.</p>
             )}
             {contracts.data && contracts.data.length > 0 && employers.data && (
-              <ul aria-label="Vos contrats" className="divide-y">
-                {contracts.data.map((contract) => (
-                  <ContractItem
-                    key={contract.id}
-                    contract={contract}
-                    employerName={names.get(contract.employerId) ?? 'Employeur inconnu'}
-                  />
-                ))}
-              </ul>
+              <FilteredContracts contracts={contracts.data} employers={employers.data} />
             )}
           </CardContent>
         </Card>
@@ -53,7 +46,74 @@ export function ContractsPage() {
   );
 }
 
-function ContractItem({ contract, employerName }: { contract: Contract; employerName: string }) {
+interface FilteredContractsProps {
+  contracts: Contract[];
+  employers: Employer[];
+}
+
+/** List of the contracts that match the filter, which the address of the page keeps. */
+function FilteredContracts({ contracts, employers }: FilteredContractsProps) {
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  // The form keeps its fields while it changes the address, and starts again from the address
+  // when anything else does, such as the link of the menu.
+  const state = location.state as { filterForm?: string } | null;
+  const filterForm = state?.filterForm ?? location.key;
+
+  const filter = readFilter(params, employers);
+  const found = filterContracts(contracts, filter);
+  const names = new Map(employers.map(({ id, name }) => [id, name]));
+  return (
+    <>
+      <ContractFilterForm
+        key={filterForm}
+        employers={employers}
+        filter={filter}
+        onChange={(changed) => {
+          setParams(changed, { replace: true, state: { filterForm } });
+        }}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p role="status" className="text-sm text-muted-foreground empty:hidden">
+          {isFiltering(filter) && describeCount(found.length, contracts.length)}
+        </p>
+        {isFiltering(filter) && (
+          <Button asChild variant="outline" size="lg">
+            <Link to={contractsPath} replace>
+              Effacer les filtres
+            </Link>
+          </Button>
+        )}
+      </div>
+      {found.length > 0 && (
+        <ul aria-label="Vos contrats" className="divide-y">
+          {found.map((contract) => (
+            <ContractItem
+              key={contract.id}
+              contract={contract}
+              employerName={names.get(contract.employerId) ?? 'Employeur inconnu'}
+              search={location.search}
+            />
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+const describeCount = (found: number, total: number) =>
+  found === 0
+    ? 'Aucun contrat ne correspond à ces filtres.'
+    : `${String(found)} sur ${String(total)} ${total > 1 ? 'contrats' : 'contrat'}`;
+
+interface ContractItemProps {
+  contract: Contract;
+  employerName: string;
+  /** Filter of the list, to find it again after the change. */
+  search: string;
+}
+
+function ContractItem({ contract, employerName, search }: ContractItemProps) {
   const { id, annexe, status, startDate, endDate, entries } = contract;
   const period = formatPeriod(startDate, endDate);
   return (
@@ -68,7 +128,10 @@ function ContractItem({ contract, employerName }: { contract: Contract; employer
         </p>
       </div>
       <Button asChild variant="outline" size="lg">
-        <Link to={`${contractsPath}/${id}`} aria-label={`Modifier ${employerName}, ${period}`}>
+        <Link
+          to={{ pathname: `${contractsPath}/${id}`, search }}
+          aria-label={`Modifier ${employerName}, ${period}`}
+        >
           Modifier
         </Link>
       </Button>

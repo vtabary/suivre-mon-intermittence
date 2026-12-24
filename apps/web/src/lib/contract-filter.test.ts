@@ -1,0 +1,69 @@
+import type { Contract } from '@smi/schemas';
+import { describe, expect, it } from 'vitest';
+import {
+  filterContracts,
+  isFiltering,
+  readFilter,
+  type ContractFilter,
+} from '@/lib/contract-filter';
+
+const contract: Contract = {
+  id: 'june',
+  employerId: 'a',
+  annexe: '10',
+  status: 'finished',
+  startDate: '2026-06-10',
+  endDate: '2026-06-20',
+  createdAt: '2026-12-23T10:00:00.000Z',
+  entries: [],
+};
+const contracts: Contract[] = [
+  contract,
+  {
+    ...contract,
+    id: 'july',
+    employerId: 'b',
+    annexe: '8',
+    status: 'planned',
+    startDate: '2026-07-01',
+    endDate: '2026-07-01',
+  },
+];
+
+describe('filterContracts', () => {
+  it.each<[string, ContractFilter, string[]]>([
+    ['no criterion', {}, ['june', 'july']],
+    ['the employer', { employerId: 'a' }, ['june']],
+    ['the annexe', { annexe: '8' }, ['july']],
+    ['the status', { status: 'planned' }, ['july']],
+    ['every criterion at once', { employerId: 'a', status: 'planned' }, []],
+    ['a period that starts on the last day', { from: '2026-06-20' }, ['june', 'july']],
+    ['a period that starts after the last day', { from: '2026-06-21' }, ['july']],
+    ['a period that ends on the first day', { to: '2026-06-10' }, ['june']],
+    ['a period that ends before the first day', { to: '2026-06-09' }, []],
+    ['a period inside the contract', { from: '2026-06-12', to: '2026-06-13' }, ['june']],
+    ['a period between the contracts', { from: '2026-06-21', to: '2026-06-30' }, []],
+  ])('applies %s', (_, filter, ids) => {
+    expect(filterContracts(contracts, filter).map(({ id }) => id)).toEqual(ids);
+  });
+});
+
+describe('readFilter', () => {
+  const employers = [{ id: 'a', name: 'Théâtre', siret: null }];
+  const read = (search: string) => readFilter(new URLSearchParams(search), employers);
+
+  it('reads every criterion', () => {
+    expect(read('employeur=a&du=2026-06-01&au=2026-06-30&annexe=10&statut=planned')).toEqual({
+      employerId: 'a',
+      from: '2026-06-01',
+      to: '2026-06-30',
+      annexe: '10',
+      status: 'planned',
+    });
+  });
+
+  it('ignores those that are not valid', () => {
+    const filter = read('employeur=z&du=2026-02-30&au=&annexe=9&statut=autre');
+    expect(isFiltering(filter)).toBe(false);
+  });
+});

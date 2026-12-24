@@ -483,6 +483,48 @@ describe('contracts', () => {
     expect(await screen.findByText('Aucun contrat pour le moment.')).toBeDefined();
   });
 
+  describe('filter', () => {
+    const planned = { ...contract, id: 'c2', employerId: 'b', annexe: '8', status: 'planned' };
+    const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
+
+    beforeEach(() => {
+      const festival = { id: 'b', name: 'Festival', siret: null };
+      answers['GET /api/employers'] = () => Response.json([festival, theatre]);
+      answers['GET /api/contracts'] = () => Response.json([planned, contract]);
+      answers['PUT /api/contracts/c1'] = () => Response.json(contract);
+    });
+
+    it('applies the criteria, then clears them', async () => {
+      renderApp('/contrats');
+      const list = await screen.findByLabelText('Vos contrats');
+      expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+      expect(screen.queryByText('Effacer les filtres')).toBeNull();
+
+      await userEvent.selectOptions(field('Statut'), 'Prévu');
+      expect(await screen.findByText('1 sur 2 contrats')).toBeDefined();
+      expect(within(screen.getByLabelText('Vos contrats')).getByText('Festival')).toBeDefined();
+
+      setDate('Jusqu’au', '2026-05-31');
+      expect(await screen.findByText('Aucun contrat ne correspond à ces filtres.')).toBeDefined();
+      expect(screen.queryByLabelText('Vos contrats')).toBeNull();
+
+      await userEvent.click(screen.getByRole('link', { name: 'Effacer les filtres' }));
+      expect(await screen.findByLabelText('Vos contrats')).toBeDefined();
+      expect(field('Statut').value).toBe('');
+      expect(field('Jusqu’au').value).toBe('');
+    });
+
+    it('is still there after a change', async () => {
+      renderApp('/contrats?employeur=a&du=2026-06-02');
+      await userEvent.click(await screen.findByRole('link', { name: /Modifier Théâtre/ }));
+      await screen.findByLabelText('Début du contrat');
+      await save();
+      expect(await screen.findByText('1 sur 2 contrats')).toBeDefined();
+      expect(field('Employeur').value).toBe('a');
+      expect(field('À partir du').value).toBe('2026-06-02');
+    });
+  });
+
   it('explains that one does not exist', async () => {
     renderApp('/contrats/unknown');
     expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeDefined();

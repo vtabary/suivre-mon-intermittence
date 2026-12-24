@@ -1,7 +1,7 @@
 import type { Contract } from '@smi/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { ContractForm } from '@/components/contract-form';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
@@ -13,9 +13,13 @@ import { contractsPath, contractsQuery, deleteContract, lastAnnexe } from '@/lib
 import { employersQuery } from '@/lib/employers';
 import { NotFoundPage } from '@/pages/not-found-page';
 
+/** Address of the list, with the filter that it had when this page was opened. */
+const useListAddress = () => ({ pathname: contractsPath, search: useLocation().search });
+
 /** Creates a contract, or changes the one that the address names. */
 export function ContractPage() {
   const { id } = useParams();
+  const listAddress = useListAddress();
   const navigate = useNavigate();
   const contracts = useQuery(contractsQuery);
   const employers = useQuery(employersQuery);
@@ -27,7 +31,7 @@ export function ContractPage() {
     <Page title={id === undefined ? 'Ajouter un contrat' : 'Modifier le contrat'}>
       <div className="grid gap-6">
         <Button asChild variant="outline" size="lg" className="justify-self-start">
-          <Link to={contractsPath}>Retour aux contrats</Link>
+          <Link to={listAddress}>Retour aux contrats</Link>
         </Button>
         {contracts.data && employers.data ? (
           <Card>
@@ -45,7 +49,7 @@ export function ContractPage() {
                   employers={employers.data}
                   {...(contract && { contract })}
                   defaultAnnexe={lastAnnexe(contracts.data)}
-                  onSaved={() => void navigate(contractsPath)}
+                  onSaved={() => void navigate(listAddress)}
                 />
               )}
             </CardContent>
@@ -63,13 +67,14 @@ export function ContractPage() {
 
 function ContractDeletion({ contract }: { contract: Contract }) {
   const client = useQueryClient();
+  const listAddress = useListAddress();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
   const { mutate, isPending, error } = useMutation({
     mutationFn: () => deleteContract(contract.id),
     onSuccess: async () => {
       // Leaves first: this page no longer exists once the list is up to date.
-      await navigate(contractsPath);
+      await navigate(listAddress);
       await client.invalidateQueries({ queryKey: contractsQuery.queryKey });
     },
   });

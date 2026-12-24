@@ -1,0 +1,87 @@
+import { annexeSchema, contractStatusSchema, type Employer } from '@smi/schemas';
+import { Field, SelectField } from '@/components/form';
+import {
+  filterParams,
+  isFiltering,
+  readFilterForm,
+  type ContractFilter,
+} from '@/lib/contract-filter';
+import { annexeLabels, statusLabels } from '@/lib/contracts';
+
+interface ContractFilterFormProps {
+  employers: Employer[];
+  /** Criteria shown at first. The fields then keep what is typed. */
+  filter: ContractFilter;
+  onChange: (params: URLSearchParams) => void;
+}
+
+/** Criteria of the list of contracts, applied as soon as they change. */
+export function ContractFilterForm({ employers, filter, onChange }: ContractFilterFormProps) {
+  return (
+    <form
+      aria-label="Filtrer les contrats"
+      onChange={(event) => {
+        onChange(readFilterForm(event.currentTarget));
+      }}
+      onSubmit={(event) => {
+        event.preventDefault();
+      }}
+    >
+      {/* Folded at first, to leave the screen of a phone to the list. */}
+      <details open={isFiltering(filter)}>
+        <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">
+          Filtrer
+        </summary>
+        <div className="grid gap-5 pt-2 sm:grid-cols-2">
+          <SelectField
+            label="Employeur"
+            name={filterParams.employerId}
+            required={false}
+            defaultValue={filter.employerId}
+            options={[
+              ['', 'Tous'],
+              ...employers.map(({ id, name }): [string, string] => [id, name]),
+            ]}
+          />
+          <SelectField
+            label="Annexe"
+            name={filterParams.annexe}
+            required={false}
+            defaultValue={filter.annexe}
+            options={[
+              ['', 'Toutes'],
+              ...annexeSchema.options.map((one): [string, string] => [one, annexeLabels[one]]),
+            ]}
+          />
+          <Field
+            label="À partir du"
+            name={filterParams.from}
+            type="date"
+            required={false}
+            defaultValue={filter.from}
+          />
+          <Field
+            label="Jusqu’au"
+            name={filterParams.to}
+            type="date"
+            required={false}
+            defaultValue={filter.to}
+          />
+          <SelectField
+            label="Statut"
+            name={filterParams.status}
+            required={false}
+            defaultValue={filter.status}
+            options={[
+              ['', 'Tous'],
+              ...contractStatusSchema.options.map((one): [string, string] => [
+                one,
+                statusLabels[one],
+              ]),
+            ]}
+          />
+        </div>
+      </details>
+    </form>
+  );
+}
