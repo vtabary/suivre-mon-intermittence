@@ -31,7 +31,6 @@ const signInOptions = {
 const localMethods = { password: true, oidc: null, twoFactor: null };
 const profile = {
   birthDate: null,
-  usualAnnexe: null,
   alsaceMoselle: false,
   csgRate: 'standard',
 };
@@ -269,7 +268,6 @@ describe('profile', () => {
   it('is filled in', async () => {
     const saved = {
       birthDate: '1985-04-12',
-      usualAnnexe: 10,
       alsaceMoselle: true,
       csgRate: 'reduced',
     };
@@ -278,7 +276,6 @@ describe('profile', () => {
     fireEvent.change(await screen.findByLabelText('Date de naissance (facultatif)'), {
       target: { value: saved.birthDate },
     });
-    await userEvent.click(screen.getByRole('radio', { name: 'Annexe 10 (artistes)' }));
     await userEvent.click(screen.getByRole('radio', { name: 'Taux réduit (3,8 %)' }));
     await userEvent.click(screen.getByRole('switch', { name: 'Régime local d’Alsace-Moselle' }));
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le profil' }));
@@ -287,7 +284,7 @@ describe('profile', () => {
   });
 
   it('shows the saved values, and sends them back unchanged', async () => {
-    const saved = { birthDate: null, usualAnnexe: 8, alsaceMoselle: true, csgRate: 'exempt' };
+    const saved = { birthDate: null, alsaceMoselle: true, csgRate: 'exempt' };
     answers['GET /api/profile'] = () => Response.json(saved);
     answers['PUT /api/profile'] = refuse(400, 'INVALID_REQUEST');
     renderApp('/reglages');

@@ -7,13 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { describeError } from '@/lib/api';
 import { profileQuery, updateProfile } from '@/lib/profile';
 
-const unknownAnnexe = 'unknown';
-
 function readProfile(form: HTMLFormElement) {
-  const annexe = readField(form, 'usualAnnexe');
   return profileSchema.safeParse({
     birthDate: readField(form, 'birthDate') || null,
-    usualAnnexe: annexe === unknownAnnexe ? null : Number(annexe),
     alsaceMoselle: readField(form, 'alsaceMoselle') !== '',
     csgRate: readField(form, 'csgRate'),
   });
@@ -68,16 +64,6 @@ export function ProfileCard() {
               max={new Date().toISOString().slice(0, 10)}
               defaultValue={profile.birthDate ?? ''}
               hint="À partir de 50 ans, davantage d’heures d’enseignement sont prises en compte."
-            />
-            <RadioField
-              label="Annexe habituelle"
-              name="usualAnnexe"
-              defaultValue={String(profile.usualAnnexe ?? unknownAnnexe)}
-              options={[
-                ['10', 'Annexe 10 (artistes)'],
-                ['8', 'Annexe 8 (ouvriers et techniciens)'],
-                [unknownAnnexe, 'Non précisée'],
-              ]}
             />
             <RadioField
               label="CSG sur l’allocation"

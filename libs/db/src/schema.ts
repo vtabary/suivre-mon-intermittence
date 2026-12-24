@@ -177,7 +177,6 @@ export const profile = sqliteTable('profile', {
     .references(() => user.id, { onDelete: 'cascade' }),
   /** Civil date. */
   birthDate: text('birth_date'),
-  usualAnnexe: integer('usual_annexe').$type<8 | 10>(),
   alsaceMoselle: integer('alsace_moselle', { mode: 'boolean' }).notNull(),
   csgRate: text('csg_rate', { enum: ['standard', 'reduced', 'exempt'] }).notNull(),
 });

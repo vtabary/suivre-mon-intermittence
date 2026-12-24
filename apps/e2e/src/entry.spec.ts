@@ -3,7 +3,6 @@ import { expect, test } from './test.ts';
 test('fills in the profile', async ({ page }) => {
   await page.goto('/reglages');
   await page.getByLabel('Date de naissance').fill('1985-04-12');
-  await page.getByRole('radio', { name: 'Annexe 10' }).click();
   await page.getByRole('radio', { name: 'Taux réduit' }).click();
   const alsaceMoselle = page.getByRole('switch', { name: 'Alsace-Moselle' });
   await alsaceMoselle.setChecked(true);
@@ -16,7 +15,6 @@ test('fills in the profile', async ({ page }) => {
 
   await page.reload();
   await expect(page.getByLabel('Date de naissance')).toHaveValue('1985-04-12');
-  await expect(page.getByRole('radio', { name: 'Annexe 10' })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Taux réduit' })).toBeChecked();
   await expect(alsaceMoselle).toBeChecked();
 });

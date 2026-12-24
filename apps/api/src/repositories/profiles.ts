@@ -14,7 +14,6 @@ export class ProfileRepository {
     const row = this.#db.select().from(profile).where(eq(profile.userId, userId)).get();
     return {
       birthDate: row?.birthDate ?? null,
-      usualAnnexe: row?.usualAnnexe ?? null,
       alsaceMoselle: row?.alsaceMoselle ?? false,
       csgRate: row?.csgRate ?? 'standard',
     };

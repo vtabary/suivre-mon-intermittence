@@ -4,13 +4,11 @@ import { createTestServer, type TestBrowser, type TestServer } from '../test-ser
 
 const initial: Profile = {
   birthDate: null,
-  usualAnnexe: null,
   alsaceMoselle: false,
   csgRate: 'standard',
 };
 const filled: Profile = {
   birthDate: '1985-04-12',
-  usualAnnexe: 10,
   alsaceMoselle: true,
   csgRate: 'reduced',
 };
@@ -38,7 +36,10 @@ describe('profile', () => {
   });
 
   it('refuses invalid values', async () => {
-    const response = await administrator.send('PUT', '/api/profile', { ...filled, usualAnnexe: 9 });
+    const response = await administrator.send('PUT', '/api/profile', {
+      ...filled,
+      csgRate: 'other',
+    });
     expect(response.statusCode).toBe(400);
     expect(response.json()).toMatchObject({ code: 'INVALID_REQUEST' });
     expect(await read(administrator)).toEqual(initial);

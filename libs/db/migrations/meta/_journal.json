@@ -15,6 +15,13 @@
       "when": 1798120330137,
       "tag": "0001_profile_and_employers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798123368317,
+      "tag": "0002_drop_usual_annexe",
+      "breakpoints": true
     }
   ]
 }

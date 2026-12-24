@@ -8,8 +8,6 @@ export const profileSchema = z.object({
   birthDate: civilDateSchema
     .refine((date) => date >= birthDateMin && date <= new Date().toISOString().slice(0, 10))
     .nullable(),
-  /** Annexe of most of the contracts. */
-  usualAnnexe: z.literal([8, 10]).nullable(),
   /** Belongs to the local health insurance scheme, which has a contribution of its own. */
   alsaceMoselle: z.boolean(),
   /** Depends on the taxable income. The rates themselves change over time. */

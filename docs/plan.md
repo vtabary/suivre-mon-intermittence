@@ -67,7 +67,7 @@ libs/
 | `user`, `session`, `account`, `verification` | tables de Better Auth : rôle, compte désactivé, sessions, hash argon2id ou identité OIDC (fournisseur, nommé d'après l'adresse de l'émetteur, et `sub`, couple unique), liens à usage unique hachés |
 | `invitation` | jeton haché, libellé, adresse qui a reçu le lien, expiration |
 | `instance_setting` | inscriptions libres, inscription par OIDC |
-| `profile` | date de naissance, annexe habituelle, Alsace-Moselle, CSG (taux plein, réduit ou exonération) |
+| `profile` | date de naissance, Alsace-Moselle, CSG (taux plein, réduit ou exonération) |
 | `employer` | nom, SIRET facultatif, unique dans un même compte |
 | `contract` | regroupe un ou plusieurs cachets (`work_entry`) ; employeur, dates, annexe 8 / 10 / enseignement / régime général, statut prévu / confirmé / terminé |
 | `work_entry` | contrat, date, base (journée, annexe 10 seulement ; heures), nombre d'heures, répétition oui / non, brut avant abattement, jours travaillés, `paid_on` (vide = à payer) |
@@ -141,49 +141,51 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 **C. Saisie des dates**
 
 11. [x] **Profil et employeurs** : profil, création et modification des employeurs, premiers tests d'isolation entre comptes.
-12. [ ] **Contrats et prestations** : saisie, modification, suppression, liste filtrable. Ajouter aussi la suppression d'un employeur, absente de l'étape 11 : possible seulement si aucun contrat ne l'utilise. *Fini quand* une date se saisit depuis un téléphone.
-13. [ ] **Saisie rapide** : plusieurs dates d'un coup, duplication d'une date.
-14. [ ] **Suivi des paiements** : payée le / à payer, marquage groupé, impayés et total dû par employeur.
-15. [ ] **Calendrier** : vues mois et année, dates passées et à venir, création par clic.
-16. [ ] **Export des cachets** : intervalle de dates, filtres, CSV puis PDF.
+12. [ ] **Gestion des contrats** : saisie, modification et suppression des contrats et de leurs prestations, liste simple. L'annexe d'un nouveau contrat est préremplie avec celle du dernier contrat saisi. *Fini quand* une date se saisit depuis un téléphone.
+13. [ ] **Filtre de la liste des contrats** : par employeur, période, annexe et statut.
+14. [ ] **Suppression d'un employeur** : possible seulement si aucun contrat ne l'utilise. *Fini quand* le serveur refuse de supprimer un employeur utilisé.
+15. [ ] **Saisie rapide** : plusieurs dates d'un coup, duplication d'une date.
+16. [ ] **Suivi des paiements** : payée le / à payer, marquage groupé, impayés et total dû par employeur.
+17. [ ] **Calendrier** : vues mois et année, dates passées et à venir, création par clic.
+18. [ ] **Export des cachets** : intervalle de dates, filtres, CSV puis PDF.
 
 **D. 507 heures**
 
-17. [ ] **Moteur de base** : fenêtre de 365 jours, cachets, plafonds mensuels, prorata. *Fini quand* les cas limites passent.
-18. [ ] **Heures particulières** : enseignement, formation, maternité, maladie, accident du travail, ALD ; saisie de ces périodes.
-19. [ ] **Droits et date anniversaire** : saisie du droit en cours, historique, réadmission allongée, rattrapage.
-20. [ ] **Tableau de bord** : heures faites, prévues, manquantes, repère de la date anniversaire dans le calendrier. **→ Première version utile, à essayer avec vos vraies données.**
-21. [ ] **Annexe de la prochaine année** : répartition des heures, annexe selon dates faites et selon dates prévues.
+19. [ ] **Moteur de base** : fenêtre de 365 jours, cachets, plafonds mensuels, prorata. *Fini quand* les cas limites passent.
+20. [ ] **Heures particulières** : enseignement, formation, maternité, maladie, accident du travail, ALD ; saisie de ces périodes.
+21. [ ] **Droits et date anniversaire** : saisie du droit en cours, historique, réadmission allongée, rattrapage.
+22. [ ] **Tableau de bord** : heures faites, prévues, manquantes, repère de la date anniversaire dans le calendrier. **→ Première version utile, à essayer avec vos vraies données.**
+23. [ ] **Annexe de la prochaine année** : répartition des heures, annexe selon dates faites et selon dates prévues.
 
 **E. Allocation**
 
-22. [ ] **Allocation journalière** : paramètres datés, salaire de référence, A / B / C, plancher, plafond, brut et net. *Fini quand* les exemples 6 et 7 passent.
-23. [ ] **Franchises et délai** : congés payés, salaires, 7 jours d'attente. *Fini quand* les exemples 10 et 11 passent.
-24. [ ] **Projection mensuelle** : jours indemnisables, seuil, plafond de cumul. *Fini quand* l'exemple 12 passe.
-25. [ ] **Simulation** : « et si j'ajoute ces cachets ? », sans modifier les données réelles.
+24. [ ] **Allocation journalière** : paramètres datés, salaire de référence, A / B / C, plancher, plafond, brut et net. *Fini quand* les exemples 6 et 7 passent.
+25. [ ] **Franchises et délai** : congés payés, salaires, 7 jours d'attente. *Fini quand* les exemples 10 et 11 passent.
+26. [ ] **Projection mensuelle** : jours indemnisables, seuil, plafond de cumul. *Fini quand* l'exemple 12 passe.
+27. [ ] **Simulation** : « et si j'ajoute ces cachets ? », sans modifier les données réelles.
 
 **F. Impôts**
 
-26. [ ] **Bulletins et allocations perçues** : net imposable, prélèvement à la source, congés spectacles.
-27. [ ] **Récapitulatif annuel** : totaux par employeur et par nature, selon la date de paiement, bulletins manquants signalés, export CSV et PDF.
-28. [ ] **Frais professionnels** : saisie des frais, forfaits, comparaison 10 % / frais réels.
-29. [ ] **Estimation de l'impôt** : foyer, barème, décote, quotient familial, reste à payer. *Fini quand* les résultats concordent avec le simulateur officiel.
+28. [ ] **Bulletins et allocations perçues** : net imposable, prélèvement à la source, congés spectacles.
+29. [ ] **Récapitulatif annuel** : totaux par employeur et par nature, selon la date de paiement, bulletins manquants signalés, export CSV et PDF.
+30. [ ] **Frais professionnels** : saisie des frais, forfaits, comparaison 10 % / frais réels.
+31. [ ] **Estimation de l'impôt** : foyer, barème, décote, quotient familial, reste à payer. *Fini quand* les résultats concordent avec le simulateur officiel.
 
 **G. Hors ligne et applications**
 
-30. [ ] **Consultation hors ligne** : cache local effacé à la déconnexion, date de dernière mise à jour affichée, saisie désactivée.
-31. [ ] **Préparation native** : choix de l'adresse du serveur, connexion par jeton, OIDC via le navigateur du système et retour vers l'app, stockage sécurisé, cache chiffré. Pour les jetons, activer `requireSignature: true` dans le module `bearer` de Better Auth : par défaut, il accepte un jeton sans signature, tel qu'il est écrit dans la base.
-32. [ ] **Android** : Capacitor, APK signé, essai sur un appareil réel.
-33. [ ] **Desktop** : Tauri, Linux d'abord, puis Windows et macOS via la CI.
-34. [ ] **iOS** : Capacitor. Exige un Mac et un compte Apple Developer ; peut être reportée sans bloquer la suite.
+32. [ ] **Consultation hors ligne** : cache local effacé à la déconnexion, date de dernière mise à jour affichée, saisie désactivée.
+33. [ ] **Préparation native** : choix de l'adresse du serveur, connexion par jeton, OIDC via le navigateur du système et retour vers l'app, stockage sécurisé, cache chiffré. Pour les jetons, activer `requireSignature: true` dans le module `bearer` de Better Auth : par défaut, il accepte un jeton sans signature, tel qu'il est écrit dans la base.
+34. [ ] **Android** : Capacitor, APK signé, essai sur un appareil réel.
+35. [ ] **Desktop** : Tauri, Linux d'abord, puis Windows et macOS via la CI.
+36. [ ] **iOS** : Capacitor. Exige un Mac et un compte Apple Developer ; peut être reportée sans bloquer la suite.
 
 **H. Publication**
 
-35. [ ] **Données personnelles** : export complet et suppression de son compte.
-36. [ ] **Sauvegarde** : sauvegarde et restauration de SQLite et de la clé `auth-secret`, essayées sur une base réelle.
-37. [ ] **Documentation** : installation, mise à jour, HTTPS derrière un proxy, configuration OIDC (exemples Authentik, Authelia, Keycloak), configuration SMTP, limites de confidentialité, sections « A faire » et « IA disclosure » du README.
+37. [ ] **Données personnelles** : export complet et suppression de son compte.
+38. [ ] **Sauvegarde** : sauvegarde et restauration de SQLite et de la clé `auth-secret`, essayées sur une base réelle.
+39. [ ] **Documentation** : installation, mise à jour, HTTPS derrière un proxy, configuration OIDC (exemples Authentik, Authelia, Keycloak), configuration SMTP, limites de confidentialité, sections « A faire » et « IA disclosure » du README.
 
-Ordre : A → B → C → D, puis E et F sont indépendants l'un de l'autre. G peut commencer dès l'étape 20, et l'étape 36 est à avancer si vous utilisez l'application pour de vrai dès ce moment.
+Ordre : A → B → C → D, puis E et F sont indépendants l'un de l'autre. G peut commencer dès l'étape 22, et l'étape 38 est à avancer si vous utilisez l'application pour de vrai dès ce moment.
 
 L'interface rappelle partout que les résultats sont des estimations et que seuls France Travail et l'administration fiscale font foi. Chaque calcul montre son détail.
 
