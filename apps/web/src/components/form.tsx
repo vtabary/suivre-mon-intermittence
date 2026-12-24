@@ -26,6 +26,33 @@ export function Field({ label, hint, ...props }: FieldProps) {
   );
 }
 
+interface SelectFieldProps extends Omit<ComponentProps<'select'>, 'id'> {
+  label: string;
+  options: [value: string, label: string][];
+}
+
+/** Choice in the list of the device, which suits a phone. The empty value is not a choice. */
+export function SelectField({ label, options, ...props }: SelectFieldProps) {
+  const id = useId();
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <select
+        id={id}
+        required
+        className="h-11 w-full min-w-0 rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"
+        {...props}
+      >
+        {options.map(([value, text]) => (
+          <option key={value} value={value}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 interface RadioFieldProps {
   label: string;
   name: string;

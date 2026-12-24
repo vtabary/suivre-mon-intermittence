@@ -85,6 +85,7 @@ beforeEach(() => {
     'GET /api/auth/list-sessions': () => Response.json([ownSession]),
     'GET /api/account/sign-in-methods': () => Response.json(localMethods),
     'GET /api/profile': () => Response.json(profile),
+    'GET /api/contracts': () => Response.json([]),
     'GET /api/employers': () => Response.json([]),
     'GET /api/sign-in-options': () => Response.json(signInOptions),
     'GET /api/admin/settings': () => Response.json(settings),
@@ -351,6 +352,140 @@ describe('employers', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Modifier Théâtre' }));
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     expect(screen.getByRole('button', { name: 'Modifier Théâtre' })).toBeDefined();
+  });
+});
+
+describe('contracts', () => {
+  const theatre = { id: 'a', name: 'Théâtre', siret: null };
+  const cachet = {
+    id: 'e1',
+    date: '2026-06-01',
+    basis: 'day',
+    hours: null,
+    daysWorked: 1,
+    rehearsal: false,
+    grossCents: 15_050,
+  };
+  const contract = {
+    id: 'c1',
+    employerId: 'a',
+    annexe: '10',
+    status: 'finished',
+    startDate: '2026-06-01',
+    endDate: '2026-06-02',
+    createdAt: date,
+    entries: [cachet, { ...cachet, id: 'e2', date: '2026-06-02', basis: 'hours', hours: 7.5 }],
+  };
+  const setDate = (label: string, value: string, index = 0) => {
+    const field = screen.getAllByLabelText(label)[index];
+    if (field) fireEvent.change(field, { target: { value } });
+  };
+  const save = () =>
+    userEvent.click(screen.getByRole('button', { name: 'Enregistrer le contrat' }));
+
+  beforeEach(() => {
+    answers['GET /api/employers'] = () => Response.json([theatre]);
+  });
+
+  it('asks for an employer first', async () => {
+    answers['GET /api/employers'] = () => Response.json([]);
+    renderApp('/contrats/nouveau');
+    await userEvent.click(await screen.findByRole('link', { name: 'Ajouter un employeur' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Employeurs' })).toBeDefined();
+  });
+
+  it('adds one, whose dates follow its start', async () => {
+    let contracts: object[] = [];
+    answers['GET /api/contracts'] = () => Response.json(contracts);
+    answers['POST /api/contracts'] = () => {
+      contracts = [contract];
+      return Response.json(contract, { status: 201 });
+    };
+    renderApp('/contrats');
+    expect(await screen.findByText('Aucun contrat pour le moment.')).toBeDefined();
+    await userEvent.click(screen.getByRole('link', { name: 'Ajouter un contrat' }));
+    await userEvent.selectOptions(await screen.findByLabelText('Employeur'), 'Théâtre');
+    setDate('Début du contrat', '2026-06-01');
+    expect(screen.getByLabelText<HTMLInputElement>('Date').value).toBe('2026-06-01');
+    await userEvent.type(screen.getByLabelText('Brut en euros (facultatif)'), '150,50');
+    await save();
+
+    expect((await screen.findByText(/1 cachet/)).textContent.replace(/\s/g, ' ')).toBe(
+      '1 cachet · 7,5 h · 301,00 € brut',
+    );
+    expect(sentBody('POST /api/contracts')).toEqual({
+      employerId: 'a',
+      annexe: '10',
+      status: 'confirmed',
+      startDate: '2026-06-01',
+      endDate: '2026-06-01',
+      entries: [
+        {
+          date: '2026-06-01',
+          basis: 'day',
+          hours: null,
+          daysWorked: 1,
+          rehearsal: false,
+          grossCents: 15_050,
+        },
+      ],
+    });
+  });
+
+  it('suggests the annexe of the last one entered, not of the latest dates', async () => {
+    const latest = { ...contract, id: 'c2', startDate: '2026-09-01', endDate: '2026-09-01' };
+    const lastEntered = { ...contract, annexe: '8', createdAt: '2026-12-24T10:00:00.000Z' };
+    answers['GET /api/contracts'] = () => Response.json([latest, lastEntered]);
+    renderApp('/contrats/nouveau');
+    expect((await screen.findByLabelText<HTMLSelectElement>('Annexe')).value).toBe('8');
+    // Only annexe 10 has cachets paid by the day.
+    expect(screen.queryByLabelText('Déclaration')).toBeNull();
+    expect(screen.getByLabelText('Heures')).toBeDefined();
+  });
+
+  it('changes one, and names the entry that is wrong', async () => {
+    answers['GET /api/contracts'] = () => Response.json([contract]);
+    answers['PUT /api/contracts/c1'] = () => Response.json(contract);
+    renderApp('/contrats');
+    await userEvent.click(await screen.findByRole('link', { name: /Modifier Théâtre/ }));
+    const hours = await screen.findByLabelText('Heures');
+    await userEvent.clear(hours);
+    await userEvent.type(hours, '7h30');
+    await save();
+    expect(screen.getByRole('alert').textContent).toContain('Date 2 : le nombre d’heures');
+
+    await userEvent.clear(hours);
+    await userEvent.type(hours, '7,25');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter une date' }));
+    setDate('Date', '2026-06-02', 2);
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer : Date 1' }));
+    await save();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Contrats' })).toBeDefined();
+    const added = { ...cachet, date: '2026-06-02', grossCents: null, id: undefined };
+    expect(sentBody('PUT /api/contracts/c1')).toMatchObject({
+      status: 'finished',
+      entries: [{ id: 'e2', hours: 7.25 }, JSON.parse(JSON.stringify(added))],
+    });
+  });
+
+  it('deletes one, once confirmed', async () => {
+    let contracts = [contract];
+    answers['GET /api/contracts'] = () => Response.json(contracts);
+    answers['DELETE /api/contracts/c1'] = () => {
+      contracts = [];
+      return new Response(null, { status: 204 });
+    };
+    renderApp('/contrats/c1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le contrat' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer le contrat' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer définitivement' }));
+    expect(await screen.findByText('Aucun contrat pour le moment.')).toBeDefined();
+  });
+
+  it('explains that one does not exist', async () => {
+    renderApp('/contrats/unknown');
+    expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeDefined();
   });
 });
 

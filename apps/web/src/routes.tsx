@@ -1,9 +1,12 @@
 import { linkPaths, oidcFailurePath } from '@smi/schemas';
 import type { RouteObject } from 'react-router';
 import { SessionGate } from '@/layout/session-gate';
+import { contractsPath, newContractPath } from '@/lib/contracts';
 import { forgottenPasswordPath } from '@/lib/password-resets';
 import { registrationPath } from '@/lib/session';
 import { AdminPage } from '@/pages/admin-page';
+import { ContractPage } from '@/pages/contract-page';
+import { ContractsPage } from '@/pages/contracts-page';
 import { EmailConfirmationPage } from '@/pages/email-confirmation-page';
 import { EmployersPage } from '@/pages/employers-page';
 import { ForgottenPasswordPage } from '@/pages/forgotten-password-page';
@@ -25,6 +28,9 @@ export const routes: RouteObject[] = [
     Component: SessionGate,
     children: [
       { path: '/', Component: HomePage },
+      { path: contractsPath, Component: ContractsPage },
+      { path: newContractPath, Component: ContractPage },
+      { path: `${contractsPath}/:id`, Component: ContractPage },
       { path: '/employeurs', Component: EmployersPage },
       { path: '/reglages', Component: SettingsPage },
       { path: '/administration', Component: AdminPage },

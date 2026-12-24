@@ -74,6 +74,7 @@ const messages = new Map<string, string>(
     INVALID_EMAIL: 'L’adresse e-mail n’est pas valide.',
     UNAUTHORIZED: 'Votre session est terminée. Reconnectez-vous.',
     FORBIDDEN: 'Cette action est réservée à l’administrateur.',
+    NOT_FOUND: 'Cet élément n’existe plus. Rechargez la page.',
     CROSS_ORIGIN:
       'Le serveur ne reconnaît pas l’adresse de cette page. Vérifiez la configuration du proxy.',
     TOO_MANY_ATTEMPTS: 'Trop de tentatives. Réessayez dans une minute.',

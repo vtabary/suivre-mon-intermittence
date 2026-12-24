@@ -1,0 +1,93 @@
+import { z } from 'zod';
+import { civilDateSchema, countDays } from './civil-date.ts';
+
+/** Bounds that reveal a mistyped year. */
+export const contractDateMin = '2000-01-01';
+export const contractDateMax = '2099-12-31';
+export const contractMaxEntries = 366;
+
+const contractDateSchema = civilDateSchema.refine(
+  (date) => date >= contractDateMin && date <= contractDateMax,
+);
+
+/** Rules of the unemployment insurance that apply to the work. */
+export const annexeSchema = z.enum(['8', '10', 'teaching', 'general']);
+export type Annexe = z.infer<typeof annexeSchema>;
+
+export const contractStatusSchema = z.enum(['planned', 'confirmed', 'finished']);
+export type ContractStatus = z.infer<typeof contractStatusSchema>;
+
+const workEntryFields = z.object({
+  /** First day, when the entry covers several of them. */
+  date: contractDateSchema,
+  /** A cachet is paid by the day, only in annexe 10, or declared with its number of hours. */
+  basis: z.enum(['day', 'hours']),
+  /** Null for a cachet paid by the day. */
+  hours: z.number().positive().multipleOf(0.01).nullable(),
+  daysWorked: z.int().positive(),
+  rehearsal: z.boolean(),
+  /** Before the flat-rate deduction for professional expenses. Null while it is unknown. */
+  grossCents: z.int().nonnegative().max(100_000_000).nullable(),
+});
+
+const contractFields = z.object({
+  employerId: z.string().min(1),
+  annexe: annexeSchema,
+  status: contractStatusSchema,
+  startDate: contractDateSchema,
+  endDate: contractDateSchema,
+});
+
+/** Body of `POST /api/contracts` and of `PUT /api/contracts/:id`. */
+export const contractRequestSchema = contractFields
+  .extend({
+    entries: z
+      .array(
+        workEntryFields.extend({
+          /** Entry of the contract to keep. Without it, the entry is a new one. */
+          id: z.string().optional(),
+        }),
+      )
+      .min(1)
+      .max(contractMaxEntries),
+  })
+  .superRefine(({ annexe, startDate, endDate, entries }, context) => {
+    const refuse = (...path: (string | number)[]) => {
+      context.addIssue({ code: 'custom', path });
+    };
+    if (endDate < startDate) {
+      refuse('endDate');
+      return;
+    }
+    const ids = new Set<string>();
+    for (const [index, { id, date, basis, hours, daysWorked }] of entries.entries()) {
+      if (id !== undefined) {
+        if (ids.has(id)) refuse('entries', index, 'id');
+        ids.add(id);
+      }
+      if (date < startDate || date > endDate) refuse('entries', index, 'date');
+      else if (daysWorked > countDays(date, endDate)) refuse('entries', index, 'daysWorked');
+      if (basis === 'day') {
+        if (annexe !== '10') refuse('entries', index, 'basis');
+        if (hours !== null) refuse('entries', index, 'hours');
+        if (daysWorked !== 1) refuse('entries', index, 'daysWorked');
+      } else if (hours === null || hours > 24 * daysWorked) {
+        refuse('entries', index, 'hours');
+      }
+    }
+  });
+export type ContractRequest = z.infer<typeof contractRequestSchema>;
+
+export const workEntrySchema = workEntryFields.extend({ id: z.string() });
+export type WorkEntry = z.infer<typeof workEntrySchema>;
+
+export const contractSchema = contractFields.extend({
+  id: z.string(),
+  createdAt: z.iso.datetime(),
+  /** By date. */
+  entries: z.array(workEntrySchema),
+});
+export type Contract = z.infer<typeof contractSchema>;
+
+/** Response of `GET /api/contracts`, the latest dates first. */
+export const contractsSchema = z.array(contractSchema);

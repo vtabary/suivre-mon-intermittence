@@ -70,7 +70,7 @@ libs/
 | `profile` | date de naissance, Alsace-Moselle, CSG (taux plein, réduit ou exonération) |
 | `employer` | nom, SIRET facultatif, unique dans un même compte |
 | `contract` | regroupe un ou plusieurs cachets (`work_entry`) ; employeur, dates, annexe 8 / 10 / enseignement / régime général, statut prévu / confirmé / terminé |
-| `work_entry` | contrat, date, base (journée, annexe 10 seulement ; heures), nombre d'heures, répétition oui / non, brut avant abattement, jours travaillés, `paid_on` (vide = à payer) |
+| `work_entry` | contrat, date, base (journée, annexe 10 seulement ; heures), nombre d'heures, répétition oui / non, brut avant abattement, jours travaillés, `paid_on` (vide = à payer ; ajouté à l'étape 16) |
 | `payslip` | contrat, mois de paiement, brut, net imposable, prélèvement à la source |
 | `credited_period` | maternité, adoption, accident du travail, ALD, maladie, formation |
 | `entitlement` | fin de contrat retenue, date anniversaire, allocation notifiée, franchises, historique |
@@ -141,7 +141,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 **C. Saisie des dates**
 
 11. [x] **Profil et employeurs** : profil, création et modification des employeurs, premiers tests d'isolation entre comptes.
-12. [ ] **Gestion des contrats** : saisie, modification et suppression des contrats et de leurs prestations, liste simple. L'annexe d'un nouveau contrat est préremplie avec celle du dernier contrat saisi. *Fini quand* une date se saisit depuis un téléphone.
+12. [x] **Gestion des contrats** : saisie, modification et suppression des contrats et de leurs prestations, liste simple. L'annexe d'un nouveau contrat est préremplie avec celle du dernier contrat saisi. *Fini quand* une date se saisit depuis un téléphone.
 13. [ ] **Filtre de la liste des contrats** : par employeur, période, annexe et statut.
 14. [ ] **Suppression d'un employeur** : possible seulement si aucun contrat ne l'utilise. *Fini quand* le serveur refuse de supprimer un employeur utilisé.
 15. [ ] **Saisie rapide** : plusieurs dates d'un coup, duplication d'une date.
@@ -208,6 +208,10 @@ L'interface rappelle partout que les résultats sont des estimations et que seul
 - Fournir un site de documentation de l'utilisation et l'installation de l'application
 - Utiliser la favicon pour afficher un indicateur de l'avancement des cachets (rouge: très en retard, orange: attention, vert: ok ou en avance). On peut aussi utiliser le pourcentage d'avancement dans le logo du favicon
 - Permettre de changer le rôle d'un membre depuis la page d'administration (member -> admin, admin -> member)
+- Afficher le nombre de contrats cumulé par employeurs et le nombre de contrats depuis le renouvellement de l'allocation
+- Pagination ou liste infinie sur les listes (employeurs, contrats, utilisateurs, ...)
+- Filtre de la liste des employeurs
+- Filtre de la liste des utilisateurs
 
 ## Fichiers clés à créer
 

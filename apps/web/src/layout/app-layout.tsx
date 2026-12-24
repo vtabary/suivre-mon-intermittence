@@ -1,11 +1,13 @@
 import { cn } from 'cn';
-import { BuildingIcon, HouseIcon, SettingsIcon, UsersIcon } from 'lucide-react';
+import { BuildingIcon, FileTextIcon, HouseIcon, SettingsIcon, UsersIcon } from 'lucide-react';
 import { NavLink, Outlet, ScrollRestoration } from 'react-router';
 import { Logo } from '@/components/logo';
+import { contractsPath } from '@/lib/contracts';
 import { useAccount } from '@/lib/session';
 
 const navigation = [
   { to: '/', label: 'Accueil', icon: HouseIcon },
+  { to: contractsPath, label: 'Contrats', icon: FileTextIcon },
   { to: '/employeurs', label: 'Employeurs', icon: BuildingIcon },
   { to: '/reglages', label: 'Réglages', icon: SettingsIcon },
 ];
@@ -45,7 +47,7 @@ export function AppLayout() {
                   to={to}
                   className={({ isActive }) =>
                     cn(
-                      'flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset md:min-h-10 md:flex-row md:justify-start md:gap-3 md:rounded-md md:px-3 md:text-sm',
+                      'flex min-h-14 flex-col items-center justify-center gap-1 px-0.5 text-xs font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset md:min-h-10 md:flex-row md:justify-start md:gap-3 md:rounded-md md:px-3 md:text-sm',
                       isActive
                         ? 'text-primary md:bg-accent md:text-accent-foreground'
                         : 'text-muted-foreground hover:text-foreground',

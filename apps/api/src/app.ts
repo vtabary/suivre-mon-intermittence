@@ -7,6 +7,7 @@ import type { PasskeyConfig } from './auth/passkey-config.ts';
 import { PasswordResets } from './auth/password-resets.ts';
 import type { EmailConfig } from './email/email-config.ts';
 import { Emails } from './email/emails.ts';
+import { ContractRepository } from './repositories/contracts.ts';
 import { EmployerRepository } from './repositories/employers.ts';
 import { InvitationRepository } from './repositories/invitations.ts';
 import { ProfileRepository } from './repositories/profiles.ts';
@@ -16,6 +17,7 @@ import { UserRepository } from './repositories/users.ts';
 import { registerAccountRoutes } from './routes/account.ts';
 import { registerAccountsRoutes } from './routes/accounts.ts';
 import { registerAuthRoutes } from './routes/auth.ts';
+import { registerContractRoutes } from './routes/contracts.ts';
 import { registerEmailRoutes } from './routes/emails.ts';
 import { registerEmployerRoutes } from './routes/employers.ts';
 import { registerHealthRoute } from './routes/health.ts';
@@ -88,6 +90,7 @@ export function buildApp({
   registerEmailRoutes(app, emails);
   registerProfileRoutes(app, new ProfileRepository(database.db));
   registerEmployerRoutes(app, new EmployerRepository(database.db));
+  registerContractRoutes(app, new ContractRepository(database.db));
   if (webFolder !== undefined) registerWeb(app, webFolder);
   return app;
 }

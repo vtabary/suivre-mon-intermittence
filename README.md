@@ -10,7 +10,7 @@ Une application Android, iOS et desktop permet également d'accéder aux fonctio
 
 ## Installation
 
-L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité, protéger son compte par une double authentification ou des passkeys, envoyer des e-mails, et saisir son profil et ses employeurs, mais pas encore ses dates.
+L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité, protéger son compte par une double authentification ou des passkeys, envoyer des e-mails, et saisir son profil, ses employeurs et ses contrats, mais les calculs ne sont pas encore disponibles.
 
 Depuis une copie du dépôt :
 
@@ -172,7 +172,22 @@ Le taux de CSG retenu sur l'allocation dépend du revenu fiscal de référence e
 
 **La page « Employeurs »** permet de les ajouter et de les modifier. Le SIRET est facultatif, car un particulier n'en a pas. S'il est indiqué, sa clé est vérifiée, et deux employeurs d'un même compte ne peuvent pas avoir le même.
 
-**Confidentialité :** dans l'application, chacun ne voit que ses propres données, et l'administrateur ne voit pas celles des autres. En revanche, elles ne sont pas chiffrées dans la base : la personne qui administre le serveur peut techniquement lire le fichier.
+### Contrats et dates
+
+**La page « Contrats »** liste les contrats, du plus récent au plus ancien, et permet de les ajouter, de les modifier et de les supprimer. L'employeur doit d'abord être ajouté dans la page « Employeurs ».
+
+- Un contrat a un employeur, une annexe (10, 8, enseignement ou régime général), un statut (prévu, confirmé ou terminé), un début et une fin. L'annexe proposée est celle du dernier contrat saisi, ou l'annexe 10 la première fois.
+- Il réunit une ou plusieurs dates, comprises entre son début et sa fin. Pour un contrat d'un jour, il suffit d'indiquer le début : la fin et la date le suivent.
+- En annexe 10, une date est un cachet à la journée ou un nombre d'heures, selon ce que l'employeur déclare, et peut être une répétition. Pour deux cachets le même jour, ajouter deux fois la date. Dans les autres cas, le nombre d'heures est toujours demandé.
+- Des heures peuvent couvrir plusieurs jours : indiquer le premier, et le nombre de jours travaillés.
+- Les heures s'écrivent avec deux décimales au plus : 7,5 pour 7 h 30.
+- Le brut, avant l'abattement pour frais professionnels, est facultatif. La liste indique « brut à compléter » tant qu'il manque pour une date.
+
+Supprimer un contrat supprime aussi ses dates, définitivement.
+
+### Confidentialité
+
+Dans l'application, chacun ne voit que ses propres données, et l'administrateur ne voit pas celles des autres. En revanche, elles ne sont pas chiffrées dans la base : la personne qui administre le serveur peut techniquement lire le fichier.
 
 ## Développement
 

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 // Tables are declared here by the feature that first needs them.
 // After any change, run `pnpm --filter @smi/db generate` and commit the new migration.
@@ -194,4 +194,56 @@ export const employer = sqliteTable(
   },
   // Two accounts can have the same employer. Employers without a SIRET are all distinct.
   (table) => [uniqueIndex('employer_user_siret_unique').on(table.userId, table.siret)],
+);
+
+/** Groups the work done for an employer. */
+export const contract = sqliteTable(
+  'contract',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    // Without a cascade: an employer that is used cannot be deleted.
+    employerId: text('employer_id')
+      .notNull()
+      .references(() => employer.id),
+    annexe: text('annexe', { enum: ['8', '10', 'teaching', 'general'] }).notNull(),
+    status: text('status', { enum: ['planned', 'confirmed', 'finished'] }).notNull(),
+    /** Civil dates, both included. */
+    startDate: text('start_date').notNull(),
+    endDate: text('end_date').notNull(),
+    createdAt: timestamp('created_at').notNull(),
+  },
+  (table) => [
+    index('contract_user_id_index').on(table.userId),
+    index('contract_employer_id_index').on(table.employerId),
+  ],
+);
+
+/** Work done under a contract: a cachet, or a number of hours. */
+export const workEntry = sqliteTable(
+  'work_entry',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    contractId: text('contract_id')
+      .notNull()
+      .references(() => contract.id, { onDelete: 'cascade' }),
+    /** Civil date of the first day. */
+    date: text('date').notNull(),
+    basis: text('basis', { enum: ['day', 'hours'] }).notNull(),
+    /** With up to two decimals: round the sums. Null for a cachet paid by the day. */
+    hours: real('hours'),
+    daysWorked: integer('days_worked').notNull(),
+    rehearsal: integer('rehearsal', { mode: 'boolean' }).notNull(),
+    /** Before the flat-rate deduction for professional expenses. Null while it is unknown. */
+    grossCents: integer('gross_cents'),
+  },
+  (table) => [
+    index('work_entry_user_id_index').on(table.userId),
+    index('work_entry_contract_id_index').on(table.contractId),
+  ],
 );

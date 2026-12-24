@@ -1,0 +1,45 @@
+import { expect, test } from './test.ts';
+
+test('enters a date, changes it, then deletes it', async ({ page }, testInfo) => {
+  // Every test project uses the same account.
+  const employer = `Festival ${testInfo.project.name}`;
+  await page.goto('/employeurs');
+  await page.getByLabel('Nom').fill(employer);
+  await page.getByRole('button', { name: 'Ajouter' }).click();
+  await expect(page.getByText(`${employer} a été ajouté.`)).toBeVisible();
+
+  await page.getByRole('link', { name: 'Contrats' }).click();
+  await page.getByRole('link', { name: 'Ajouter un contrat' }).click();
+  await page.getByLabel('Employeur').selectOption(employer);
+  await page.getByLabel('Annexe').selectOption('Annexe 10 (artistes)');
+  await page.getByLabel('Début du contrat').fill('2026-06-01');
+  await expect(page.getByLabel('Date', { exact: true })).toHaveValue('2026-06-01');
+  await page.getByLabel('Brut en euros').fill('150,50');
+  // The form fits the width of the screen.
+  expect(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(
+    true,
+  );
+  await page.getByRole('button', { name: 'Enregistrer le contrat' }).click();
+
+  const item = page.getByLabel('Vos contrats').getByRole('listitem').filter({ hasText: employer });
+  await expect(item).toContainText('1 cachet · 150,50 € brut');
+
+  await item.getByRole('link', { name: 'Modifier' }).click();
+  await page.getByLabel('Fin du contrat').fill('2026-06-02');
+  await page.getByRole('button', { name: 'Ajouter une date' }).click();
+  const second = page.getByRole('group', { name: 'Date 2' });
+  await expect(second.getByLabel('Date', { exact: true })).toBeFocused();
+  await second.getByLabel('Date', { exact: true }).fill('2026-06-02');
+  await second.getByLabel('Déclaration').selectOption('Nombre d’heures');
+  await second.getByLabel('Heures').fill('7,5');
+  await page.getByRole('button', { name: 'Enregistrer le contrat' }).click();
+  await expect(page).toHaveURL('/contrats');
+  await page.reload();
+  await expect(item).toContainText('1 cachet · 7,5 h · brut à compléter');
+
+  await item.getByRole('link', { name: 'Modifier' }).click();
+  await page.getByRole('button', { name: 'Supprimer le contrat' }).click();
+  await page.getByRole('button', { name: 'Supprimer définitivement' }).click();
+  await expect(page).toHaveURL('/contrats');
+  await expect(item).toHaveCount(0);
+});
