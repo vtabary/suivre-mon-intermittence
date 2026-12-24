@@ -23,6 +23,7 @@ const isOwn = (userId: string, id: string) => and(eq(contract.userId, userId), e
 const toContract = (row: ContractRow, entries: WorkEntry[]): Contract => ({
   id: row.id,
   employerId: row.employerId,
+  label: row.label,
   annexe: row.annexe,
   status: row.status,
   startDate: row.startDate,

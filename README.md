@@ -176,14 +176,14 @@ Le taux de CSG retenu sur l'allocation dépend du revenu fiscal de référence e
 
 **La page « Contrats »** liste les contrats, du plus récent au plus ancien, et permet de les ajouter, de les modifier et de les supprimer. L'employeur doit d'abord être ajouté dans la page « Employeurs ».
 
-- Un contrat a un employeur, une annexe (10, 8, enseignement ou régime général), un statut (prévu, confirmé ou terminé), un début et une fin. L'annexe proposée est celle du dernier contrat saisi, ou l'annexe 10 la première fois.
+- Un contrat a un employeur, un libellé facultatif (par exemple le titre du spectacle), une annexe (10, 8, enseignement ou régime général), un statut (prévu, confirmé ou terminé), un début et une fin. L'annexe proposée est celle du dernier contrat saisi, ou l'annexe 10 la première fois.
 - Il réunit une ou plusieurs dates, comprises entre son début et sa fin. Pour un contrat d'un jour, il suffit d'indiquer le début : la fin et la date le suivent.
 - En annexe 10, une date est un cachet à la journée ou un nombre d'heures, selon ce que l'employeur déclare, et peut être une répétition. Pour deux cachets le même jour, ajouter deux fois la date. Dans les autres cas, le nombre d'heures est toujours demandé.
 - Des heures peuvent couvrir plusieurs jours : indiquer le premier, et le nombre de jours travaillés.
 - Les heures s'écrivent avec deux décimales au plus : 7,5 pour 7 h 30.
 - Le brut, avant l'abattement pour frais professionnels, est facultatif. La liste indique « brut à compléter » tant qu'il manque pour une date.
 
-**Le filtre**, à déplier au-dessus de la liste, combine l'employeur, l'annexe, le statut et une période, bornes incluses. Un contrat est gardé dès qu'un de ses jours, du début à la fin, tombe dans la période. Le filtre fait partie de l'adresse de la page : il reste en place après la modification d'un contrat, et peut se garder en favori.
+**Le filtre**, à déplier au-dessus de la liste, combine l'employeur, le libellé, l'annexe, le statut et une période, bornes incluses. Une partie du libellé suffit, sans tenir compte des majuscules ni des accents. Un contrat est gardé dès qu'un de ses jours, du début à la fin, tombe dans la période. Le filtre fait partie de l'adresse de la page : il reste en place après la modification d'un contrat, et peut se garder en favori.
 
 Supprimer un contrat supprime aussi ses dates, définitivement.
 

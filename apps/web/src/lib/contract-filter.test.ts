@@ -10,6 +10,7 @@ import {
 const contract: Contract = {
   id: 'june',
   employerId: 'a',
+  label: 'L’École des femmes',
   annexe: '10',
   status: 'finished',
   startDate: '2026-06-10',
@@ -23,6 +24,7 @@ const contracts: Contract[] = [
     ...contract,
     id: 'july',
     employerId: 'b',
+    label: '',
     annexe: '8',
     status: 'planned',
     startDate: '2026-07-01',
@@ -34,6 +36,9 @@ describe('filterContracts', () => {
   it.each<[string, ContractFilter, string[]]>([
     ['no criterion', {}, ['june', 'july']],
     ['the employer', { employerId: 'a' }, ['june']],
+    ['a part of the label', { label: 'des fem' }, ['june']],
+    ['the label without its accents and case', { label: "l'ecole" }, ['june']],
+    ['a label that no contract has', { label: 'Avare' }, []],
     ['the annexe', { annexe: '8' }, ['july']],
     ['the status', { status: 'planned' }, ['july']],
     ['every criterion at once', { employerId: 'a', status: 'planned' }, []],
@@ -53,8 +58,11 @@ describe('readFilter', () => {
   const read = (search: string) => readFilter(new URLSearchParams(search), employers);
 
   it('reads every criterion', () => {
-    expect(read('employeur=a&du=2026-06-01&au=2026-06-30&annexe=10&statut=planned')).toEqual({
+    expect(
+      read('employeur=a&libelle=+avare+&du=2026-06-01&au=2026-06-30&annexe=10&statut=planned'),
+    ).toEqual({
       employerId: 'a',
+      label: 'avare',
       from: '2026-06-01',
       to: '2026-06-30',
       annexe: '10',
@@ -63,7 +71,7 @@ describe('readFilter', () => {
   });
 
   it('ignores those that are not valid', () => {
-    const filter = read('employeur=z&du=2026-02-30&au=&annexe=9&statut=autre');
+    const filter = read('employeur=z&libelle=+&du=2026-02-30&au=&annexe=9&statut=autre');
     expect(isFiltering(filter)).toBe(false);
   });
 });

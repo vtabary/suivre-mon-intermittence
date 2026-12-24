@@ -114,12 +114,13 @@ interface ContractItemProps {
 }
 
 function ContractItem({ contract, employerName, search }: ContractItemProps) {
-  const { id, annexe, status, startDate, endDate, entries } = contract;
+  const { id, label, annexe, status, startDate, endDate, entries } = contract;
   const period = formatPeriod(startDate, endDate);
   return (
     <li className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
       <div className="grid min-w-0 gap-1">
         <p className="font-medium break-words">{employerName}</p>
+        {label !== '' && <p className="text-sm break-words">{label}</p>}
         <p className="text-sm">{period}</p>
         <p className="text-sm text-muted-foreground">{summarize(entries)}</p>
         <p className="flex flex-wrap gap-2">

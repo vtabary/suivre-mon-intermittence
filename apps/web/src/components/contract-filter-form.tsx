@@ -1,4 +1,5 @@
 import { annexeSchema, contractStatusSchema, type Employer } from '@smi/schemas';
+import { useState } from 'react';
 import { Field, SelectField } from '@/components/form';
 import {
   filterParams,
@@ -17,6 +18,8 @@ interface ContractFilterFormProps {
 
 /** Criteria of the list of contracts, applied as soon as they change. */
 export function ContractFilterForm({ employers, filter, onChange }: ContractFilterFormProps) {
+  // Only at first: removing the last criterion must not fold the fields being used.
+  const [open] = useState(() => isFiltering(filter));
   return (
     <form
       aria-label="Filtrer les contrats"
@@ -28,7 +31,7 @@ export function ContractFilterForm({ employers, filter, onChange }: ContractFilt
       }}
     >
       {/* Folded at first, to leave the screen of a phone to the list. */}
-      <details open={isFiltering(filter)}>
+      <details open={open}>
         <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">
           Filtrer
         </summary>
@@ -42,6 +45,14 @@ export function ContractFilterForm({ employers, filter, onChange }: ContractFilt
               ['', 'Tous'],
               ...employers.map(({ id, name }): [string, string] => [id, name]),
             ]}
+          />
+          <Field
+            label="Libellé"
+            name={filterParams.label}
+            required={false}
+            autoComplete="off"
+            defaultValue={filter.label}
+            hint="Une partie du libellé suffit."
           />
           <SelectField
             label="Annexe"

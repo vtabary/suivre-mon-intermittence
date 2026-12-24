@@ -40,6 +40,7 @@ const hours = { ...day, date: '2026-06-02', basis: 'hours' as const, hours: 7.5,
 
 const build = (changes: Partial<ContractRequest> = {}): ContractRequest => ({
   employerId,
+  label: 'L’Avare',
   annexe: '10',
   status: 'confirmed',
   startDate: '2026-06-01',
@@ -82,7 +83,7 @@ describe('contracts', () => {
     );
     const kept = { ...hours, id: entries[1]?.id ?? '', hours: 4 };
     const added = { ...day, date: '2026-06-03', grossCents: null };
-    const body = build({ status: 'finished', entries: [added, kept] });
+    const body = build({ label: '', status: 'finished', entries: [added, kept] });
     const response = await administrator.send('PUT', `/api/contracts/${id}`, body);
     expect(response.statusCode).toBe(200);
     const changed = contractSchema.parse(response.json());

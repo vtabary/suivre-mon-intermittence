@@ -11,6 +11,7 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await page.getByRole('link', { name: 'Contrats' }).click();
   await page.getByRole('link', { name: 'Ajouter un contrat' }).click();
   await page.getByLabel('Employeur').selectOption(employer);
+  await page.getByLabel('Libellé').fill('L’École des femmes');
   await page.getByLabel('Annexe').selectOption('Annexe 10 (artistes)');
   await page.getByLabel('Début du contrat').fill('2026-06-01');
   await expect(page.getByLabel('Date', { exact: true })).toHaveValue('2026-06-01');
@@ -39,6 +40,9 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
 
   await page.getByText('Filtrer', { exact: true }).click();
   await page.getByLabel('Employeur').selectOption(employer);
+  await page.getByLabel('Libellé').pressSequentially('ecole');
+  await expect(page).toHaveURL(/libelle=ecole/);
+  await expect(item).toContainText('L’École des femmes');
   // Typed digit by digit, which the filter must not disturb.
   await page.getByLabel('À partir du').pressSequentially('03062026');
   await expect(page.getByLabel('À partir du')).toHaveValue('2026-06-03');

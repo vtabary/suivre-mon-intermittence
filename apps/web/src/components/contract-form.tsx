@@ -2,6 +2,7 @@ import {
   annexeSchema,
   contractDateMax,
   contractDateMin,
+  contractLabelMaxLength,
   contractMaxEntries,
   contractRequestSchema,
   contractStatusSchema,
@@ -109,6 +110,7 @@ export function ContractForm({
   const client = useQueryClient();
   const [draft, setDraft] = useState(() => ({
     employerId: contract?.employerId ?? '',
+    label: contract?.label ?? '',
     annexe: contract?.annexe ?? defaultAnnexe,
     status: contract?.status ?? 'confirmed',
     startDate: contract?.startDate ?? '',
@@ -159,6 +161,17 @@ export function ContractForm({
         ]}
         onChange={(event) => {
           change({ employerId: event.target.value });
+        }}
+      />
+      <Field
+        label="Libellé (facultatif)"
+        required={false}
+        maxLength={contractLabelMaxLength}
+        autoComplete="off"
+        value={draft.label}
+        hint="Pour reconnaître le contrat, par exemple le titre du spectacle."
+        onChange={(event) => {
+          change({ label: event.target.value });
         }}
       />
       <SelectField

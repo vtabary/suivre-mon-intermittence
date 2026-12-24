@@ -208,6 +208,8 @@ export const contract = sqliteTable(
     employerId: text('employer_id')
       .notNull()
       .references(() => employer.id),
+    /** Empty when the contract has none. */
+    label: text('label').notNull().default(''),
     annexe: text('annexe', { enum: ['8', '10', 'teaching', 'general'] }).notNull(),
     status: text('status', { enum: ['planned', 'confirmed', 'finished'] }).notNull(),
     /** Civil dates, both included. */

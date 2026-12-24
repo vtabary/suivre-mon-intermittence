@@ -12,6 +12,7 @@ const day = {
 const hours = { ...day, basis: 'hours', hours: 7.5 };
 const contract = {
   employerId: 'a',
+  label: '',
   annexe: '10',
   status: 'confirmed',
   startDate: '2026-06-01',
@@ -27,6 +28,7 @@ const refused = (changes: object) =>
 
 describe('contractRequestSchema', () => {
   it.each([
+    { label: 'L’Avare' },
     { entries: [day, hours, { ...day, date: '2026-06-03', grossCents: 12_345 }] },
     { annexe: '8', entries: [{ ...hours, hours: 24, daysWorked: 3 }] },
     { annexe: 'general', entries: [{ ...hours, hours: 7.33 }] },
@@ -36,6 +38,7 @@ describe('contractRequestSchema', () => {
   });
 
   it.each([
+    ['label', { label: 'a'.repeat(101) }],
     ['endDate', { endDate: '2026-05-31' }],
     ['startDate', { startDate: '0026-06-01' }],
     ['entries', { entries: [] }],

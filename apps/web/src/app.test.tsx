@@ -369,6 +369,7 @@ describe('contracts', () => {
   const contract = {
     id: 'c1',
     employerId: 'a',
+    label: 'L’Avare',
     annexe: '10',
     status: 'finished',
     startDate: '2026-06-01',
@@ -405,6 +406,7 @@ describe('contracts', () => {
     expect(await screen.findByText('Aucun contrat pour le moment.')).toBeDefined();
     await userEvent.click(screen.getByRole('link', { name: 'Ajouter un contrat' }));
     await userEvent.selectOptions(await screen.findByLabelText('Employeur'), 'Théâtre');
+    await userEvent.type(screen.getByLabelText('Libellé (facultatif)'), 'L’Avare');
     setDate('Début du contrat', '2026-06-01');
     expect(screen.getByLabelText<HTMLInputElement>('Date').value).toBe('2026-06-01');
     await userEvent.type(screen.getByLabelText('Brut en euros (facultatif)'), '150,50');
@@ -415,6 +417,7 @@ describe('contracts', () => {
     );
     expect(sentBody('POST /api/contracts')).toEqual({
       employerId: 'a',
+      label: 'L’Avare',
       annexe: '10',
       status: 'confirmed',
       startDate: '2026-06-01',
@@ -484,7 +487,14 @@ describe('contracts', () => {
   });
 
   describe('filter', () => {
-    const planned = { ...contract, id: 'c2', employerId: 'b', annexe: '8', status: 'planned' };
+    const planned = {
+      ...contract,
+      id: 'c2',
+      employerId: 'b',
+      label: '',
+      annexe: '8',
+      status: 'planned',
+    };
     const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 
     beforeEach(() => {
@@ -512,6 +522,19 @@ describe('contracts', () => {
       expect(await screen.findByLabelText('Vos contrats')).toBeDefined();
       expect(field('Statut').value).toBe('');
       expect(field('Jusqu’au').value).toBe('');
+    });
+
+    it('applies a part of the label, and stays open once it is erased', async () => {
+      renderApp('/contrats');
+      await userEvent.click(await screen.findByText('Filtrer'));
+      await userEvent.type(field('Libellé'), 'avar');
+      expect(await screen.findByText('1 sur 2 contrats')).toBeDefined();
+      expect(within(screen.getByLabelText('Vos contrats')).getByText('L’Avare')).toBeDefined();
+      await userEvent.clear(field('Libellé'));
+      await waitFor(() => {
+        expect(screen.queryByText('1 sur 2 contrats')).toBeNull();
+      });
+      expect(field('Libellé').closest('details')?.open).toBe(true);
     });
 
     it('is still there after a change', async () => {

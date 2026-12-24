@@ -1,0 +1,1 @@
+ALTER TABLE `contract` ADD `label` text DEFAULT '' NOT NULL;

@@ -11,6 +11,8 @@ import {
 /** What the contracts of the list must match. A missing criterion accepts all of them. */
 export interface ContractFilter {
   employerId?: string | undefined;
+  /** Part of the label. */
+  label?: string | undefined;
   /** Bounds of the period, both included. */
   from?: string | undefined;
   to?: string | undefined;
@@ -21,6 +23,7 @@ export interface ContractFilter {
 /** Names of the criteria in the address of the page, and in the form. */
 export const filterParams = {
   employerId: 'employeur',
+  label: 'libelle',
   from: 'du',
   to: 'au',
   annexe: 'annexe',
@@ -32,6 +35,7 @@ export function readFilter(params: URLSearchParams, employers: Employer[]): Cont
   const read = (name: keyof ContractFilter) => params.get(filterParams[name]);
   return {
     employerId: employers.find(({ id }) => id === read('employerId'))?.id,
+    label: read('label')?.trim() || undefined,
     from: civilDateSchema.safeParse(read('from')).data,
     to: civilDateSchema.safeParse(read('to')).data,
     annexe: annexeSchema.safeParse(read('annexe')).data,
@@ -53,14 +57,23 @@ export function readFilterForm(form: HTMLFormElement): URLSearchParams {
 export const isFiltering = (filter: ContractFilter) =>
   Object.values(filter).some((criterion) => criterion !== undefined);
 
+/** Makes the case, the accents and the kind of apostrophe irrelevant to the search. */
+const simplify = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replaceAll('’', "'")
+    .toLowerCase();
+
 /** Keeps the contracts that match every criterion, and have at least one day in the period. */
 export const filterContracts = (
   contracts: Contract[],
-  { employerId, from, to, annexe, status }: ContractFilter,
+  { employerId, label, from, to, annexe, status }: ContractFilter,
 ) =>
   contracts.filter(
     (contract) =>
       (employerId === undefined || contract.employerId === employerId) &&
+      (label === undefined || simplify(contract.label).includes(simplify(label))) &&
       (from === undefined || contract.endDate >= from) &&
       (to === undefined || contract.startDate <= to) &&
       (annexe === undefined || contract.annexe === annexe) &&

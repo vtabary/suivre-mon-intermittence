@@ -5,6 +5,7 @@ import { civilDateSchema, countDays } from './civil-date.ts';
 export const contractDateMin = '2000-01-01';
 export const contractDateMax = '2099-12-31';
 export const contractMaxEntries = 366;
+export const contractLabelMaxLength = 100;
 
 const contractDateSchema = civilDateSchema.refine(
   (date) => date >= contractDateMin && date <= contractDateMax,
@@ -32,6 +33,8 @@ const workEntryFields = z.object({
 
 const contractFields = z.object({
   employerId: z.string().min(1),
+  /** Helps to recognize the contract, such as the title of a show. Empty when there is none. */
+  label: z.string().trim().max(contractLabelMaxLength),
   annexe: annexeSchema,
   status: contractStatusSchema,
   startDate: contractDateSchema,
