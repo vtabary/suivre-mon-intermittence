@@ -88,7 +88,24 @@ export function ProfileCard() {
                 ['reduced', 'Taux réduit (3,8 %)'],
                 ['exempt', 'Exonération'],
               ]}
-              hint="Le taux dépend de vos revenus. En cas de doute, gardez le taux plein."
+              hint={
+                <>
+                  Le taux dépend du « revenu fiscal de référence » et du nombre de parts de votre
+                  foyer. Pour 2026, regardez l’avis d’impôt reçu en 2025. Avec une part :
+                  exonération jusqu’à 13 048 €, taux réduit jusqu’à 17 057 €, taux plein au-delà. Le
+                  taux réduit est conservé la première année de dépassement.{' '}
+                  <a
+                    href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2971"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-4"
+                  >
+                    Seuils pour les autres foyers (Service-Public)
+                  </a>
+                  . En cas de doute, gardez le taux plein : l’allocation nette ne sera pas
+                  surestimée.
+                </>
+              }
             />
             <SwitchField
               label="Régime local d’Alsace-Moselle"

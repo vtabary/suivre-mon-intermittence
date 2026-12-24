@@ -31,7 +31,7 @@ interface RadioFieldProps {
   name: string;
   options: [value: string, label: string][];
   defaultValue: string;
-  hint?: string;
+  hint?: ReactNode;
 }
 
 /** Choice between a few values. */
@@ -45,7 +45,7 @@ export function RadioField({ label, options, hint, ...props }: RadioFieldProps) 
       </p>
       <RadioGroup
         aria-labelledby={id}
-        aria-describedby={hint && hintId}
+        aria-describedby={hint ? hintId : undefined}
         className="gap-0"
         {...props}
       >
