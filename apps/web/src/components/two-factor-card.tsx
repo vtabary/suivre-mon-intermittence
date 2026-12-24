@@ -64,8 +64,8 @@ export function TwoFactorCard() {
     onSettled: refresh,
   });
   const activation = useMutation({
-    mutationFn: ({ code }: { code: string; backupCodes: string[] }) =>
-      enterTwoFactorCode({ kind: 'app', code }),
+    mutationFn: (sent: { code: string; backupCodes: string[] }) =>
+      enterTwoFactorCode({ kind: 'app', code: sent.code }),
     onSuccess: (_, { backupCodes }) => {
       setStep({ name: 'codes', backupCodes });
     },

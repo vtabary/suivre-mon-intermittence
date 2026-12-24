@@ -57,9 +57,10 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await page.getByLabel('Libellé').pressSequentially('ecole');
   await expect(page).toHaveURL(/libelle=ecole/);
   await expect(item).toContainText('L’École des femmes');
-  // Typed digit by digit, which the filter must not disturb.
-  await page.getByLabel('À partir du').pressSequentially('03062026');
-  await expect(page.getByLabel('À partir du')).toHaveValue('2026-06-03');
+  // Typed digit by digit, which the filter must not disturb. The browser follows the language of the
+  // system: the day and the month are the same, since either can come first.
+  await page.getByLabel('À partir du').pressSequentially('06062026');
+  await expect(page.getByLabel('À partir du')).toHaveValue('2026-06-06');
   await expect(page.getByText('Aucun contrat ne correspond à ces filtres.')).toBeVisible();
   await page.getByLabel('À partir du').fill('2026-06-02');
   await expect(item).toBeVisible();
