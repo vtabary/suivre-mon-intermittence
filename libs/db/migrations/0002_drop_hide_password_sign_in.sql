@@ -1,1 +1,0 @@
-ALTER TABLE `instance_setting` DROP COLUMN `hide_password_sign_in`;

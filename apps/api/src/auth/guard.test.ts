@@ -14,7 +14,7 @@ describe('protected routes', () => {
     server.app.get('/api/forgotten', () => 'secret');
     const response = await server.browser().send('GET', '/api/forgotten');
     expect(response.statusCode).toBe(401);
-    expect(response.json()).toMatchObject({ code: 'unauthenticated' });
+    expect(response.json()).toMatchObject({ code: 'UNAUTHORIZED' });
 
     const signedIn = await server.setup();
     expect((await signedIn.send('GET', '/api/forgotten')).body).toBe('secret');
@@ -28,15 +28,16 @@ describe('protected routes', () => {
     server.database.db.update(schema.user).set({ role: 'member' }).run();
     const response = await administrator.send('GET', '/api/admin/forgotten');
     expect(response.statusCode).toBe(403);
-    expect(response.json()).toMatchObject({ code: 'forbidden' });
+    expect(response.json()).toMatchObject({ code: 'FORBIDDEN' });
   });
 
   it.each([
-    ['PUT', '/api/account/password'],
-    ['GET', '/api/account/sessions'],
-    ['DELETE', '/api/account/sessions'],
-    ['DELETE', '/api/account/sessions/any'],
-    ['GET', '/%61pi/account/sessions'],
+    ['GET', '/api/account/sign-in-methods'],
+    ['GET', '/%61pi/account/sign-in-methods'],
+    ['GET', '/api/auth/list-sessions'],
+    ['GET', '/%61pi/auth/list-sessions'],
+    ['POST', '/api/auth/change-password'],
+    ['POST', '/api/auth/admin/ban-user'],
   ] as const)('refuses %s %s without a session', async (method, url) => {
     await server.setup();
     expect((await server.browser().send(method, url)).statusCode).toBe(401);
@@ -46,17 +47,46 @@ describe('protected routes', () => {
     await server.setup();
     const browser = server.browser();
     browser.cookie = 'forged';
-    expect((await browser.send('GET', '/api/account/sessions')).statusCode).toBe(401);
+    expect(await browser.isSignedIn()).toBe(false);
   });
 
   it('forbids caches to keep the answers', async () => {
     const browser = await server.setup();
-    const response = await browser.send('GET', '/api/account/sessions');
+    const response = await browser.auth('/list-sessions');
     expect(response.headers['cache-control']).toBe('no-store');
   });
 });
 
+describe('routes of the library', () => {
+  it.each([
+    '/admin/create-user',
+    '/admin/impersonate-user',
+    '/admin/list-users',
+    '/admin/remove-user',
+    '/admin/set-role',
+    '/admin/set-user-password',
+    '/admin/stop-impersonating',
+    '/change-email',
+    '/delete-user',
+    '/link-social',
+    '/passkey/generate-register-options',
+    '/passkey/verify-authentication',
+    '/set-password',
+    '/sign-in/social',
+    '/two-factor/get-totp-uri',
+    '/two-factor/send-otp',
+    '/update-session',
+    '/update-user',
+  ])('does not open %s, even to the administrator', async (path) => {
+    const administrator = await server.setup();
+    for (const response of [await administrator.auth(path), await administrator.auth(path, {})]) {
+      expect(response.statusCode).toBe(404);
+    }
+  });
+});
+
 describe('requests from other websites', () => {
+  const signUp = { name: '', ...admin };
   it.each([
     [{ 'sec-fetch-site': 'cross-site' }],
     [{ 'sec-fetch-site': 'same-site' }],
@@ -64,9 +94,9 @@ describe('requests from other websites', () => {
     [{ origin: 'http://localhost:8080' }],
     [{ origin: 'null' }],
   ])('refuses %o', async (headers) => {
-    const response = await server.browser().send('POST', '/api/setup', admin, { headers });
+    const response = await server.browser().auth('/sign-up/email', signUp, { headers });
     expect(response.statusCode).toBe(403);
-    expect(response.json()).toMatchObject({ code: 'cross_origin' });
+    expect(response.json()).toMatchObject({ code: 'CROSS_ORIGIN' });
   });
 
   it.each([
@@ -74,7 +104,7 @@ describe('requests from other websites', () => {
     [{ origin: 'http://localhost:80' }],
     [{}],
   ])('accepts %o', async (headers) => {
-    const response = await server.browser().send('POST', '/api/setup', admin, { headers });
-    expect(response.statusCode).toBe(201);
+    const response = await server.browser().auth('/sign-up/email', signUp, { headers });
+    expect(response.statusCode).toBe(200);
   });
 });

@@ -4,7 +4,7 @@ import { FormError } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { managedAccountsQuery, resetSecondFactors, updateAccount } from '@/lib/administration';
+import { managedAccountsQuery, resetSecondFactors, setDisabled } from '@/lib/administration';
 import { describeError } from '@/lib/api';
 import { formatDateTime } from '@/lib/date';
 import { createPasswordReset, passwordResetLink } from '@/lib/password-resets';
@@ -16,7 +16,7 @@ export function AccountsCard() {
   const refresh = () => client.invalidateQueries({ queryKey: managedAccountsQuery.queryKey });
   const reset = useMutation({ mutationFn: createPasswordReset, onSettled: refresh });
   const update = useMutation({
-    mutationFn: updateAccount,
+    mutationFn: setDisabled,
     onSuccess: (_, { id }) => {
       // Disabling the account cancelled its link.
       if (reset.variables === id) reset.reset();

@@ -2,13 +2,16 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDatabase, type DatabaseConnection } from '@smi/db';
+import { sessionStateSchema, type SessionState } from '@smi/schemas';
 import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from 'fastify';
 import { buildApp, type AppOptions } from './app.ts';
+import { InvitationRepository } from './repositories/invitations.ts';
 
 /** Key of the cookies in the tests. */
 export const secret = 'secret of the tests, long enough';
 
 export const admin = { email: 'admin@example.org', password: 'a long password' };
+export type Credentials = typeof admin;
 
 /** Browser of a test: it keeps its cookies from one request to the next. */
 export class TestBrowser {
@@ -46,6 +49,23 @@ export class TestBrowser {
     }
     return response;
   }
+
+  /** Calls a route of the library. */
+  auth(path: string, body?: object, options?: InjectOptions): Promise<LightMyRequestResponse> {
+    return this.send(body ? 'POST' : 'GET', `/api/auth${path}`, body, options);
+  }
+
+  signUp(account: Credentials, invitationToken?: string): Promise<LightMyRequestResponse> {
+    return this.auth('/sign-up/email', { name: '', ...account, invitationToken });
+  }
+
+  async state(): Promise<SessionState> {
+    return sessionStateSchema.parse((await this.auth('/session-state')).json());
+  }
+
+  async isSignedIn(): Promise<boolean> {
+    return (await this.auth('/list-sessions')).statusCode === 200;
+  }
 }
 
 export interface TestServer {
@@ -54,6 +74,8 @@ export interface TestServer {
   browser: () => TestBrowser;
   /** Creates the administrator and returns their browser. */
   setup: () => Promise<TestBrowser>;
+  /** Creates an ordinary account and returns its browser. */
+  addMember: (account: Credentials) => Promise<TestBrowser>;
   close: () => Promise<void>;
 }
 
@@ -71,7 +93,14 @@ export function createTestServer(
     browser,
     setup: async () => {
       const created = browser();
-      await created.send('POST', '/api/setup', admin);
+      await created.signUp(admin);
+      return created;
+    },
+    addMember: async (account) => {
+      const { token } = new InvitationRepository(database.db).create('');
+      const created = browser();
+      const response = await created.signUp(account, token);
+      if (response.statusCode !== 200) throw new Error(response.body);
       return created;
     },
     close: async () => {

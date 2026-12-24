@@ -5,7 +5,7 @@ import { setSession } from '@/lib/session';
 export function createQueryClient(): QueryClient {
   // Any refusal for lack of a session brings back the sign-in form.
   const onError = (error: unknown) => {
-    if (error instanceof ApiError && error.code === 'unauthenticated') {
+    if (error instanceof ApiError && error.code === 'UNAUTHORIZED') {
       setSession(client, { status: 'signed-out' });
     }
   };

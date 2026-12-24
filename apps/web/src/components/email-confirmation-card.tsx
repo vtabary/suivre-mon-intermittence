@@ -39,7 +39,7 @@ export function EmailConfirmationCard() {
           size="lg"
           disabled={isPending}
           onClick={() => {
-            mutate();
+            mutate(account.email);
           }}
         >
           {isPending ? 'Envoi en cours…' : 'Recevoir un lien'}

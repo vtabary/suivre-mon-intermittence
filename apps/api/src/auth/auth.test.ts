@@ -25,12 +25,12 @@ it('removes expired sessions from the database at the next sign-in, and only the
   await server.setup();
   const [expired] = storedIds();
   vi.setSystemTime(Date.now() + sessionLifetime / 2);
-  await server.browser().send('POST', '/api/session', admin);
+  await server.browser().auth('/sign-in/email', admin);
   const valid = storedIds().filter((id) => id !== expired);
   expect(valid).toHaveLength(1);
 
   vi.setSystemTime(Date.now() + sessionLifetime / 2);
-  await server.browser().send('POST', '/api/session', admin);
+  await server.browser().auth('/sign-in/email', admin);
   const remaining = storedIds();
   expect(remaining).toHaveLength(2);
   expect(remaining).not.toContain(expired);

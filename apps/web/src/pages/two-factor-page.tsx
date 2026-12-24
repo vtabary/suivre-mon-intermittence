@@ -25,7 +25,9 @@ export function TwoFactorPage() {
   });
   const error = entry.error ?? abandon.error;
   const isPending = entry.isPending || abandon.isPending;
-  const hasExpired = error instanceof ApiError && error.code === 'two_factor_expired';
+  const hasExpired =
+    error instanceof ApiError &&
+    ['INVALID_TWO_FACTOR_COOKIE', 'TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE'].includes(error.code);
 
   return (
     <WelcomeLayout

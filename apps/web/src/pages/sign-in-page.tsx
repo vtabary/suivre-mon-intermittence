@@ -22,7 +22,7 @@ export function SignInPage() {
           canRecover={options.data?.emailEnabled ?? false}
         />
         {canUsePasskeys(options.data) && <PasskeyButton />}
-        {oidc && <OidcButton label={oidc.label} />}
+        {oidc && <OidcButton provider={oidc} />}
       </div>
     </WelcomeLayout>
   );

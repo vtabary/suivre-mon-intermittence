@@ -7,13 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { signInMethodsQuery } from '@/lib/account';
 import { ApiError, describeError } from '@/lib/api';
 import { formatDateTime } from '@/lib/date';
-import {
-  addPasskey,
-  canUsePasskeys,
-  deletePasskey,
-  describePasskeyError,
-  passkeysQuery,
-} from '@/lib/passkeys';
+import { addPasskey, canUsePasskeys, deletePasskey, passkeysQuery } from '@/lib/passkeys';
 import { signInOptionsQuery } from '@/lib/session';
 
 /** Passkeys of the account. Hidden where the browser would refuse them. */
@@ -42,7 +36,7 @@ function Passkeys({ hasPassword }: { hasPassword: boolean }) {
         await deletePasskey(id);
       } catch (error) {
         // Removed from another device in the meantime: the result is the one expected.
-        if (!(error instanceof ApiError && error.code === 'not_found')) throw error;
+        if (!(error instanceof ApiError && error.code === 'PASSKEY_NOT_FOUND')) throw error;
       }
     },
     onSettled: refresh,
@@ -90,9 +84,9 @@ function Passkeys({ hasPassword }: { hasPassword: boolean }) {
             action="Créer la passkey"
             hasPassword={hasPassword}
             isPending={addition.isPending}
-            error={addition.error && describePasskeyError(addition.error)}
+            error={addition.error && describeError(addition.error)}
             onSubmit={(password) => {
-              addition.mutate(hasPassword ? { password } : {});
+              addition.mutate(hasPassword ? password : undefined);
             }}
             onCancel={() => {
               setIsAdding(false);

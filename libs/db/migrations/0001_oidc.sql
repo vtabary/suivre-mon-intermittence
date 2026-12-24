@@ -1,2 +1,0 @@
-ALTER TABLE `instance_setting` ADD `open_oidc_registration` integer DEFAULT false NOT NULL;--> statement-breakpoint
-ALTER TABLE `instance_setting` ADD `hide_password_sign_in` integer DEFAULT false NOT NULL;

@@ -56,7 +56,7 @@ export function ForgottenPasswordPage() {
         className="grid gap-5"
         onSubmit={(event) => {
           event.preventDefault();
-          mutate({ email: readField(event.currentTarget, 'email') });
+          mutate(readField(event.currentTarget, 'email'));
         }}
       >
         <Field label="Adresse e-mail" name="email" type="email" autoComplete="username" />

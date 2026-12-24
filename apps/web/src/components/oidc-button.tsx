@@ -1,3 +1,4 @@
+import type { SignInOptions } from '@smi/schemas';
 import { useMutation } from '@tanstack/react-query';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
@@ -5,13 +6,12 @@ import { describeError } from '@/lib/api';
 import { signInWithOidc } from '@/lib/oidc';
 
 interface OidcButtonProps {
-  /** Name of the provider. */
-  label: string;
+  provider: NonNullable<SignInOptions['oidc']>;
   invitationToken?: string;
 }
 
 /** Opens the provider, which then sends the browser back to the application. */
-export function OidcButton({ label, invitationToken }: OidcButtonProps) {
+export function OidcButton({ provider, invitationToken }: OidcButtonProps) {
   const { mutate, isPending, error } = useMutation({ mutationFn: signInWithOidc });
   return (
     <div className="grid gap-4">
@@ -22,10 +22,10 @@ export function OidcButton({ label, invitationToken }: OidcButtonProps) {
         size="lg"
         disabled={isPending}
         onClick={() => {
-          mutate(invitationToken === undefined ? {} : { invitationToken });
+          mutate({ provider: provider.providerId, invitationToken });
         }}
       >
-        Continuer avec {label}
+        Continuer avec {provider.label}
       </Button>
     </div>
   );

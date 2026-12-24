@@ -3,12 +3,10 @@ import {
   signInOptionsSchema,
   type Account,
   type SessionState,
-  type SetupRequest,
-  type SignInRequest,
-  type SignUpRequest,
 } from '@smi/schemas';
 import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query';
-import { send, sendAndRead } from '@/lib/api';
+import { sendAndRead } from '@/lib/api';
+import { ask, authClient } from '@/lib/auth-client';
 
 export const registrationPath = '/inscription';
 
@@ -24,10 +22,13 @@ function forgetPreviousAccount(client: QueryClient, next: SessionState): void {
   client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== sessionKey[0] });
 }
 
+export const readSession = (signal?: AbortSignal) =>
+  sendAndRead(sessionStateSchema, '/api/auth/session-state', signal && { signal });
+
 export const sessionQuery = queryOptions({
   queryKey: sessionKey,
   queryFn: async ({ client, signal }) => {
-    const state = await sendAndRead(sessionStateSchema, '/api/session', { signal });
+    const state = await readSession(signal);
     forgetPreviousAccount(client, state);
     return state;
   },
@@ -52,13 +53,29 @@ export function setSession(client: QueryClient, state: SessionState): void {
   client.setQueryData(sessionKey, state);
 }
 
-export const signIn = (body: SignInRequest) =>
-  sendAndRead(sessionStateSchema, '/api/session', { method: 'POST', body });
+interface Credentials {
+  email: string;
+  password: string;
+}
 
-export const setUp = (body: SetupRequest) =>
-  sendAndRead(sessionStateSchema, '/api/setup', { method: 'POST', body });
+export async function signIn(credentials: Credentials): Promise<SessionState> {
+  await ask(authClient.signIn.email(credentials));
+  // The account can also require a code.
+  return readSession();
+}
 
-export const signUp = (body: SignUpRequest) =>
-  sendAndRead(sessionStateSchema, '/api/accounts', { method: 'POST', body });
+/** Creates an account. The first one of an instance becomes its administrator. */
+export async function signUp({
+  invitationToken,
+  ...credentials
+}: Credentials & { invitationToken?: string }): Promise<SessionState> {
+  const body = {
+    name: '',
+    ...credentials,
+    ...(invitationToken !== undefined && { invitationToken }),
+  };
+  await ask(authClient.signUp.email(body));
+  return readSession();
+}
 
-export const signOut = () => send('/api/session', { method: 'DELETE' });
+export const signOut = () => ask(authClient.signOut());

@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 // Tables are declared here by the feature that first needs them.
@@ -8,24 +9,33 @@ const timestamp = (name: string) => integer(name, { mode: 'timestamp_ms' });
 // The six tables below belong to Better Auth, which finds the columns by their property names.
 // Several of them are required by the library without being used by the application.
 
-export const user = sqliteTable('user', {
-  id: text('id').primaryKey(),
-  /** Always lower case, so that the unique constraint ignores the case. */
-  email: text('email').notNull().unique(),
-  emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
-  /** Not asked for: always empty. */
-  name: text('name').notNull().default(''),
-  image: text('image'),
-  role: text('role', { enum: ['admin', 'member'] }).notNull(),
-  /** A disabled account keeps its data, but nobody can sign in to it. */
-  banned: integer('banned', { mode: 'boolean' }).notNull().default(false),
-  banReason: text('ban_reason'),
-  banExpires: timestamp('ban_expires'),
-  /** The password alone does not open the account. */
-  twoFactorEnabled: integer('two_factor_enabled', { mode: 'boolean' }).notNull().default(false),
-  createdAt: timestamp('created_at').notNull(),
-  updatedAt: timestamp('updated_at').notNull(),
-});
+export const user = sqliteTable(
+  'user',
+  {
+    id: text('id').primaryKey(),
+    /** Always lower case, so that the unique constraint ignores the case. */
+    email: text('email').notNull().unique(),
+    emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
+    /** Not asked for: always empty. */
+    name: text('name').notNull().default(''),
+    image: text('image'),
+    role: text('role', { enum: ['admin', 'member'] }).notNull(),
+    /** A disabled account keeps its data, but nobody can sign in to it. */
+    banned: integer('banned', { mode: 'boolean' }).notNull().default(false),
+    banReason: text('ban_reason'),
+    banExpires: timestamp('ban_expires'),
+    /** The password alone does not open the account. */
+    twoFactorEnabled: integer('two_factor_enabled', { mode: 'boolean' }).notNull().default(false),
+    createdAt: timestamp('created_at').notNull(),
+    updatedAt: timestamp('updated_at').notNull(),
+  },
+  // Two people who open a new instance at the same time cannot both become its administrator.
+  (table) => [
+    uniqueIndex('user_administrator_unique')
+      .on(table.role)
+      .where(sql`role = 'admin'`),
+  ],
+);
 
 export const session = sqliteTable(
   'session',

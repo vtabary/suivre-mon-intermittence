@@ -28,7 +28,7 @@ export function InvitationsCard() {
         await revokeInvitation(id);
       } catch (error) {
         // The link was used or revoked in the meantime: it no longer works either way.
-        if (!(error instanceof ApiError && error.code === 'not_found')) throw error;
+        if (!(error instanceof ApiError && error.code === 'NOT_FOUND')) throw error;
       }
     },
     onSuccess: (_, id) => {

@@ -1,15 +1,10 @@
 import { schema } from '@smi/db';
 import {
-  backupCodesSchema,
   createdPasswordResetSchema,
   managedAccountsSchema,
   signInMethodsSchema,
-  twoFactorSetupSchema,
-  type TwoFactorSetup,
 } from '@smi/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hashPassword } from '../auth/password.ts';
-import { UserRepository } from '../repositories/users.ts';
 import { decodeKey, readCode } from '../test-authenticators.ts';
 import { admin, createTestServer, type TestBrowser, type TestServer } from '../test-server.ts';
 
@@ -26,9 +21,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   server = createTestServer();
   administrator = await server.setup();
-  const users = new UserRepository(server.database.db);
-  users.createMember(member.email, await hashPassword(password));
-  browser = await signIn();
+  browser = await server.addMember(member);
 });
 afterEach(async () => {
   vi.useRealTimers();
@@ -37,30 +30,33 @@ afterEach(async () => {
 
 async function signIn(account = member): Promise<TestBrowser> {
   const created = server.browser();
-  await created.send('POST', '/api/session', account);
+  await created.auth('/sign-in/email', account);
   return created;
 }
 
-const isSignedIn = async (from: TestBrowser) =>
-  (await from.send('GET', '/api/account/sessions')).statusCode === 200;
+const isSignedIn = (from: TestBrowser) => from.isSignedIn();
 
-const statusOf = async (from: TestBrowser) =>
-  (await from.send('GET', '/api/session')).json<{ status: string }>().status;
+const statusOf = async (from: TestBrowser) => (await from.state()).status;
 
-const enter = (from: TestBrowser, code: string, kind = 'app') =>
-  from.send('POST', '/api/session/two-factor', { kind, code });
+const enter = (from: TestBrowser, code: string, kind = 'totp') =>
+  from.auth(`/two-factor/verify-${kind}`, { code });
 
-async function prepare(from = browser): Promise<TwoFactorSetup> {
-  const response = await from.send('POST', '/api/account/two-factor', { password });
-  expect(response.statusCode).toBe(201);
-  return twoFactorSetupSchema.parse(response.json());
+/** Starts the activation, and returns the key given to the application. */
+async function prepare(): Promise<{ key: string; uri: string; backupCodes: string[] }> {
+  const response = await browser.auth('/two-factor/enable', { password });
+  expect(response.statusCode).toBe(200);
+  const setup = response.json<{ totpURI: string; backupCodes: string[] }>();
+  const key = new URL(setup.totpURI).searchParams.get('secret') ?? '';
+  return { key, uri: setup.totpURI, backupCodes: setup.backupCodes };
 }
 
+/** A code that was already refused is not even checked. */
+const wrongCode = (index: number) => String(index).padStart(6, '0');
+
 /** Protects the account, then waits until the application displays another code. */
-async function protect(): Promise<TwoFactorSetup> {
+async function protect(): ReturnType<typeof prepare> {
   const setup = await prepare();
-  const code = readCode(setup.key);
-  expect((await browser.send('PUT', '/api/account/two-factor', { code })).statusCode).toBe(204);
+  expect((await enter(browser, readCode(setup.key))).statusCode).toBe(200);
   wait(minutes(3));
   return setup;
 }
@@ -73,14 +69,13 @@ describe('activation', () => {
   it('requires nothing until a first code is right', async () => {
     const { key, uri } = await prepare();
     expect(uri).toContain('member%40example.org');
-    const refused = await browser.send('PUT', '/api/account/two-factor', { code: '000000' });
+    const refused = await enter(browser, '000000');
     expect(refused.statusCode).toBe(401);
-    expect(refused.json()).toMatchObject({ code: 'invalid_code' });
+    expect(refused.json()).toMatchObject({ code: 'INVALID_CODE' });
     expect(await readState()).toBeNull();
     expect(await isSignedIn(await signIn())).toBe(true);
 
-    const code = readCode(key).replace(/^.../, '$& ');
-    expect((await browser.send('PUT', '/api/account/two-factor', { code })).statusCode).toBe(204);
+    expect((await enter(browser, readCode(key))).statusCode).toBe(200);
     expect(await isSignedIn(browser)).toBe(true);
     expect(await readState()).toEqual({ backupCodesLeft: 10 });
   });
@@ -89,20 +84,16 @@ describe('activation', () => {
     const codes = [];
     for (let index = 0; index < 6; index += 1) {
       const body = { password: 'wrong' };
-      codes.push((await browser.send('POST', '/api/account/two-factor', body)).statusCode);
+      codes.push((await browser.auth('/two-factor/enable', body)).statusCode);
     }
-    expect(codes).toEqual([403, 403, 403, 403, 403, 429]);
+    expect(codes).toEqual([400, 400, 400, 400, 400, 429]);
   });
 
   it('is refused when an application already protects the account', async () => {
     const { key } = await protect();
-    for (const response of [
-      await browser.send('POST', '/api/account/two-factor', { password }),
-      await browser.send('PUT', '/api/account/two-factor', { code: readCode(key) }),
-    ]) {
-      expect(response.statusCode).toBe(409);
-      expect(response.json()).toMatchObject({ code: 'two_factor_already_enabled' });
-    }
+    const response = await browser.auth('/two-factor/enable', { password });
+    expect(response.json()).toMatchObject({ code: 'TOTP_ALREADY_ENABLED' });
+    expect((await enter(await signIn(), readCode(key))).statusCode).toBe(200);
   });
 
   it('does not store the secrets in clear', async () => {
@@ -119,8 +110,8 @@ describe('sign-in', () => {
   it('opens no session before the code', async () => {
     const { key } = await protect();
     const phone = server.browser();
-    const first = await phone.send('POST', '/api/session', member);
-    expect(first.json()).toEqual({ status: 'two-factor-required' });
+    const first = await phone.auth('/sign-in/email', member);
+    expect(first.json()).toMatchObject({ twoFactorRedirect: true });
     expect(phone.cookie).toBeUndefined();
     const sessions = server.database.db.select().from(schema.session).all();
     expect(sessions).toHaveLength(2);
@@ -133,8 +124,8 @@ describe('sign-in', () => {
     expect(await isSignedIn(phone)).toBe(false);
     expect(await statusOf(phone)).toBe('two-factor-required');
 
-    const response = await enter(phone, readCode(key));
-    expect(response.json()).toMatchObject({
+    await enter(phone, readCode(key));
+    expect(await phone.state()).toMatchObject({
       status: 'signed-in',
       account: { email: member.email, role: 'member' },
     });
@@ -151,7 +142,7 @@ describe('sign-in', () => {
     for (const refused of [code, readCode(key, Date.now() - minutes(2)), 'abcdef', '']) {
       const response = await enter(phone, refused);
       expect(response.statusCode).toBe(401);
-      expect(response.json()).toMatchObject({ code: 'invalid_code' });
+      expect(response.json()).toMatchObject({ code: 'INVALID_CODE' });
     }
     wait(30_000);
     expect((await enter(phone, readCode(key))).statusCode).toBe(200);
@@ -168,42 +159,56 @@ describe('sign-in', () => {
   it('refuses the code of activation', async () => {
     const { key } = await prepare();
     const code = readCode(key);
-    await browser.send('PUT', '/api/account/two-factor', { code });
+    await enter(browser, code);
     expect((await enter(await signIn(), code)).statusCode).toBe(401);
+  });
+
+  it('never trusts a device', async () => {
+    const { key } = await protect();
+    const phone = await signIn();
+    const body = { code: readCode(key), trustDevice: true };
+    const response = await phone.auth('/two-factor/verify-totp', body);
+    expect(response.statusCode).toBe(200);
+    expect(response.cookies.some(({ name }) => name.includes('trust'))).toBe(false);
   });
 
   it('accepts a backup code only once', async () => {
     const { backupCodes } = await protect();
     const [code = ''] = backupCodes;
     const phone = await signIn();
-    expect((await enter(phone, code, 'backup')).statusCode).toBe(200);
+    expect((await enter(phone, code, 'backup-code')).statusCode).toBe(200);
     expect(await readState(phone)).toEqual({ backupCodesLeft: 9 });
-    expect((await enter(await signIn(), code, 'backup')).statusCode).toBe(401);
+    expect((await enter(await signIn(), code, 'backup-code')).statusCode).toBe(401);
   });
 
   it('asks for the password again after 5 wrong codes, or 10 minutes', async () => {
     const { key } = await protect();
     const phone = await signIn();
-    for (let index = 0; index < 5; index += 1) await enter(phone, '000000');
+    for (let index = 0; index < 5; index += 1) await enter(phone, wrongCode(index));
     const slow = await signIn();
-    for (const from of [phone, server.browser()]) {
-      const response = await enter(from, readCode(key));
-      expect(response.statusCode).toBe(401);
-      expect(response.json()).toMatchObject({ code: 'two_factor_expired' });
-    }
+    expect((await enter(phone, readCode(key))).json()).toMatchObject({
+      code: 'TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE',
+    });
+    expect((await enter(server.browser(), readCode(key))).json()).toMatchObject({
+      code: 'INVALID_TWO_FACTOR_COOKIE',
+    });
     expect(await statusOf(phone)).toBe('signed-out');
 
     wait(minutes(11));
-    expect((await enter(slow, readCode(key))).json()).toMatchObject({ code: 'two_factor_expired' });
+    expect((await enter(slow, readCode(key))).json()).toMatchObject({
+      code: 'INVALID_TWO_FACTOR_COOKIE',
+    });
     expect(await statusOf(slow)).toBe('signed-out');
   });
 
   it('blocks the account for 15 minutes after 10 wrong codes', async () => {
     const { key } = await protect();
-    for (let index = 0; index < 10; index += 1) await enter(await signIn(), '000000');
+    for (let index = 0; index < 10; index += 1) {
+      await enter(await signIn(), wrongCode(index));
+    }
     const blocked = await enter(await signIn(), readCode(key));
     expect(blocked.statusCode).toBe(429);
-    expect(blocked.json()).toMatchObject({ code: 'too_many_attempts' });
+    expect(blocked.json()).toMatchObject({ code: 'ACCOUNT_TEMPORARILY_LOCKED' });
     wait(minutes(16));
     expect((await enter(await signIn(), readCode(key))).statusCode).toBe(200);
   });
@@ -211,7 +216,7 @@ describe('sign-in', () => {
   it('can be given up', async () => {
     const { key } = await protect();
     const phone = await signIn();
-    expect((await phone.send('DELETE', '/api/session')).statusCode).toBe(204);
+    expect((await phone.auth('/sign-out', {})).statusCode).toBe(200);
     expect(await statusOf(phone)).toBe('signed-out');
     expect((await enter(phone, readCode(key))).statusCode).toBe(401);
   });
@@ -219,7 +224,7 @@ describe('sign-in', () => {
   it('is refused if the account is disabled in the meantime', async () => {
     const { key } = await protect();
     const phone = await signIn();
-    await administrator.send('PUT', `/api/admin/accounts/${await memberId()}`, { disabled: true });
+    await administrator.auth('/admin/ban-user', { userId: await memberId() });
     expect((await enter(phone, readCode(key))).statusCode).toBe(401);
     expect(await isSignedIn(phone)).toBe(false);
   });
@@ -229,11 +234,10 @@ describe('sign-in', () => {
     const url = `/api/admin/accounts/${await memberId()}/password-reset`;
     const link = await administrator.send('POST', url);
     const { token } = createdPasswordResetSchema.parse(link.json());
-    const phone = server.browser();
-    const body = { token, password: 'a brand new password' };
-    const response = await phone.send('POST', '/api/password-resets', body);
-    expect(response.json()).toEqual({ status: 'two-factor-required' });
-    expect(await isSignedIn(phone)).toBe(false);
+    const newPassword = 'a brand new password';
+    await server.browser().auth('/reset-password', { token, newPassword });
+    const phone = await signIn({ ...member, password: newPassword });
+    expect(await statusOf(phone)).toBe('two-factor-required');
     expect((await enter(phone, readCode(key))).statusCode).toBe(200);
   });
 });
@@ -241,34 +245,33 @@ describe('sign-in', () => {
 describe('management', () => {
   it('replaces the backup codes', async () => {
     const { backupCodes } = await protect();
-    const url = '/api/account/two-factor/backup-codes';
-    expect((await browser.send('POST', url, { password: 'wrong' })).statusCode).toBe(403);
-    const response = await browser.send('POST', url, { password });
-    const renewed = backupCodesSchema.parse(response.json()).backupCodes;
+    const url = '/two-factor/generate-backup-codes';
+    expect((await browser.auth(url, { password: 'wrong' })).statusCode).toBe(400);
+    const response = await browser.auth(url, { password });
+    const renewed = response.json<{ backupCodes: string[] }>().backupCodes;
     expect(renewed).toHaveLength(10);
     const phone = await signIn();
-    expect((await enter(phone, backupCodes[0] ?? '', 'backup')).statusCode).toBe(401);
-    expect((await enter(phone, renewed[0] ?? '', 'backup')).statusCode).toBe(200);
+    expect((await enter(phone, backupCodes[0] ?? '', 'backup-code')).statusCode).toBe(401);
+    expect((await enter(phone, renewed[0] ?? '', 'backup-code')).statusCode).toBe(200);
   });
 
   it('is turned off with the password', async () => {
     await protect();
-    const url = '/api/account/two-factor/disable';
-    expect((await browser.send('POST', url, { password: 'wrong' })).statusCode).toBe(403);
-    expect((await browser.send('POST', url, { password })).statusCode).toBe(204);
+    const url = '/two-factor/disable';
+    expect((await browser.auth(url, { password: 'wrong' })).statusCode).toBe(400);
+    expect((await browser.auth(url, { password })).statusCode).toBe(200);
     expect(await isSignedIn(browser)).toBe(true);
     expect(await readState()).toBeNull();
     expect(await isSignedIn(await signIn())).toBe(true);
-    expect((await browser.send('POST', url, { password })).statusCode).toBe(409);
   });
 
   it('requires a session', async () => {
     const stranger = server.browser();
     for (const response of [
-      await stranger.send('POST', '/api/account/two-factor', { password }),
-      await stranger.send('PUT', '/api/account/two-factor', { code: '000000' }),
-      await stranger.send('POST', '/api/account/two-factor/disable', { password }),
-      await stranger.send('POST', '/api/account/two-factor/backup-codes', { password }),
+      await stranger.auth('/two-factor/enable', { password }),
+      await enter(stranger, '000000'),
+      await stranger.auth('/two-factor/disable', { password }),
+      await stranger.auth('/two-factor/generate-backup-codes', { password }),
     ]) {
       expect(response.statusCode).toBe(401);
     }

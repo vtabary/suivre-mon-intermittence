@@ -55,7 +55,7 @@ libs/
   db/        schéma Drizzle, migrations, better-sqlite3
 ```
 
-- Comptes et sessions : [Better Auth](https://www.better-auth.com), appelée par nos routes. Ses propres routes ne sont pas exposées ; un module qui en a besoin (OIDC, passkeys) n'ouvre que celles qu'il utilise.
+- Comptes et sessions : [Better Auth](https://www.better-auth.com), dont l'interface utilise le client. Seules les routes de la bibliothèque dont l'application a besoin sont ouvertes, par liste d'autorisation. Nos règles (invitations, limites, contrôles supplémentaires) sont dans un plugin ; on n'écrit une route que pour ce que la bibliothèque ne fait pas.
 - Tests : Vitest (règles, API), Playwright (parcours web). Limites entre modules vérifiées par ESLint Nx : `rules` ne dépend de rien.
 - Montants en centimes entiers, dates civiles en `AAAA-MM-JJ`, pour éviter erreurs d'arrondi et de fuseau.
 - Déploiement : une image Docker, un volume pour SQLite (mode WAL), un `compose.yml`.
@@ -172,7 +172,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 **G. Hors ligne et applications**
 
 30. [ ] **Consultation hors ligne** : cache local effacé à la déconnexion, date de dernière mise à jour affichée, saisie désactivée.
-31. [ ] **Préparation native** : choix de l'adresse du serveur, connexion par jeton, OIDC via le navigateur du système et retour vers l'app, stockage sécurisé, cache chiffré.
+31. [ ] **Préparation native** : choix de l'adresse du serveur, connexion par jeton, OIDC via le navigateur du système et retour vers l'app, stockage sécurisé, cache chiffré. Pour les jetons, activer `requireSignature: true` dans le module `bearer` de Better Auth : par défaut, il accepte un jeton sans signature, tel qu'il est écrit dans la base.
 32. [ ] **Android** : Capacitor, APK signé, essai sur un appareil réel.
 33. [ ] **Desktop** : Tauri, Linux d'abord, puis Windows et macOS via la CI.
 34. [ ] **iOS** : Capacitor. Exige un Mac et un compte Apple Developer ; peut être reportée sans bloquer la suite.
@@ -205,6 +205,7 @@ L'interface rappelle partout que les résultats sont des estimations et que seul
 - Proposer un site public de présentation de l'application open-source
 - Fournir un site de documentation de l'utilisation et l'installation de l'application
 - Utiliser la favicon pour afficher un indicateur de l'avancement des cachets (rouge: très en retard, orange: attention, vert: ok ou en avance). On peut aussi utiliser le pourcentage d'avancement dans le logo du favicon
+- Permettre de changer le rôle d'un membre depuis la page d'administration (member -> admin, admin -> member)
 
 ## Fichiers clés à créer
 

@@ -3,11 +3,11 @@ import {
   instanceSettingsSchema,
   managedAccountsSchema,
   oidcStatusSchema,
-  type AccountUpdateRequest,
   type InstanceSettings,
 } from '@smi/schemas';
 import { queryOptions } from '@tanstack/react-query';
 import { emailTimeout, send, sendAndRead } from '@/lib/api';
+import { ask, authClient } from '@/lib/auth-client';
 
 export const instanceSettingsQuery = queryOptions({
   queryKey: ['admin', 'settings'],
@@ -38,5 +38,7 @@ export const managedAccountsQuery = queryOptions({
 export const resetSecondFactors = (id: string) =>
   send(`/api/admin/accounts/${encodeURIComponent(id)}/second-factors`, { method: 'DELETE' });
 
-export const updateAccount = ({ id, ...body }: AccountUpdateRequest & { id: string }) =>
-  send(`/api/admin/accounts/${encodeURIComponent(id)}`, { method: 'PUT', body });
+export const setDisabled = ({ id: userId, disabled }: { id: string; disabled: boolean }) =>
+  disabled
+    ? ask(authClient.admin.banUser({ userId }))
+    : ask(authClient.admin.unbanUser({ userId }));

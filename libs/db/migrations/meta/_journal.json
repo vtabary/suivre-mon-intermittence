@@ -5,36 +5,8 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1798053942563,
+      "when": 1798107721839,
       "tag": "0000_initial",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1798057229355,
-      "tag": "0001_oidc",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1798059944927,
-      "tag": "0002_drop_hide_password_sign_in",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
-      "when": 1798061242365,
-      "tag": "0003_invitation_email",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "6",
-      "when": 1798103462058,
-      "tag": "0004_two_factor_and_passkeys",
       "breakpoints": true
     }
   ]

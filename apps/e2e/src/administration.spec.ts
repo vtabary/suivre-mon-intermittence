@@ -32,8 +32,8 @@ test('opens registration, disables an account, then resets its password', async 
 
   await registration.click();
   await expect(registration).not.toBeChecked();
-  const refused = await page.request.post('/api/accounts', {
-    data: { email: 'nobody@example.org', password: 'a long password' },
+  const refused = await page.request.post('/api/auth/sign-up/email', {
+    data: { name: '', email: 'nobody@example.org', password: 'a long password' },
   });
   expect(refused.status()).toBe(403);
 

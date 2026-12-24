@@ -1,8 +1,6 @@
-import { and, asc, eq, schema, type Database } from '@smi/db';
+import { eq, schema, type Database } from '@smi/db';
 
 const { passkey, session, twoFactor, user, verification } = schema;
-
-export type StoredPasskey = typeof passkey.$inferSelect;
 
 /** What protects an account besides its password: authenticator application and passkeys. */
 export class SecondFactorRepository {
@@ -10,24 +8,6 @@ export class SecondFactorRepository {
 
   constructor(db: Database) {
     this.#db = db;
-  }
-
-  listPasskeys(userId: string): StoredPasskey[] {
-    return this.#db
-      .select()
-      .from(passkey)
-      .where(eq(passkey.userId, userId))
-      .orderBy(asc(passkey.createdAt))
-      .all();
-  }
-
-  /** Returns false when the account has no such passkey. */
-  deletePasskey(userId: string, id: string): boolean {
-    const { changes } = this.#db
-      .delete(passkey)
-      .where(and(eq(passkey.id, id), eq(passkey.userId, userId)))
-      .run();
-    return changes > 0;
   }
 
   /** Lists the accounts that have at least one passkey. */

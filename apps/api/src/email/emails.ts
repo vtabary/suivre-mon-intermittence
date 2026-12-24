@@ -1,8 +1,5 @@
 import { linkPaths, type EmailStatus } from '@smi/schemas';
 import { AttemptLimiter } from '../auth/attempt-limiter.ts';
-import type { EmailConfirmations } from '../auth/email-confirmations.ts';
-import type { PasswordResets } from '../auth/password-resets.ts';
-import type { UserRepository } from '../repositories/users.ts';
 import type { EmailConfig } from './email-config.ts';
 import { Mailer } from './mailer.ts';
 import {
@@ -15,29 +12,24 @@ import {
 
 /** Shorter than the link of the administrator, which takes longer to hand over. */
 export const emailedPasswordResetLifetime = 60 * 60 * 1000;
+export const emailConfirmationLifetime = 24 * 60 * 60 * 1000;
+
+interface Recipient {
+  email: string;
+  emailVerified: boolean;
+  banned?: boolean;
+}
 
 /** Messages of the application. Without a configured server, there is no instance of this class. */
 export class Emails {
   readonly #config: EmailConfig;
   readonly #mailer: Mailer;
-  readonly #users: UserRepository;
-  readonly #passwordResets: PasswordResets;
-  readonly #confirmations: EmailConfirmations;
   // A stranger must not be able to fill the mailbox of someone else.
   readonly #resetsPerAccount = new AttemptLimiter(3, 60 * 60 * 1000);
 
-  constructor(
-    config: EmailConfig,
-    users: UserRepository,
-    passwordResets: PasswordResets,
-    confirmations: EmailConfirmations,
-    logError: (message: string) => void,
-  ) {
+  constructor(config: EmailConfig, logError: (message: string) => void) {
     this.#config = config;
     this.#mailer = new Mailer(config, logError);
-    this.#users = users;
-    this.#passwordResets = passwordResets;
-    this.#confirmations = confirmations;
   }
 
   #link(path: string, token: string): string {
@@ -59,38 +51,23 @@ export class Emails {
     return this.#mailer.send(to, invitationMessage(link, expiresAt));
   }
 
-  async sendConfirmation(user: { id: string; email: string }): Promise<boolean> {
-    const token = await this.#confirmations.create(user);
+  sendConfirmation(to: string, token: string): Promise<boolean> {
     const link = this.#link(linkPaths.emailConfirmation, token);
-    return this.#mailer.send(user.email, confirmationMessage(link));
+    return this.#mailer.send(to, confirmationMessage(link));
   }
 
-  /** Asks the holder of a new account to confirm its address, unless the invitation did. */
-  welcome(user: { id: string; email: string; emailConfirmed: boolean }): void {
-    if (user.emailConfirmed) return;
-    this.#mailer.inBackground(() => this.sendConfirmation(user));
-  }
-
-  /**
-   * Sends a link if a confirmed address asks for it. The caller learns nothing, not even that
-   * nothing is sent.
-   */
-  requestPasswordReset(email: string): void {
-    this.#mailer.inBackground(async () => {
-      const user = this.#users.findByEmail(email);
-      if (!user?.emailVerified || user.banned) return;
-      if (this.#resetsPerAccount.record(user.id) > 0) return;
-      const { token } = await this.#passwordResets.create(user.id, emailedPasswordResetLifetime);
-      const link = this.#link(linkPaths.passwordReset, token);
-      await this.#mailer.send(user.email, passwordResetMessage(link));
-    });
+  /** Sends a link if the address is confirmed. The person who asks is told nothing. */
+  async sendPasswordReset(user: Recipient, token: string): Promise<void> {
+    if (!user.emailVerified || user.banned) return;
+    if (this.#resetsPerAccount.record(user.email) > 0) return;
+    const link = this.#link(linkPaths.passwordReset, token);
+    await this.#mailer.send(user.email, passwordResetMessage(link));
   }
 
   /** Warns the holder of the account. An address that is not confirmed can be a stranger's. */
-  alertPasswordChange(user: { email: string; emailVerified: boolean }): void {
-    if (!user.emailVerified) return;
-    const message = passwordChangedMessage(this.#config.publicUrl);
-    this.#mailer.inBackground(() => this.#mailer.send(user.email, message));
+  alertPasswordChange({ email, emailVerified }: Recipient): void {
+    if (!emailVerified) return;
+    void this.#mailer.send(email, passwordChangedMessage(this.#config.publicUrl));
   }
 
   /** Waits for the messages that are being sent. */

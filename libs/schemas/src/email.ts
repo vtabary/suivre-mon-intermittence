@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { emailSchema, tokenSchema } from './auth.ts';
 
 /**
  * Pages opened by the links, which the server writes in e-mails and the interface displays. The
@@ -10,6 +9,9 @@ export const linkPaths = {
   passwordReset: '/nouveau-mot-de-passe',
   emailConfirmation: '/confirmation',
 } as const;
+
+/** Page to which the server sends the browser when a sign-in with a provider fails. */
+export const oidcFailurePath = '/connexion-externe';
 
 export const smtpSecurities = ['tls', 'starttls', 'none'] as const;
 
@@ -28,11 +30,3 @@ export const emailStatusSchema = z
   })
   .nullable();
 export type EmailStatus = z.infer<typeof emailStatusSchema>;
-
-/** Body of `POST /api/password-resets/request`, whose answer is the same for any address. */
-export const passwordResetEmailRequestSchema = z.object({ email: emailSchema });
-export type PasswordResetEmailRequest = z.infer<typeof passwordResetEmailRequestSchema>;
-
-/** Body of `PUT /api/account/email-confirmation`. */
-export const emailConfirmationRequestSchema = z.object({ token: tokenSchema });
-export type EmailConfirmationRequest = z.infer<typeof emailConfirmationRequestSchema>;

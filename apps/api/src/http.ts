@@ -14,10 +14,10 @@ export class HttpError extends Error {
 }
 
 export const invalidInvitation = () =>
-  new HttpError(404, 'invalid_invitation', 'The invitation is unknown, used, revoked or expired');
+  new HttpError(404, 'INVALID_INVITATION', 'The invitation is unknown, used, revoked or expired');
 
 export const emailUnavailable = () =>
-  new HttpError(409, 'email_unavailable', 'No mail server is configured');
+  new HttpError(409, 'EMAIL_UNAVAILABLE', 'No mail server is configured');
 
 /** Validates a request body. The error does not repeat the values, which can be secret. */
 export function parseBody<Schema extends z.ZodType>(
@@ -27,7 +27,7 @@ export function parseBody<Schema extends z.ZodType>(
   const result = schema.safeParse(body);
   if (!result.success) {
     const fields = [...new Set(result.error.issues.map((issue) => issue.path.join('.')))];
-    throw new HttpError(400, 'invalid_request', `Invalid request: ${fields.join(', ') || 'body'}`);
+    throw new HttpError(400, 'INVALID_REQUEST', `Invalid request: ${fields.join(', ') || 'body'}`);
   }
   return result.data;
 }

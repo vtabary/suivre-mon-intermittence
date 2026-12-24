@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { emailSchema, newPasswordSchema, tokenSchema } from './auth.ts';
+import { emailSchema } from './auth.ts';
 
 export const invitationLabelMaxLength = 100;
 
@@ -31,9 +31,6 @@ export const createdInvitationSchema = z.object({
 });
 export type CreatedInvitation = z.infer<typeof createdInvitationSchema>;
 
-/** Body of `POST /api/invitations/check`. The token stays out of URLs, which end up in logs. */
-export const invitationCheckRequestSchema = z.object({ token: tokenSchema });
-
 /** Response of `POST /api/invitations/check`, for a valid invitation. */
 export const invitationCheckSchema = z.object({
   /** Address that received the link, if any. */
@@ -41,12 +38,3 @@ export const invitationCheckSchema = z.object({
   expiresAt: z.iso.datetime(),
 });
 export type InvitationCheck = z.infer<typeof invitationCheckSchema>;
-
-/** Body of `POST /api/accounts`. */
-export const signUpRequestSchema = z.object({
-  /** Token of an invitation. Without it, open registration is required. */
-  token: tokenSchema.optional(),
-  email: emailSchema,
-  password: newPasswordSchema,
-});
-export type SignUpRequest = z.infer<typeof signUpRequestSchema>;

@@ -13,7 +13,8 @@ export type InstanceSettings = z.infer<typeof instanceSettingsSchema>;
 /** Response of `GET /api/sign-in-options`: what a visitor can do without a session. */
 export const signInOptionsSchema = z.object({
   openRegistration: z.boolean(),
-  oidc: z.object({ label: z.string() }).nullable(),
+  /** Provider with which people can sign in, as Better Auth names it. */
+  oidc: z.object({ label: z.string(), providerId: z.string() }).nullable(),
   /** The instance can send e-mails. */
   emailEnabled: z.boolean(),
   /** Only address at which passkeys work. Null when the instance does not offer them. */
@@ -44,7 +45,3 @@ export const managedAccountsSchema = z.array(
   }),
 );
 export type ManagedAccounts = z.infer<typeof managedAccountsSchema>;
-
-/** Body of `PUT /api/admin/accounts/:id`. */
-export const accountUpdateRequestSchema = z.object({ disabled: z.boolean() });
-export type AccountUpdateRequest = z.infer<typeof accountUpdateRequestSchema>;

@@ -1,7 +1,6 @@
-import { linkPaths } from '@smi/schemas';
+import { linkPaths, oidcFailurePath } from '@smi/schemas';
 import type { RouteObject } from 'react-router';
 import { SessionGate } from '@/layout/session-gate';
-import { oidcFailurePath } from '@/lib/oidc';
 import { forgottenPasswordPath } from '@/lib/password-resets';
 import { registrationPath } from '@/lib/session';
 import { AdminPage } from '@/pages/admin-page';

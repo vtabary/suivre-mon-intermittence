@@ -33,12 +33,12 @@ export async function authenticate(
 /** Returns the author of a request to a protected route. */
 export function requireAuthentication(request: FastifyRequest): Authentication {
   if (!request.authentication) {
-    throw new HttpError(401, 'unauthenticated', 'A session is required');
+    throw new HttpError(401, 'UNAUTHORIZED', 'A session is required');
   }
   return request.authentication;
 }
 
-const adminRoute = /^\/api\/admin(\/|$)/;
+const adminRoute = /^\/api\/(auth\/)?admin(\/|$)/;
 
 /** Tells whether a browser sends the request on behalf of another website. */
 function isCrossOrigin({ headers, host }: FastifyRequest): boolean {
@@ -54,7 +54,7 @@ function isCrossOrigin({ headers, host }: FastifyRequest): boolean {
 /**
  * Protects the whole API. A route needs a session unless it is explicitly declared public, so
  * forgetting the setting closes a route instead of exposing it. Everything under `/api/admin` is
- * reserved for administrators.
+ * reserved for administrators, as well as the routes of the library that manage accounts.
  */
 export function registerGuard(app: FastifyInstance, auth: Auth): void {
   app.decorateRequest('authentication', null);
@@ -69,13 +69,13 @@ export function registerGuard(app: FastifyInstance, auth: Auth): void {
     reply.header('cache-control', 'no-store');
 
     if (!['GET', 'HEAD'].includes(request.method) && isCrossOrigin(request)) {
-      throw new HttpError(403, 'cross_origin', 'Requests from other websites are refused');
+      throw new HttpError(403, 'CROSS_ORIGIN', 'Requests from other websites are refused');
     }
     if (config.public) return;
     request.authentication = await authenticate(auth, request, reply);
     const { user } = requireAuthentication(request);
     if (adminRoute.test(url) && user.role !== 'admin') {
-      throw new HttpError(403, 'forbidden', 'Only an administrator can do this');
+      throw new HttpError(403, 'FORBIDDEN', 'Only an administrator can do this');
     }
   });
 }

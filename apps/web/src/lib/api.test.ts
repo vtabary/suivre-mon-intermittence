@@ -1,4 +1,3 @@
-import type { ErrorCode } from '@smi/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError, describeError, send } from './api';
 
@@ -8,18 +7,18 @@ const answerWith = (response: Response) => {
 
 describe('send', () => {
   it('reports the reason given by the server', async () => {
-    answerWith(Response.json({ code: 'too_many_attempts' }, { status: 429 }));
-    const error: unknown = await send('/api/session').catch((reason: unknown) => reason);
+    answerWith(Response.json({ code: 'TOO_MANY_ATTEMPTS' }, { status: 429 }));
+    const error: unknown = await send('/api/health').catch((reason: unknown) => reason);
     expect(error).toBeInstanceOf(ApiError);
-    expect(error).toMatchObject({ code: 'too_many_attempts' });
+    expect(error).toMatchObject({ code: 'TOO_MANY_ATTEMPTS' });
   });
 
   it.each([
     ['a page of a proxy', () => new Response('<h1>Bad gateway</h1>', { status: 502 })],
-    ['an unknown code', () => Response.json({ code: 'other' }, { status: 500 })],
+    ['an answer without a code', () => Response.json({}, { status: 500 })],
   ])('reports %s as an unexpected answer', async (_, response) => {
     answerWith(response());
-    const error: unknown = await send('/api/session').catch((reason: unknown) => reason);
+    const error: unknown = await send('/api/health').catch((reason: unknown) => reason);
     expect(error).not.toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ message: expect.stringMatching(/Unexpected answer/) as string });
   });
@@ -40,7 +39,7 @@ describe('send', () => {
           });
         }),
     );
-    const result = send('/api/session', options);
+    const result = send('/api/health', options);
     limit.abort(new DOMException('Too slow', 'TimeoutError'));
     await expect(result).rejects.toMatchObject({ name: 'TimeoutError' });
     expect(timeout).toHaveBeenCalledWith(10_000);
@@ -48,14 +47,14 @@ describe('send', () => {
 });
 
 describe('describeError', () => {
-  it.each<[ErrorCode, string]>([
-    ['invalid_request', 'Vérifiez votre saisie'],
-    ['unauthenticated', 'Reconnectez-vous'],
-    ['cross_origin', 'configuration du proxy'],
-    ['setup_already_done', 'existe déjà'],
-    ['invalid_credentials', 'e-mail ou mot de passe incorrect'],
-    ['wrong_password', 'mot de passe actuel'],
-    ['too_many_attempts', 'Trop de tentatives'],
+  it.each<[string, string]>([
+    ['INVALID_REQUEST', 'Vérifiez votre saisie'],
+    ['UNAUTHORIZED', 'Reconnectez-vous'],
+    ['CROSS_ORIGIN', 'configuration du proxy'],
+    ['ERROR_INVALID_DOMAIN', 'ne peut pas utiliser de passkey'],
+    ['INVALID_EMAIL_OR_PASSWORD', 'e-mail ou mot de passe incorrect'],
+    ['INVALID_PASSWORD', 'mot de passe actuel'],
+    ['TOO_MANY_ATTEMPTS', 'Trop de tentatives'],
   ])('explains %s', (code, text) => {
     expect(describeError(new ApiError(code))).toContain(text);
   });
@@ -63,6 +62,6 @@ describe('describeError', () => {
   it('stays general for any other failure', () => {
     const general = 'Le serveur n’a pas pu répondre. Réessayez dans un instant.';
     expect(describeError(new TypeError('Failed to fetch'))).toBe(general);
-    expect(describeError(new ApiError('not_found'))).toBe(general);
+    expect(describeError(new ApiError('constructor'))).toBe(general);
   });
 });

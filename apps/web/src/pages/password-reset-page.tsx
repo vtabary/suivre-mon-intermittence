@@ -1,4 +1,3 @@
-import type { SessionState } from '@smi/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
@@ -29,7 +28,7 @@ function PasswordReset({ token }: { token: string }) {
   const client = useQueryClient();
   const session = useQuery(sessionQuery);
   const reset = useMutation({
-    mutationFn: (password: string): Promise<SessionState> => resetPassword({ token, password }),
+    mutationFn: resetPassword,
     onSuccess: (state) => {
       setSession(client, state);
     },
@@ -51,8 +50,8 @@ function PasswordReset({ token }: { token: string }) {
       token={token}
       isPending={reset.isPending}
       error={reset.error}
-      onSubmit={(password) => {
-        reset.mutate(password);
+      onSubmit={(account) => {
+        reset.mutate({ token, ...account });
       }}
     />
   );
@@ -62,7 +61,7 @@ interface NewPasswordFormProps {
   token: string;
   isPending: boolean;
   error: Error | null;
-  onSubmit: (password: string) => void;
+  onSubmit: (account: { email: string; password: string }) => void;
 }
 
 function NewPasswordForm({ token, isPending, error, onSubmit }: NewPasswordFormProps) {
@@ -86,7 +85,7 @@ function NewPasswordForm({ token, isPending, error, onSubmit }: NewPasswordFormP
           event.preventDefault();
           const password = readNewPassword(event.currentTarget);
           setMismatch(password === undefined);
-          if (password !== undefined) onSubmit(password);
+          if (password !== undefined) onSubmit({ email, password });
         }}
       >
         {/* Tells password managers which account to update. */}

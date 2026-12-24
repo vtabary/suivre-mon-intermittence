@@ -43,7 +43,7 @@ function Invitation({ token }: { token: string }) {
       isPending={registration.isPending}
       error={registration.error}
       onSubmit={(account) => {
-        registration.mutate({ token, ...account });
+        registration.mutate({ invitationToken: token, ...account });
       }}
     />
   );
@@ -73,7 +73,7 @@ function SignUpForm({ token, ...form }: SignUpFormProps) {
     >
       <div className="grid gap-5">
         <NewAccountForm defaultEmail={invitation.data.email ?? undefined} {...form} />
-        {oidc && <OidcButton label={oidc.label} invitationToken={token} />}
+        {oidc && <OidcButton provider={oidc} invitationToken={token} />}
       </div>
     </WelcomeLayout>
   );

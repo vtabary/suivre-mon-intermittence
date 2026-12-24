@@ -1,25 +1,34 @@
-import { instanceSettingsSchema, type InstanceSettings, type SignInOptions } from '@smi/schemas';
+import {
+  instanceSettingsSchema,
+  type InstanceSettings,
+  type OidcStatus,
+  type SignInOptions,
+} from '@smi/schemas';
 import type { FastifyInstance } from 'fastify';
-import type { Oidc } from '../auth/oidc.ts';
+import type { OidcConfig } from '../auth/oidc-config.ts';
+import { oidcProviderId, readOidcStatus } from '../auth/oidc.ts';
 import type { PasskeyConfig } from '../auth/passkey-config.ts';
-import type { Emails } from '../email/emails.ts';
 import { parseBody } from '../http.ts';
 import type { SettingsRepository } from '../repositories/settings.ts';
+
+interface Features {
+  oidc: OidcConfig | undefined;
+  passkeys: PasskeyConfig | undefined;
+  hasEmails: boolean;
+}
 
 /** Registers the settings of the instance, and the part of them that visitors need. */
 export function registerSettingsRoutes(
   app: FastifyInstance,
   settings: SettingsRepository,
-  oidc: Oidc | undefined,
-  passkeys: PasskeyConfig | undefined,
-  emails: Emails | undefined,
+  { oidc, passkeys, hasEmails }: Features,
 ): void {
   app.get('/api/sign-in-options', { config: { public: true } }, (): SignInOptions => {
     const { openRegistration } = settings.read();
     return {
       openRegistration,
-      oidc: oidc ? { label: oidc.config.label } : null,
-      emailEnabled: emails !== undefined,
+      oidc: oidc ? { label: oidc.label, providerId: oidcProviderId(oidc) } : null,
+      emailEnabled: hasEmails,
       passkeyOrigin: passkeys?.origin ?? null,
     };
   });
@@ -29,5 +38,11 @@ export function registerSettingsRoutes(
   app.put('/api/admin/settings', (request): InstanceSettings => {
     settings.update(parseBody(instanceSettingsSchema, request.body));
     return settings.read();
+  });
+
+  app.get('/api/admin/oidc', async (_request, reply) => {
+    const status: OidcStatus = oidc ? await readOidcStatus(oidc) : null;
+    // Fastify would send an empty body instead of `null`.
+    return reply.type('application/json').send(JSON.stringify(status));
   });
 }

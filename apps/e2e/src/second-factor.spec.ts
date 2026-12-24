@@ -74,7 +74,7 @@ test('protects an account with an application, until the administrator resets it
     await signOut(guest);
     await signIn(guest, email);
     await expect(guest.getByRole('heading', { name: 'Double authentification' })).toBeVisible();
-    expect((await guest.request.get('/api/account/sessions')).status()).toBe(401);
+    expect((await guest.request.get('/api/auth/list-sessions')).status()).toBe(401);
     // Coming back from the application must not lose the step.
     await guest.reload();
     await guest.getByLabel('Code').fill(readCode(key, activatedAt));

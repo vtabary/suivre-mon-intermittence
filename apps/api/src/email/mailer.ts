@@ -1,4 +1,3 @@
-import { setImmediate } from 'node:timers/promises';
 import { createTransport, type Transporter } from 'nodemailer';
 import type { EmailConfig } from './email-config.ts';
 
@@ -31,7 +30,7 @@ export class Mailer {
   readonly #transport: Transporter;
   readonly #from: string;
   readonly #logError: (message: string) => void;
-  readonly #pending = new Set<Promise<void>>();
+  readonly #pending = new Set<Promise<boolean>>();
 
   constructor(config: EmailConfig, logError: (message: string) => void) {
     const { host, port, security, credentials, from } = config;
@@ -54,7 +53,13 @@ export class Mailer {
   }
 
   /** Returns false when the server did not accept the message. The reason is in the logs. */
-  async send(to: string, { subject, text, hasNoSecret }: Message): Promise<boolean> {
+  send(to: string, message: Message): Promise<boolean> {
+    const sending = this.#send(to, message).finally(() => this.#pending.delete(sending));
+    this.#pending.add(sending);
+    return sending;
+  }
+
+  async #send(to: string, { subject, text, hasNoSecret }: Message): Promise<boolean> {
     try {
       await this.#transport.sendMail({
         from: { name: senderName, address: this.#from },
@@ -69,23 +74,6 @@ export class Mailer {
       this.#logError(`An e-mail could not be sent: ${describeFailure(error, hasNoSecret)}`);
       return false;
     }
-  }
-
-  /**
-   * Runs a task after the current request is answered: the time it takes reveals nothing, and a
-   * server that is down delays nobody.
-   */
-  inBackground(task: () => Promise<unknown>): void {
-    const run = async () => {
-      await setImmediate();
-      try {
-        await task();
-      } catch (error) {
-        this.#logError(`An e-mail could not be prepared: ${describeFailure(error)}`);
-      }
-    };
-    const running = run().finally(() => this.#pending.delete(running));
-    this.#pending.add(running);
   }
 
   /** Waits for the messages that are being sent. */

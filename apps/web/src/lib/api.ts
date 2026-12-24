@@ -1,15 +1,16 @@
-import { apiErrorSchema, type ErrorCode } from '@smi/schemas';
+import { apiErrorSchema } from '@smi/schemas';
 import type { z } from 'zod';
 
-const defaultTimeout = 10_000;
+export const defaultTimeout = 10_000;
 /** For the requests during which the server sends an e-mail: some mail servers are slow. */
 export const emailTimeout = 40_000;
 
 /** Refusal explained by the server. */
 export class ApiError extends Error {
-  readonly code: ErrorCode;
+  /** Of the application or of Better Auth. */
+  readonly code: string;
 
-  constructor(code: ErrorCode) {
+  constructor(code: string) {
     super(code);
     this.code = code;
   }
@@ -52,52 +53,87 @@ export async function sendAndRead<Schema extends z.ZodType>(
   return schema.parse(await response.json());
 }
 
-const messages: Partial<Record<ErrorCode, string>> = {
-  invalid_request: 'Certaines informations sont incorrectes. Vérifiez votre saisie.',
-  unauthenticated: 'Votre session est terminée. Reconnectez-vous.',
-  forbidden: 'Cette action est réservée à l’administrateur.',
-  cross_origin:
-    'Le serveur ne reconnaît pas l’adresse de cette page. Vérifiez la configuration du proxy.',
-  setup_already_done: 'L’administrateur existe déjà. Rechargez la page pour vous connecter.',
-  invalid_credentials: 'Adresse e-mail ou mot de passe incorrect.',
-  wrong_password: 'Le mot de passe actuel est incorrect.',
-  account_disabled: 'Ce compte est désactivé. Contactez l’administrateur.',
-  administrator_account: 'Cette action est impossible sur un compte administrateur.',
-  invalid_invitation: 'Ce lien d’invitation n’est plus valable. Demandez-en un nouveau.',
-  invalid_password_reset: 'Ce lien de réinitialisation n’est plus valable. Demandez-en un nouveau.',
-  registration_closed:
-    'Les inscriptions sont fermées. Demandez un lien d’invitation à l’administrateur.',
-  email_taken: 'Un compte utilise déjà cette adresse e-mail.',
-  too_many_attempts: 'Trop de tentatives. Réessayez dans 15 minutes.',
-  email_unavailable: 'L’envoi d’e-mails n’est pas configuré sur ce serveur.',
-  email_not_sent:
-    'Le message n’a pas pu être envoyé. Les journaux du serveur en indiquent la raison.',
-  invalid_email_confirmation:
-    'Ce lien n’est plus valable, ou concerne un autre compte. Demandez-en un nouveau depuis les réglages.',
-  password_required:
-    'Ce compte n’a pas de mot de passe. Demandez d’abord un lien de réinitialisation à l’administrateur pour en choisir un.',
-  oidc_unavailable: 'Le fournisseur d’identité ne répond pas. Réessayez dans un instant.',
-  oidc_cancelled: 'La connexion a été annulée.',
-  oidc_expired:
-    'La demande de connexion n’est plus valable. Recommencez, depuis l’adresse habituelle de l’application.',
-  oidc_email_missing: 'Le fournisseur d’identité n’a pas transmis d’adresse e-mail valide.',
-  oidc_account_not_linked:
-    'Un compte utilise déjà cette adresse e-mail. Connectez-vous avec son mot de passe, puis liez-le depuis les réglages.',
-  oidc_already_linked: 'Cette identité est déjà liée à un autre compte.',
-  oidc_failed:
-    'La connexion avec le fournisseur d’identité a échoué. Si cela se reproduit, prévenez l’administrateur.',
-  invalid_code:
-    'Ce code est incorrect, périmé ou déjà utilisé. Vérifiez l’heure de votre appareil, ou attendez le code suivant.',
-  two_factor_expired: 'Cette connexion n’est plus valable. Recommencez avec votre mot de passe.',
-  two_factor_already_enabled: 'La double authentification est déjà activée sur ce compte.',
-  two_factor_disabled: 'La double authentification n’est pas activée sur ce compte.',
-  passkey_unknown:
-    'Cette passkey ne correspond à aucun compte. Connectez-vous autrement, puis supprimez-la de votre appareil.',
-  passkey_failed: 'La passkey n’a pas pu être vérifiée. Réessayez.',
-};
+const invalidLink =
+  'Ce lien n’est plus valable, ou concerne un autre compte. Demandez-en un nouveau.';
+const invalidPassword = 'Le mot de passe doit avoir entre 12 et 200 caractères.';
+const tooManyAttempts = 'Trop de tentatives. Réessayez dans 15 minutes.';
+const expiredSignIn = 'Cette connexion n’est plus valable. Recommencez avec votre mot de passe.';
+const invalidCode =
+  'Ce code est incorrect, périmé ou déjà utilisé. Vérifiez l’heure de votre appareil, ou attendez le code suivant.';
+const oidcExpired =
+  'La demande de connexion n’est plus valable. Recommencez, depuis l’adresse habituelle de l’application.';
+// Browsers do not tell apart a refusal, a delay and a device without any passkey.
+const passkeyCancelled =
+  'La demande a été annulée, a expiré, ou cet appareil n’a pas de passkey utilisable.';
+const passkeyFailed = 'La passkey n’a pas pu être vérifiée. Réessayez.';
+
+/** By code of the application, of Better Auth, or of its exchange with the identity provider. */
+const messages = new Map<string, string>(
+  Object.entries({
+    INVALID_REQUEST: 'Certaines informations sont incorrectes. Vérifiez votre saisie.',
+    VALIDATION_ERROR: 'Certaines informations sont incorrectes. Vérifiez votre saisie.',
+    INVALID_EMAIL: 'L’adresse e-mail n’est pas valide.',
+    UNAUTHORIZED: 'Votre session est terminée. Reconnectez-vous.',
+    FORBIDDEN: 'Cette action est réservée à l’administrateur.',
+    CROSS_ORIGIN:
+      'Le serveur ne reconnaît pas l’adresse de cette page. Vérifiez la configuration du proxy.',
+    TOO_MANY_ATTEMPTS: tooManyAttempts,
+    ACCOUNT_TEMPORARILY_LOCKED: tooManyAttempts,
+
+    INVALID_EMAIL_OR_PASSWORD: 'Adresse e-mail ou mot de passe incorrect.',
+    INVALID_PASSWORD: 'Le mot de passe actuel est incorrect.',
+    PASSWORD_TOO_SHORT: invalidPassword,
+    PASSWORD_TOO_LONG: invalidPassword,
+    BANNED_USER: 'Ce compte est désactivé. Contactez l’administrateur.',
+    ADMINISTRATOR_ACCOUNT: 'Cette action est impossible sur un compte administrateur.',
+    USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'Un compte utilise déjà cette adresse e-mail.',
+    REGISTRATION_CLOSED:
+      'Les inscriptions sont fermées. Demandez un lien d’invitation à l’administrateur.',
+    INVALID_INVITATION: 'Ce lien d’invitation n’est plus valable. Demandez-en un nouveau.',
+    INVALID_TOKEN: invalidLink,
+    TOKEN_EXPIRED: invalidLink,
+    EMAIL_UNAVAILABLE: 'L’envoi d’e-mails n’est pas configuré sur ce serveur.',
+    EMAIL_NOT_SENT:
+      'Le message n’a pas pu être envoyé. Les journaux du serveur en indiquent la raison.',
+
+    INVALID_CODE: invalidCode,
+    INVALID_BACKUP_CODE: invalidCode,
+    INVALID_TWO_FACTOR_COOKIE: expiredSignIn,
+    TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE: expiredSignIn,
+    TOTP_ALREADY_ENABLED: 'La double authentification est déjà activée sur ce compte.',
+
+    PASSKEY_NOT_FOUND:
+      'Cette passkey ne correspond à aucun compte. Connectez-vous autrement, puis supprimez-la de votre appareil.',
+    CHALLENGE_NOT_FOUND: passkeyFailed,
+    AUTHENTICATION_FAILED: passkeyFailed,
+    FAILED_TO_VERIFY_REGISTRATION: passkeyFailed,
+    AUTH_CANCELLED: passkeyCancelled,
+    ERROR_CEREMONY_ABORTED: passkeyCancelled,
+    ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY: passkeyCancelled,
+    ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED: 'Cet appareil a déjà une passkey pour votre compte.',
+
+    PROVIDER_NOT_FOUND: 'Le fournisseur d’identité ne répond pas. Réessayez dans un instant.',
+    FAILED_TO_UNLINK_LAST_ACCOUNT:
+      'Ce compte n’a pas de mot de passe. Demandez d’abord un lien de réinitialisation à l’administrateur pour en choisir un.',
+    access_denied: 'La connexion a été annulée.',
+    state_mismatch: oidcExpired,
+    state_not_found: oidcExpired,
+    email_not_found: 'Le fournisseur d’identité n’a pas transmis d’adresse e-mail valide.',
+    account_not_linked:
+      'Un compte utilise déjà cette adresse e-mail. Connectez-vous avec son mot de passe, puis liez-le depuis les réglages.',
+    account_already_linked_to_different_user: 'Cette identité est déjà liée à un autre compte.',
+  }),
+);
 
 /** Explains a failure to the user. */
-export function describeError(error: unknown): string {
-  const known = error instanceof ApiError ? messages[error.code] : undefined;
-  return known ?? 'Le serveur n’a pas pu répondre. Réessayez dans un instant.';
+export function describeError(
+  error: unknown,
+  fallback = 'Le serveur n’a pas pu répondre. Réessayez dans un instant.',
+): string {
+  if (!(error instanceof ApiError)) return fallback;
+  // The other failures reported by the browser itself.
+  if (error.code.startsWith('ERROR_') && !messages.has(error.code)) {
+    return 'Cet appareil ne peut pas utiliser de passkey avec cette application.';
+  }
+  return messages.get(error.code) ?? fallback;
 }

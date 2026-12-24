@@ -1,4 +1,3 @@
-import type { BackupCodes, PasswordConfirmation, TwoFactorSetup } from '@smi/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { QRCodeSVG } from 'qrcode.react';
 import { useState } from 'react';
@@ -10,10 +9,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { openSessionsQuery, signInMethodsQuery } from '@/lib/account';
 import { describeError } from '@/lib/api';
 import {
-  activateTwoFactor,
   disableTwoFactor,
+  enterTwoFactorCode,
   prepareTwoFactor,
   renewBackupCodes,
+  type TwoFactorSetup,
 } from '@/lib/two-factor';
 
 /** Step in progress. The secrets it holds are lost once the page is closed. */
@@ -21,7 +21,7 @@ type Step =
   | { name: 'idle' }
   | { name: 'password'; purpose: Purpose }
   | ({ name: 'application' } & TwoFactorSetup)
-  | ({ name: 'codes' } & BackupCodes);
+  | { name: 'codes'; backupCodes: string[] };
 
 type Purpose = 'enable' | 'renew' | 'disable';
 
@@ -46,18 +46,26 @@ export function TwoFactorCard() {
   const confirmation = useMutation({
     mutationFn: async ({
       purpose,
-      ...body
-    }: PasswordConfirmation & { purpose: Purpose }): Promise<Step> => {
-      if (purpose === 'enable') return { name: 'application', ...(await prepareTwoFactor(body)) };
-      if (purpose === 'renew') return { name: 'codes', ...(await renewBackupCodes(body)) };
-      await disableTwoFactor(body);
+      password,
+    }: {
+      purpose: Purpose;
+      password: string;
+    }): Promise<Step> => {
+      if (purpose === 'enable')
+        return { name: 'application', ...(await prepareTwoFactor(password)) };
+      if (purpose === 'renew') {
+        const { backupCodes } = await renewBackupCodes(password);
+        return { name: 'codes', backupCodes };
+      }
+      await disableTwoFactor(password);
       return { name: 'idle' };
     },
     onSuccess: setStep,
     onSettled: refresh,
   });
   const activation = useMutation({
-    mutationFn: ({ code }: { code: string; backupCodes: string[] }) => activateTwoFactor({ code }),
+    mutationFn: ({ code }: { code: string; backupCodes: string[] }) =>
+      enterTwoFactorCode({ kind: 'app', code }),
     onSuccess: (_, { backupCodes }) => {
       setStep({ name: 'codes', backupCodes });
     },
@@ -210,7 +218,7 @@ function Application({ setup, isPending, error, onSubmit, onCancel }: Applicatio
   );
 }
 
-function Codes({ backupCodes, onClose }: BackupCodes & { onClose: () => void }) {
+function Codes({ backupCodes, onClose }: { backupCodes: string[]; onClose: () => void }) {
   return (
     <div className="grid w-full max-w-md gap-4">
       <p role="status" className="text-sm">

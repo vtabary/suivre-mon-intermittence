@@ -17,8 +17,8 @@ const closed = { openRegistration: false, openOidcRegistration: false };
 const setOpen = (openRegistration: boolean) =>
   browser.send('PUT', '/api/admin/settings', { ...closed, openRegistration });
 
-const signUp = (account: object = guest, from = server.browser()) =>
-  from.send('POST', '/api/accounts', account);
+const signUp = (account = guest, from = server.browser(), token?: string) =>
+  from.signUp(account, token);
 
 const options = async (): Promise<unknown> =>
   (await server.browser().send('GET', '/api/sign-in-options')).json();
@@ -28,7 +28,7 @@ const countUsers = () => server.database.db.select().from(schema.user).all().len
 async function expectClosed() {
   const response = await signUp();
   expect(response.statusCode).toBe(403);
-  expect(response.json()).toMatchObject({ code: 'registration_closed' });
+  expect(response.json()).toMatchObject({ code: 'REGISTRATION_CLOSED' });
   expect(countUsers()).toBe(1);
 }
 
@@ -48,10 +48,12 @@ describe('open registration', () => {
   it('creates an ordinary account and signs it in', async () => {
     await setOpen(true);
     const phone = server.browser();
-    const response = await signUp({ ...guest, role: 'admin' }, phone);
-    expect(response.statusCode).toBe(201);
-    expect(response.json()).toMatchObject({ account: { email: guest.email, role: 'member' } });
-    expect((await phone.send('GET', '/api/account/sessions')).statusCode).toBe(200);
+    const forged = { ...guest, name: 'Camille', role: 'admin' };
+    expect((await phone.auth('/sign-up/email', forged)).statusCode).toBe(400);
+    await signUp({ ...guest, emailVerified: true } as typeof guest, phone);
+    expect(await phone.state()).toMatchObject({
+      account: { email: guest.email, role: 'member', emailConfirmed: false },
+    });
   });
 
   it('refuses the sign-up when registration closes in the meantime', async () => {
@@ -64,14 +66,15 @@ describe('open registration', () => {
 
   it('does not make an invalid invitation acceptable', async () => {
     await setOpen(true);
-    expect((await signUp({ ...guest, token: 'unknown' })).statusCode).toBe(404);
+    expect((await signUp(guest, server.browser(), 'unknown')).statusCode).toBe(404);
   });
 
   it('limits the number of addresses tried from a network', async () => {
     await setOpen(true);
     const codes = [];
-    for (let index = 0; index < 11; index += 1) codes.push((await signUp(admin)).statusCode);
-    expect(codes).toEqual([...Array<number>(10).fill(409), 429]);
+    // The administrator already signed up from the same network.
+    for (let index = 0; index < 10; index += 1) codes.push((await signUp(admin)).statusCode);
+    expect(codes).toEqual([...Array<number>(9).fill(422), 429]);
   });
 
   it('refuses a malformed setting', async () => {

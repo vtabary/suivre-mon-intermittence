@@ -1,9 +1,5 @@
 import { schema } from '@smi/db';
-import {
-  createdInvitationSchema,
-  createdPasswordResetSchema,
-  managedAccountsSchema,
-} from '@smi/schemas';
+import { createdPasswordResetSchema, managedAccountsSchema } from '@smi/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { passwordResetLifetime } from '../auth/password-resets.ts';
 import { admin, createTestServer, type TestBrowser, type TestServer } from '../test-server.ts';
@@ -24,10 +20,7 @@ beforeEach(async () => {
   server = createTestServer();
   browser = await server.setup();
   vi.setSystemTime(Date.now() + 1000);
-  const invitation = await browser.send('POST', '/api/admin/invitations', { label: '' });
-  const { token } = createdInvitationSchema.parse(invitation.json());
-  member = server.browser();
-  await member.send('POST', '/api/accounts', { token, ...guest });
+  member = await server.addMember(guest);
   const accounts = await list();
   adminId = accounts[0]?.id ?? '';
   memberId = accounts[1]?.id ?? '';
@@ -38,7 +31,7 @@ afterEach(async () => {
 });
 
 const setDisabled = (disabled: boolean, id = memberId) =>
-  browser.send('PUT', `/api/admin/accounts/${id}`, { disabled });
+  browser.auth(disabled ? '/admin/ban-user' : '/admin/unban-user', { userId: id });
 
 async function createLink(): Promise<string> {
   const response = await browser.send('POST', `/api/admin/accounts/${memberId}/password-reset`);
@@ -49,31 +42,30 @@ async function createLink(): Promise<string> {
 const check = (token: string) =>
   server.browser().send('POST', '/api/password-resets/check', { token });
 
-const reset = (token: string, password = newPassword, from = server.browser()) =>
-  from.send('POST', '/api/password-resets', { token, password });
+const reset = (token: string, password = newPassword) =>
+  server.browser().auth('/reset-password', { token, newPassword: password });
 
-const signIn = (account = guest) => server.browser().send('POST', '/api/session', account);
+const signIn = (account = guest) => server.browser().auth('/sign-in/email', account);
 
-const isSignedIn = async (from: TestBrowser) =>
-  (await from.send('GET', '/api/account/sessions')).statusCode === 200;
+const isSignedIn = (from: TestBrowser) => from.isSignedIn();
 
 async function expectInvalid(token: string) {
   for (const response of [await check(token), await reset(token)]) {
-    expect(response.statusCode).toBe(404);
-    expect(response.json()).toMatchObject({ code: 'invalid_password_reset' });
+    expect(response.json()).toMatchObject({ code: 'INVALID_TOKEN' });
   }
 }
 
 it('refuses every action of the administrator to visitors and other accounts', async () => {
   for (const [from, status, code] of [
-    [server.browser(), 401, 'unauthenticated'],
-    [member, 403, 'forbidden'],
+    [server.browser(), 401, 'UNAUTHORIZED'],
+    [member, 403, 'FORBIDDEN'],
   ] as const) {
     for (const response of [
       await from.send('GET', '/api/admin/settings'),
       await from.send('PUT', '/api/admin/settings', { openRegistration: true }),
       await from.send('GET', '/api/admin/accounts'),
-      await from.send('PUT', `/api/admin/accounts/${memberId}`, { disabled: true }),
+      await from.auth('/admin/ban-user', { userId: memberId }),
+      await from.auth('/admin/unban-user', { userId: memberId }),
       await from.send('POST', `/api/admin/accounts/${memberId}/password-reset`),
     ]) {
       expect(response.statusCode).toBe(status);
@@ -96,15 +88,15 @@ it('lists the accounts without anything secret', async () => {
 
 describe('disabled account', () => {
   it('is signed out at once and cannot sign in until it is enabled again', async () => {
-    expect((await setDisabled(true)).statusCode).toBe(204);
+    expect((await setDisabled(true)).statusCode).toBe(200);
     expect((await list())[1]?.disabled).toBe(true);
     expect(await isSignedIn(member)).toBe(false);
     const refused = await signIn();
     expect(refused.statusCode).toBe(403);
-    expect(refused.json()).toMatchObject({ code: 'account_disabled' });
+    expect(refused.json()).toMatchObject({ code: 'BANNED_USER' });
     expect(refused.cookies).toEqual([]);
 
-    expect((await setDisabled(false)).statusCode).toBe(204);
+    expect((await setDisabled(false)).statusCode).toBe(200);
     expect(await isSignedIn(member)).toBe(false);
     expect((await signIn()).statusCode).toBe(200);
   });
@@ -113,7 +105,7 @@ describe('disabled account', () => {
     await setDisabled(true);
     const response = await signIn({ ...guest, password: 'wrong' });
     expect(response.statusCode).toBe(401);
-    expect(response.json()).toMatchObject({ code: 'invalid_credentials' });
+    expect(response.json()).toMatchObject({ code: 'INVALID_EMAIL_OR_PASSWORD' });
   });
 
   it('stays closed when it is disabled during a sign-in', async () => {
@@ -139,34 +131,28 @@ describe('disabled account', () => {
 });
 
 it('protects the administrator, and reports unknown accounts', async () => {
+  expect((await setDisabled(true, adminId)).statusCode).toBe(400);
+  expect((await setDisabled(true, 'unknown')).statusCode).toBe(404);
   for (const [id, status, code] of [
-    [adminId, 409, 'administrator_account'],
-    ['unknown', 404, 'not_found'],
+    [adminId, 409, 'ADMINISTRATOR_ACCOUNT'],
+    ['unknown', 404, 'NOT_FOUND'],
   ] as const) {
-    for (const response of [
-      await setDisabled(true, id),
-      await browser.send('POST', `/api/admin/accounts/${id}/password-reset`),
-    ]) {
-      expect(response.statusCode).toBe(status);
-      expect(response.json()).toMatchObject({ code });
-    }
+    const response = await browser.send('POST', `/api/admin/accounts/${id}/password-reset`);
+    expect(response.statusCode).toBe(status);
+    expect(response.json()).toMatchObject({ code });
   }
   expect(await isSignedIn(browser)).toBe(true);
 });
 
 describe('password reset', () => {
-  it('replaces the password, signs out the other devices and opens a session', async () => {
+  it('replaces the password and signs out the devices of the account', async () => {
     const token = await createLink();
     expect((await check(token)).json()).toMatchObject({ email: guest.email });
     expect(await isSignedIn(member)).toBe(true);
     const stored = server.database.db.select().from(schema.verification).all();
     expect(JSON.stringify(stored)).not.toContain(token);
 
-    const phone = server.browser();
-    const response = await reset(token, newPassword, phone);
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ account: { id: memberId, role: 'member' } });
-    expect(await isSignedIn(phone)).toBe(true);
+    expect((await reset(token)).statusCode).toBe(200);
     expect(await isSignedIn(member)).toBe(false);
     expect(await isSignedIn(browser)).toBe(true);
     expect((await signIn()).statusCode).toBe(401);
@@ -176,7 +162,7 @@ describe('password reset', () => {
   it('works only once, even with simultaneous requests', async () => {
     const token = await createLink();
     const responses = await Promise.all([reset(token), reset(token), reset(token)]);
-    expect(responses.map(({ statusCode }) => statusCode).sort()).toEqual([200, 404, 404]);
+    expect(responses.map(({ statusCode }) => statusCode).sort()).toEqual([200, 400, 400]);
     await expectInvalid(token);
   });
 
@@ -198,7 +184,7 @@ describe('password reset', () => {
   it('cancels the link when the password is changed in the meantime', async () => {
     const token = await createLink();
     const body = { currentPassword: guest.password, newPassword };
-    expect((await member.send('PUT', '/api/account/password', body)).statusCode).toBe(204);
+    expect((await member.auth('/change-password', body)).statusCode).toBe(200);
     await expectInvalid(token);
   });
 
@@ -206,6 +192,13 @@ describe('password reset', () => {
     const token = await createLink();
     expect((await reset(token, 'short')).statusCode).toBe(400);
     expect((await reset(token)).statusCode).toBe(200);
+  });
+
+  it('lets someone who tried too many passwords in', async () => {
+    for (let index = 0; index < 6; index += 1) await signIn({ ...guest, password: 'wrong' });
+    expect((await signIn()).statusCode).toBe(429);
+    await reset(await createLink());
+    expect((await signIn({ ...guest, password: newPassword })).statusCode).toBe(200);
   });
 
   it.each(['', 'unknown'])('refuses the token "%s"', (token) => expectInvalid(token));

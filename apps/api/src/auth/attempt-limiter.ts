@@ -1,6 +1,4 @@
 import { isIPv6 } from 'node:net';
-import type { FastifyReply } from 'fastify';
-import { HttpError } from '../http.ts';
 
 interface Window {
   count: number;
@@ -32,12 +30,6 @@ export class AttemptLimiter {
     return 0;
   }
 
-  /** Forgets one attempt, when it turned out to be legitimate. */
-  refund(key: string): void {
-    const current = this.#windows.get(key);
-    if (current && current.count > 0) current.count -= 1;
-  }
-
   reset(key: string): void {
     this.#windows.delete(key);
   }
@@ -63,10 +55,4 @@ export function networkOf(address: string): string {
     .slice(0, 4)
     .map((group) => parseInt(group, 16).toString(16))
     .join(':');
-}
-
-/** Builds the error of a blocked attempt, and tells the client when to try again. */
-export function tooManyAttempts(reply: FastifyReply, wait: number): HttpError {
-  reply.header('retry-after', Math.ceil(wait / 1000));
-  return new HttpError(429, 'too_many_attempts', 'Too many attempts');
 }

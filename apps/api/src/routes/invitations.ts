@@ -1,11 +1,13 @@
 import {
   invitationRequestSchema,
+  linkCheckRequestSchema,
   type CreatedInvitation,
+  type InvitationCheck,
   type Invitation as InvitationView,
 } from '@smi/schemas';
 import type { FastifyInstance } from 'fastify';
 import type { Emails } from '../email/emails.ts';
-import { emailUnavailable, HttpError, parseBody } from '../http.ts';
+import { emailUnavailable, HttpError, invalidInvitation, parseBody } from '../http.ts';
 import type { Invitation, InvitationRepository } from '../repositories/invitations.ts';
 
 const toView = ({ id, label, email, createdAt, expiresAt }: Invitation): InvitationView => ({
@@ -16,12 +18,19 @@ const toView = ({ id, label, email, createdAt, expiresAt }: Invitation): Invitat
   expiresAt: expiresAt.toISOString(),
 });
 
-/** Registers the routes with which the administrator manages invitations. */
+/** Registers the management of invitations, and the route that checks a link. */
 export function registerInvitationRoutes(
   app: FastifyInstance,
   invitations: InvitationRepository,
   emails: Emails | undefined,
 ): void {
+  app.post('/api/invitations/check', { config: { public: true } }, (request): InvitationCheck => {
+    const { token } = parseBody(linkCheckRequestSchema, request.body);
+    const invitation = invitations.find(token);
+    if (!invitation) throw invalidInvitation();
+    return { email: invitation.email, expiresAt: invitation.expiresAt.toISOString() };
+  });
+
   app.get('/api/admin/invitations', (): InvitationView[] => invitations.list().map(toView));
 
   app.post('/api/admin/invitations', async (request, reply): Promise<CreatedInvitation> => {
@@ -39,7 +48,7 @@ export function registerInvitationRoutes(
 
   app.delete<{ Params: { id: string } }>('/api/admin/invitations/:id', (request, reply) => {
     if (!invitations.delete(request.params.id)) {
-      throw new HttpError(404, 'not_found', 'Unknown invitation');
+      throw new HttpError(404, 'NOT_FOUND', 'Unknown invitation');
     }
     return reply.code(204).send();
   });

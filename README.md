@@ -210,11 +210,11 @@ La base `smi.sqlite` et la clé `auth-secret` sont créées dans `DATA_DIR` au p
 
 `GET /api/health` indique l'état du serveur et de la base : code 200 si tout fonctionne, 503 sinon.
 
-Les mots de passe, les sessions et la désactivation des comptes reposent sur [Better Auth](https://www.better-auth.com), configurée dans `apps/api/src/auth/auth.ts`. Ses propres routes ne sont pas exposées : celles de l'application l'appellent, et y ajoutent les invitations, les inscriptions libres et la limite de tentatives.
+Les mots de passe, les sessions et la désactivation des comptes reposent sur [Better Auth](https://www.better-auth.com), configurée dans `apps/api/src/auth/auth.ts`. L'interface appelle ses routes, sous `/api/auth`, avec le client de la bibliothèque. Seules celles listées dans `apps/api/src/routes/auth.ts` sont ouvertes, avec leur limite de requêtes par réseau : une route ajoutée par une mise à jour, ou inutile à l'application, répond 404.
 
-La connexion OIDC (`apps/api/src/auth/oidc.ts`) utilise une seconde instance de Better Auth, créée à la première utilisation : un fournisseur en panne n'empêche ni le démarrage, ni la connexion par mot de passe. Seul le retour du fournisseur, `GET /api/oidc/callback`, est transmis à une route de la bibliothèque.
+Les règles que la bibliothèque n'a pas sont dans un plugin, `apps/api/src/auth/rules.ts` : premier compte administrateur, invitations et inscriptions libres, limite de tentatives par compte, refus d'un code de double authentification déjà utilisé, mot de passe redemandé avant d'ajouter une passkey.
 
-La double authentification (`apps/api/src/auth/two-factor.ts`) et les passkeys (`apps/api/src/routes/passkeys.ts`) reposent sur les modules de Better Auth. L'application y ajoute le refus d'un code déjà utilisé et la limite de tentatives sur le mot de passe redemandé.
+Le fournisseur OIDC (`apps/api/src/auth/oidc.ts`) n'est interrogé que lorsqu'une personne se connecte avec lui : s'il est en panne, il n'empêche ni le démarrage, ni la connexion par mot de passe.
 
 Les e-mails (`apps/api/src/email`) partent avec [Nodemailer](https://nodemailer.com), en texte seul. Ceux que personne n'attend à l'écran sont envoyés après la réponse : un serveur d'envoi en panne ne bloque rien, et la durée de la réponse ne révèle pas si un compte existe. La réponse d'un serveur qui refuse un message n'est écrite dans les journaux que pour le message d'essai, car elle peut citer le lien refusé.
 
@@ -225,7 +225,7 @@ docker run --rm -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1
 PUBLIC_URL=http://127.0.0.1:5173 SMTP_HOST=127.0.0.1 SMTP_PORT=1025 SMTP_SECURITY=none SMTP_FROM=smi@example.org pnpm serve
 ```
 
-Toute route sous `/api` exige une session, sauf si elle est déclarée avec `config: { public: true }`. Celles sous `/api/admin` sont réservées à l'administrateur. Les requêtes de modification venant d'un autre site sont refusées.
+Toute route sous `/api` exige une session, sauf si elle est déclarée avec `config: { public: true }`. Celles sous `/api/admin` et `/api/auth/admin` sont réservées à l'administrateur. Les requêtes de modification venant d'un autre site sont refusées.
 
 ### Interface
 

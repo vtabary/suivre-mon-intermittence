@@ -1,7 +1,10 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { schema } from '@smi/db';
-import { oidcRedirectSchema, type InstanceSettings } from '@smi/schemas';
-import type { LightMyRequestResponse } from 'fastify';
+import { signInMethodsSchema, type InstanceSettings } from '@smi/schemas';
+import type { InjectOptions, LightMyRequestResponse } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { oidcProviderId } from '../auth/oidc.ts';
 import { startTestProvider, type Person, type TestProvider } from '../test-provider.ts';
 import { admin, createTestServer, type TestBrowser, type TestServer } from '../test-server.ts';
 
@@ -41,12 +44,25 @@ const identities = () =>
     .all()
     .filter(({ providerId }) => providerId !== 'credential');
 
+const startBody = {
+  callbackURL: '/',
+  errorCallbackURL: '/connexion-externe',
+  disableRedirect: true,
+};
+const startSignIn = (browser: TestBrowser, body: object = {}, options?: InjectOptions) =>
+  browser.auth(
+    '/sign-in/social',
+    { provider: oidcProviderId(provider.config), ...startBody, ...body },
+    options,
+  );
+
 /** Asks for the address of the provider, and keeps the cookie that protects the exchange. */
-async function start(browser: TestBrowser, path = '/api/oidc/sign-in', body: object = {}) {
-  const response = await browser.send('POST', path, body);
+async function start(browser: TestBrowser, path = '/sign-in/social', body: object = {}) {
+  const providerId = oidcProviderId(provider.config);
+  const response = await browser.auth(path, { provider: providerId, ...startBody, ...body });
   expect(response.statusCode).toBe(200);
   const cookie = response.cookies.find(({ name }) => name === 'smi.oauth_state');
-  return { ...oidcRedirectSchema.parse(response.json()), state: cookie };
+  return { url: response.json<{ url: string }>().url, state: cookie };
 }
 
 type Started = Awaited<ReturnType<typeof start>>;
@@ -59,28 +75,29 @@ const comeBack = (browser: TestBrowser, { state }: Started, path: string) =>
   });
 
 async function signIn(person: Person, browser = server.browser(), body: object = {}) {
-  const started = await start(browser, '/api/oidc/sign-in', body);
+  const started = await start(browser, '/sign-in/social', body);
   return comeBack(browser, started, provider.authorize(started.url, person));
 }
 
 async function link(person: Person, browser: TestBrowser) {
-  const started = await start(browser, '/api/account/oidc');
+  const started = await start(browser, '/link-social', { callbackURL: '/reglages' });
   return comeBack(browser, started, provider.authorize(started.url, person));
 }
 
-const statusOf = async (browser: TestBrowser) =>
-  (await browser.send('GET', '/api/session')).json<{ status: string; account?: object }>();
+const statusOf = (browser: TestBrowser) => browser.state();
 
 function expectFailure(response: LightMyRequestResponse, code: string) {
   expect(response.statusCode).toBe(302);
-  expect(response.headers.location).toBe(`/connexion-externe#${code}`);
+  const location = new URL(String(response.headers.location), 'http://localhost');
+  expect(location.pathname).toBe('/connexion-externe');
+  expect(location.searchParams.get('error')).toBe(code);
   expect(response.cookies.some(({ name }) => name === 'smi.session_token')).toBe(false);
 }
 
 describe('registration with OpenID Connect', () => {
   it('refuses a stranger by default, even when local registration is open', async () => {
     await change({ openRegistration: true });
-    expectFailure(await signIn(camille), 'registration_closed');
+    expectFailure(await signIn(camille), 'REGISTRATION_CLOSED');
     expect(users()).toHaveLength(1);
   });
 
@@ -114,23 +131,25 @@ describe('registration with OpenID Connect', () => {
 
   it('accepts an invitation, which works only once', async () => {
     const { token: invitationToken } = await invite();
+    const additionalData = { invitationToken };
     const browser = server.browser();
-    expect((await signIn(camille, browser, { invitationToken })).headers.location).toBe('/');
+    expect((await signIn(camille, browser, { additionalData })).headers.location).toBe('/');
     expect((await statusOf(browser)).status).toBe('signed-in');
 
-    const again = await server.browser().send('POST', '/api/oidc/sign-in', { invitationToken });
-    expect(again.statusCode).toBe(404);
-    expect(again.json()).toMatchObject({ code: 'invalid_invitation' });
+    const other = { sub: '43', email: 'other@example.org' };
+    expectFailure(await signIn(other, server.browser(), { additionalData }), 'INVALID_INVITATION');
   });
 
   it('refuses an invitation revoked while the browser is at the provider', async () => {
     await change({ openOidcRegistration: true });
     const { token: invitationToken, invitation } = await invite();
     const browser = server.browser();
-    const started = await start(browser, '/api/oidc/sign-in', { invitationToken });
+    const started = await start(browser, '/sign-in/social', {
+      additionalData: { invitationToken },
+    });
     await administrator.send('DELETE', `/api/admin/invitations/${invitation.id}`);
     const response = await comeBack(browser, started, provider.authorize(started.url, camille));
-    expectFailure(response, 'invalid_invitation');
+    expectFailure(response, 'INVALID_INVITATION');
     expect(users()).toHaveLength(1);
   });
 
@@ -138,21 +157,24 @@ describe('registration with OpenID Connect', () => {
     await change({ openOidcRegistration: true });
     await signIn(camille);
     const { token: invitationToken } = await invite();
-    await signIn(camille, server.browser(), { invitationToken });
+    await signIn(camille, server.browser(), { additionalData: { invitationToken } });
     expect((await administrator.send('GET', '/api/admin/invitations')).json()).toHaveLength(1);
   });
 
   it('never gives access to a local account that has the same address', async () => {
     await change({ openOidcRegistration: true });
     const response = await signIn({ ...camille, email: admin.email });
-    expectFailure(response, 'oidc_account_not_linked');
+    expectFailure(response, 'account_not_linked');
     expect(identities()).toEqual([]);
   });
 
-  it.each([undefined, 'not an address'])('refuses the address "%s"', async (email) => {
+  it.each([
+    [undefined, 'email_not_found'],
+    ['not an address', 'INVALID_EMAIL'],
+  ])('refuses the address "%s"', async (email, code) => {
     await change({ openOidcRegistration: true });
     const person: Person = { sub: '42', ...(email !== undefined && { email }) };
-    expectFailure(await signIn(person), 'oidc_email_missing');
+    expectFailure(await signIn(person), code);
     expect(users()).toHaveLength(1);
   });
 
@@ -161,7 +183,7 @@ describe('registration with OpenID Connect', () => {
     const browser = empty.browser();
     const started = await start(browser);
     const response = await comeBack(browser, started, provider.authorize(started.url, camille));
-    expectFailure(response, 'registration_closed');
+    expectFailure(response, 'REGISTRATION_CLOSED');
     expect(await statusOf(browser)).toEqual({ status: 'setup-required' });
     await empty.close();
   });
@@ -191,9 +213,9 @@ describe('protection of the exchange', () => {
     const started = await start(server.browser());
     const path = provider.authorize(started.url, camille);
     const other = await start(server.browser());
-    expectFailure(await comeBack(server.browser(), other, path), 'oidc_expired');
+    expectFailure(await comeBack(server.browser(), other, path), 'state_mismatch');
     const none = { ...started, state: undefined };
-    expectFailure(await comeBack(server.browser(), none, path), 'oidc_expired');
+    expectFailure(await comeBack(server.browser(), none, path), 'state_mismatch');
     expect(users()).toHaveLength(1);
   });
 
@@ -207,7 +229,7 @@ describe('protection of the exchange', () => {
     ['missing token', { omitIdToken: true }],
   ])('refuses an invalid token: %s', async (_name, faults) => {
     Object.assign(provider.faults, faults);
-    expectFailure(await signIn(camille), 'oidc_failed');
+    expectFailure(await signIn(camille), 'unable_to_get_user_info');
     expect(users()).toHaveLength(1);
   });
 
@@ -215,16 +237,16 @@ describe('protection of the exchange', () => {
     const started = await start(server.browser());
     const state = new URL(started.url).searchParams.get('state') ?? '';
     const path = `/api/oidc/callback?error=access_denied&state=${state}`;
-    expectFailure(await comeBack(server.browser(), started, path), 'oidc_cancelled');
+    expectFailure(await comeBack(server.browser(), started, path), 'access_denied');
   });
 
   it('refuses a disabled account', async () => {
     const browser = server.browser();
     await signIn(camille, browser);
     const id = users()[1]?.id ?? '';
-    await administrator.send('PUT', `/api/admin/accounts/${id}`, { disabled: true });
+    await administrator.auth('/admin/ban-user', { userId: id });
     expect((await statusOf(browser)).status).toBe('signed-out');
-    expectFailure(await signIn(camille), 'account_disabled');
+    expectFailure(await signIn(camille), 'BANNED_USER');
   });
 
   it('does not recognize the same subject of another provider', async () => {
@@ -232,7 +254,7 @@ describe('protection of the exchange', () => {
     const [identity] = identities();
     server.database.db.update(schema.account).set({ providerId: 'oidc-another' }).run();
     expect(identity?.providerId).not.toBe('oidc-another');
-    expectFailure(await signIn(camille), 'oidc_account_not_linked');
+    expectFailure(await signIn(camille), 'account_not_linked');
   });
 
   it('keeps the codes and the secret out of the logs', async () => {
@@ -242,10 +264,10 @@ describe('protection of the exchange', () => {
     const browser = logged.browser();
     const started = await start(browser);
     const path = provider.authorize(started.url, camille);
-    expectFailure(await comeBack(browser, started, path), 'registration_closed');
+    expectFailure(await comeBack(browser, started, path), 'REGISTRATION_CLOSED');
     await logged.close();
-    expect(logs).toContain('/api/oidc/sign-in');
-    expect(logs).toContain('registration_closed');
+    expect(logs).toContain('/sign-in/social');
+    expect(logs).toContain('REGISTRATION_CLOSED');
     const { searchParams } = new URL(path, 'http://localhost');
     for (const secret of [searchParams.get('code'), provider.config.clientSecret]) {
       expect(logs).not.toContain(secret);
@@ -253,42 +275,50 @@ describe('protection of the exchange', () => {
   });
 
   it('refuses to start from another website', async () => {
-    const response = await server
-      .browser()
-      .send('POST', '/api/oidc/sign-in', {}, { headers: { 'sec-fetch-site': 'cross-site' } });
-    expect(response.statusCode).toBe(403);
+    const headers = { 'sec-fetch-site': 'cross-site' };
+    expect((await startSignIn(server.browser(), {}, { headers })).statusCode).toBe(403);
+  });
+
+  it('only accepts the exchange through the browser, and sends back to the application', async () => {
+    const idToken = { token: 'a token of the provider' };
+    expect((await startSignIn(server.browser(), { idToken })).statusCode).toBe(400);
+    expect(
+      (await startSignIn(administrator, { callbackURL: 'https://evil.example' })).statusCode,
+    ).toBe(403);
   });
 
   it('reserves the cookies for HTTPS behind a proxy', async () => {
     const proxied = createTestServer({ oidc: provider.config, trustedProxies: ['127.0.0.1'] });
-    const response = await proxied
-      .browser()
-      .send('POST', '/api/oidc/sign-in', {}, { headers: { 'x-forwarded-proto': 'https' } });
+    const headers = { 'x-forwarded-proto': 'https' };
+    const response = await startSignIn(proxied.browser(), {}, { headers });
     expect(response.cookies[0]).toMatchObject({ name: 'smi.oauth_state', secure: true });
     await proxied.close();
   });
 });
 
 describe('link with an existing account', () => {
-  const methods = async (browser: TestBrowser): Promise<unknown> =>
-    (await browser.send('GET', '/api/account/sign-in-methods')).json();
+  const linked = { accountId: expect.any(String) as string };
+  const methods = async (browser: TestBrowser) =>
+    signInMethodsSchema.parse((await browser.send('GET', '/api/account/sign-in-methods')).json());
+  const unlink = async (browser: TestBrowser) =>
+    browser.auth('/unlink-account', { accountId: (await methods(browser)).oidc?.accountId });
 
   it('links, signs in, then unlinks', async () => {
     expect(await methods(administrator)).toEqual({
       password: true,
-      oidc: { label: 'Test', linked: false },
+      oidc: { label: 'Test', accountId: null },
       twoFactor: null,
     });
     expect((await link(camille, administrator)).headers.location).toBe('/reglages');
-    expect(await methods(administrator)).toMatchObject({ oidc: { linked: true } });
+    expect(await methods(administrator)).toMatchObject({ oidc: linked });
 
     const phone = server.browser();
     await signIn(camille, phone);
     expect(await statusOf(phone)).toMatchObject({ account: { email: admin.email, role: 'admin' } });
 
-    expect((await administrator.send('DELETE', '/api/account/oidc')).statusCode).toBe(204);
-    expect(await methods(administrator)).toMatchObject({ oidc: { linked: false } });
-    expectFailure(await signIn(camille), 'registration_closed');
+    expect((await unlink(administrator)).statusCode).toBe(200);
+    expect(await methods(administrator)).toMatchObject({ oidc: { accountId: null } });
+    expectFailure(await signIn(camille), 'REGISTRATION_CLOSED');
   });
 
   it('leaves the second factor to the provider', async () => {
@@ -302,15 +332,15 @@ describe('link with an existing account', () => {
   it('refuses an identity linked to someone else', async () => {
     await change({ openOidcRegistration: true });
     await signIn(camille);
-    expectFailure(await link(camille, administrator), 'oidc_already_linked');
-    expect(await methods(administrator)).toMatchObject({ oidc: { linked: false } });
+    expectFailure(await link(camille, administrator), 'account_already_linked_to_different_user');
+    expect(await methods(administrator)).toMatchObject({ oidc: { accountId: null } });
   });
 
   it('refuses to finish a link after signing out', async () => {
-    const started = await start(administrator, '/api/account/oidc');
-    await administrator.send('DELETE', '/api/session');
+    const started = await start(administrator, '/link-social');
+    await administrator.auth('/sign-out', {});
     const path = provider.authorize(started.url, camille);
-    expectFailure(await comeBack(administrator, started, path), 'oidc_failed');
+    expectFailure(await comeBack(administrator, started, path), 'unable_to_link_account');
     expect(identities()).toEqual([]);
   });
 
@@ -319,25 +349,29 @@ describe('link with an existing account', () => {
     const browser = server.browser();
     await signIn(camille, browser);
     expect(await methods(browser)).toMatchObject({ password: false });
-    const unlink = () => browser.send('DELETE', '/api/account/oidc');
-    expect((await unlink()).json()).toMatchObject({ code: 'password_required' });
+    expect((await unlink(browser)).json()).toMatchObject({ code: 'FAILED_TO_UNLINK_LAST_ACCOUNT' });
     const passwords = { currentPassword: 'anything', newPassword: 'a long password' };
-    const changed = await browser.send('PUT', '/api/account/password', passwords);
-    expect(changed.json()).toMatchObject({ code: 'password_required' });
+    const changed = await browser.auth('/change-password', passwords);
+    expect(changed.json()).toMatchObject({ code: 'CREDENTIAL_ACCOUNT_NOT_FOUND' });
 
     const id = users()[1]?.id ?? '';
     const reset = await administrator.send('POST', `/api/admin/accounts/${id}/password-reset`);
     const { token } = reset.json<{ token: string }>();
-    await browser.send('POST', '/api/password-resets', { token, password: 'a long password' });
-    expect(await methods(browser)).toMatchObject({ password: true, oidc: { linked: true } });
-    expect((await unlink()).statusCode).toBe(204);
+    const newPassword = 'a long password';
+    await browser.auth('/reset-password', { token, newPassword });
+    await browser.auth('/sign-in/email', { email: 'camille@example.org', password: newPassword });
+    expect(await methods(browser)).toMatchObject({ password: true, oidc: linked });
+    const password = server.database.db.select().from(schema.account).all().at(-1);
+    const removal = await browser.auth('/unlink-account', { accountId: password?.id });
+    expect(removal.statusCode).toBe(409);
+    expect((await unlink(browser)).statusCode).toBe(200);
     expect((await statusOf(browser)).status).toBe('signed-in');
   });
 
   it.each([
     ['GET', '/api/account/sign-in-methods'],
-    ['POST', '/api/account/oidc'],
-    ['DELETE', '/api/account/oidc'],
+    ['POST', '/api/auth/link-social'],
+    ['POST', '/api/auth/unlink-account'],
   ] as const)('requires a session: %s %s', async (method, url) => {
     expect((await server.browser().send(method, url)).statusCode).toBe(401);
   });
@@ -354,17 +388,34 @@ describe('state of the provider', () => {
     await provider.close();
     const status = await administrator.send('GET', '/api/admin/oidc');
     expect(status.json()).toMatchObject({ reachable: false });
-    const response = await server.browser().send('POST', '/api/oidc/sign-in', {});
-    expect(response.statusCode).toBe(502);
-    expect(response.json()).toMatchObject({ code: 'oidc_unavailable' });
-    expect((await server.browser().send('POST', '/api/session', admin)).statusCode).toBe(200);
+    // As after a restart: the provider was never reached.
+    const restarted = createTestServer({ oidc: provider.config });
+    await restarted.setup();
+    const response = await startSignIn(restarted.browser());
+    await restarted.close();
+    expect(response.json()).toMatchObject({ code: 'PROVIDER_NOT_FOUND' });
+    expect((await server.browser().auth('/sign-in/email', admin)).statusCode).toBe(200);
+  });
+
+  it('does not delay a password when it accepts connections without answering', async () => {
+    const silent = createServer(() => undefined);
+    await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
+    const { port } = silent.address() as AddressInfo;
+    const issuer = `http://127.0.0.1:${String(port)}`;
+    const waiting = createTestServer({ oidc: { ...provider.config, issuer } });
+    await waiting.setup();
+    const response = await waiting.browser().auth('/sign-in/email', admin);
+    expect(response.statusCode).toBe(200);
+    silent.closeAllConnections();
+    silent.close();
+    await waiting.close();
   });
 
   it('tells visitors how to sign in', async () => {
     const options = await server.browser().send('GET', '/api/sign-in-options');
     expect(options.json()).toEqual({
       openRegistration: false,
-      oidc: { label: 'Test' },
+      oidc: { label: 'Test', providerId: oidcProviderId(provider.config) },
       emailEnabled: false,
       passkeyOrigin: null,
     });
@@ -377,7 +428,7 @@ describe('state of the provider', () => {
       oidc: null,
     });
     expect((await browser.send('GET', '/api/admin/oidc')).json()).toBeNull();
-    expect((await browser.send('POST', '/api/oidc/sign-in', {})).statusCode).toBe(404);
+    expect((await startSignIn(browser)).statusCode).toBe(404);
     await local.close();
   });
 });

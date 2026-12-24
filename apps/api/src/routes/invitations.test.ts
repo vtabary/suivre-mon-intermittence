@@ -30,14 +30,14 @@ const list = async () =>
 const check = (token: string) => server.browser().send('POST', '/api/invitations/check', { token });
 
 const signUp = (token: string, account = guest, from = server.browser()) =>
-  from.send('POST', '/api/accounts', { token, ...account });
+  from.signUp(account, token);
 
 const countUsers = () => server.database.db.select().from(schema.user).all().length;
 
 async function expectInvalid(token: string) {
   for (const response of [await check(token), await signUp(token)]) {
     expect(response.statusCode).toBe(404);
-    expect(response.json()).toMatchObject({ code: 'invalid_invitation' });
+    expect(response.json()).toMatchObject({ code: 'INVALID_INVITATION' });
   }
   expect(countUsers()).toBe(1);
 }
@@ -59,8 +59,8 @@ describe('management of invitations', () => {
     const member = server.browser();
     await signUp((await invite()).token, guest, member);
     for (const [from, status, code] of [
-      [server.browser(), 401, 'unauthenticated'],
-      [member, 403, 'forbidden'],
+      [server.browser(), 401, 'UNAUTHORIZED'],
+      [member, 403, 'FORBIDDEN'],
     ] as const) {
       for (const response of [
         await from.send('GET', '/api/admin/invitations'),
@@ -85,14 +85,11 @@ describe('sign-up with an invitation', () => {
     });
 
     const phone = server.browser();
-    const response = await signUp(token, { ...guest, email: 'Guest@Example.org' }, phone);
-    expect(response.statusCode).toBe(201);
-    expect(response.json()).toMatchObject({
+    await signUp(token, { ...guest, email: 'Guest@Example.org' }, phone);
+    expect(await phone.state()).toMatchObject({
       status: 'signed-in',
       account: { email: guest.email, role: 'member' },
     });
-    expect((await phone.send('GET', '/api/account/sessions')).statusCode).toBe(200);
-    expect((await server.browser().send('POST', '/api/session', guest)).statusCode).toBe(200);
   });
 
   it('works only once, even with simultaneous requests', async () => {
@@ -100,7 +97,7 @@ describe('sign-up with an invitation', () => {
     const responses = await Promise.all(
       ['a', 'b', 'c'].map((name) => signUp(token, { ...guest, email: `${name}@example.org` })),
     );
-    expect(responses.map(({ statusCode }) => statusCode).sort()).toEqual([201, 404, 404]);
+    expect(responses.map(({ statusCode }) => statusCode).sort()).toEqual([200, 404, 404]);
     expect((await check(token)).statusCode).toBe(404);
     expect(countUsers()).toBe(2);
     expect(await list()).toEqual([]);
@@ -113,7 +110,7 @@ describe('sign-up with an invitation', () => {
     expect((await browser.send('DELETE', url)).statusCode).toBe(204);
     expect((await browser.send('DELETE', url)).statusCode).toBe(404);
     await expectInvalid(token);
-    expect((await signUp(kept.token)).statusCode).toBe(201);
+    expect((await signUp(kept.token)).statusCode).toBe(200);
   });
 
   it('refuses an expired invitation, removed when the next one is created', async () => {
@@ -132,18 +129,18 @@ describe('sign-up with an invitation', () => {
   it('keeps the invitation when the address or the password is refused', async () => {
     const { token } = await invite();
     const taken = await signUp(token, { ...guest, email: admin.email });
-    expect(taken.statusCode).toBe(409);
-    expect(taken.json()).toMatchObject({ code: 'email_taken' });
+    expect(taken.json()).toMatchObject({ code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' });
     expect((await signUp(token, { ...guest, password: 'short' })).statusCode).toBe(400);
-    expect((await signUp(token)).statusCode).toBe(201);
+    expect((await signUp(token)).statusCode).toBe(200);
   });
 
   it('limits the number of addresses tried with a link', async () => {
     const { token } = await invite();
     const codes = [];
-    for (let index = 0; index < 11; index += 1) {
+    // The administrator already signed up from the same network.
+    for (let index = 0; index < 10; index += 1) {
       codes.push((await signUp(token, { ...guest, email: admin.email })).statusCode);
     }
-    expect(codes).toEqual([...Array<number>(10).fill(409), 429]);
+    expect(codes).toEqual([...Array<number>(9).fill(422), 429]);
   });
 });

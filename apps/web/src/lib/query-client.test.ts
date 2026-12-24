@@ -29,7 +29,7 @@ describe('failed query', () => {
   });
 
   it('is not tried again when the server explains its refusal', async () => {
-    const error = new ApiError('not_found');
+    const error = new ApiError('NOT_FOUND');
     const { client, queryFn, result } = failingQuery(error);
     await expect(result).rejects.toBe(error);
     expect(queryFn).toHaveBeenCalledTimes(1);
@@ -37,7 +37,7 @@ describe('failed query', () => {
   });
 
   it('signs out when the session has ended', async () => {
-    const { client, result } = failingQuery(new ApiError('unauthenticated'));
+    const { client, result } = failingQuery(new ApiError('UNAUTHORIZED'));
     await expect(result).rejects.toThrow();
     expect(client.getQueryData(sessionQuery.queryKey)).toEqual({ status: 'signed-out' });
   });

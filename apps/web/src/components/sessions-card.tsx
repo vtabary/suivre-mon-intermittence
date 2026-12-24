@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { openSessionsQuery, revokeOtherSessions, revokeSession } from '@/lib/account';
-import { ApiError, describeError } from '@/lib/api';
+import { describeError } from '@/lib/api';
 import { formatDateTime } from '@/lib/date';
 import { describeDevice } from '@/lib/device';
 
@@ -13,14 +13,9 @@ export function SessionsCard() {
   const client = useQueryClient();
   const sessions = useQuery(openSessionsQuery);
   const revocation = useMutation({
-    mutationFn: async (id: string) => {
-      try {
-        await (id === 'others' ? revokeOtherSessions() : revokeSession(id));
-      } catch (error) {
-        // The session ended in the meantime: the result is the one expected.
-        if (!(error instanceof ApiError && error.code === 'not_found')) throw error;
-      }
-    },
+    // Without a session, signs out all the others.
+    mutationFn: (token?: string) =>
+      token === undefined ? revokeOtherSessions() : revokeSession(token),
     onSettled: () => client.invalidateQueries({ queryKey: openSessionsQuery.queryKey }),
   });
   const error = revocation.error ?? sessions.error;
@@ -37,14 +32,14 @@ export function SessionsCard() {
       </CardHeader>
       <CardContent className="grid gap-4">
         <ul className="divide-y">
-          {sessions.data?.map(({ id, current, userAgent, lastSeenAt }) => {
-            const device = describeDevice(userAgent);
+          {sessions.data?.map(({ id, token, current, userAgent, updatedAt }) => {
+            const device = describeDevice(userAgent ?? null);
             return (
               <li key={id} className="flex min-h-16 items-center justify-between gap-4 py-2">
                 <div>
                   <p className="font-medium">{device}</p>
                   <p className="text-sm text-muted-foreground">
-                    Dernière activité : {formatDateTime(lastSeenAt)}
+                    Dernière activité : {formatDateTime(updatedAt)}
                   </p>
                 </div>
                 {current ? (
@@ -56,7 +51,7 @@ export function SessionsCard() {
                     aria-label={`Déconnecter ${device}`}
                     disabled={revocation.isPending}
                     onClick={() => {
-                      revocation.mutate(id);
+                      revocation.mutate(token);
                     }}
                   >
                     Déconnecter
@@ -74,7 +69,7 @@ export function SessionsCard() {
             className="justify-self-start"
             disabled={revocation.isPending}
             onClick={() => {
-              revocation.mutate('others');
+              revocation.mutate(undefined);
             }}
           >
             Déconnecter tous les autres

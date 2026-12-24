@@ -1,7 +1,4 @@
-import { openSessionsSchema } from '@smi/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { hashPassword } from '../auth/password.ts';
-import { UserRepository } from '../repositories/users.ts';
 import { admin, createTestServer, type TestBrowser, type TestServer } from '../test-server.ts';
 
 const other = { email: 'other@example.org', password: 'another password' };
@@ -16,88 +13,87 @@ afterEach(() => server.close());
 
 async function signIn(account = admin, userAgent = 'Phone'): Promise<TestBrowser> {
   const created = server.browser();
-  await created.send('POST', '/api/session', account, { headers: { 'user-agent': userAgent } });
+  await created.auth('/sign-in/email', account, { headers: { 'user-agent': userAgent } });
   return created;
 }
 
-async function createOther(): Promise<void> {
-  const passwordHash = await hashPassword(other.password);
-  new UserRepository(server.database.db).createMember(other.email, passwordHash);
+interface ListedSession {
+  token: string;
+  userAgent: string;
+  ipAddress: string | null;
 }
 
-async function listSessions(from: TestBrowser) {
-  return openSessionsSchema.parse((await from.send('GET', '/api/account/sessions')).json());
-}
+const listSessions = async (from: TestBrowser) =>
+  (await from.auth('/list-sessions')).json<ListedSession[]>();
 
-const isSignedIn = async (from: TestBrowser) =>
-  (await from.send('GET', '/api/account/sessions')).statusCode === 200;
+const findPhone = async (from: TestBrowser) =>
+  (await listSessions(from)).find(({ userAgent }) => userAgent === 'Phone');
 
 describe('sessions of an account', () => {
-  it('lists them and tells which one is current', async () => {
+  it('lists them, without the address of the device nor what opens the session', async () => {
     const phone = await signIn();
-    const sessions = await listSessions(phone);
-    expect(sessions).toHaveLength(2);
-    expect(sessions.find(({ current }) => current)?.userAgent).toBe('Phone');
+    expect(await listSessions(phone)).toHaveLength(2);
+    const listed = await findPhone(phone);
+    expect(listed?.ipAddress).toBeFalsy();
+    const thief = server.browser();
+    thief.cookie = listed?.token;
+    expect(await thief.isSignedIn()).toBe(false);
   });
 
   it('revokes one of them', async () => {
     const phone = await signIn();
-    const id = (await listSessions(browser)).find(({ current }) => !current)?.id ?? '';
-    expect((await browser.send('DELETE', `/api/account/sessions/${id}`)).statusCode).toBe(204);
-    expect(await isSignedIn(phone)).toBe(false);
-    expect(await isSignedIn(browser)).toBe(true);
-    expect((await browser.send('DELETE', `/api/account/sessions/${id}`)).statusCode).toBe(404);
+    const token = (await findPhone(browser))?.token;
+    await browser.auth('/revoke-session', { token });
+    expect(await phone.isSignedIn()).toBe(false);
+    expect(await browser.isSignedIn()).toBe(true);
   });
 
   it('revokes all the others', async () => {
-    const others = [await signIn(), await signIn()];
-    expect((await browser.send('DELETE', '/api/account/sessions')).statusCode).toBe(204);
-    expect(await Promise.all(others.map(isSignedIn))).toEqual([false, false]);
-    expect(await isSignedIn(browser)).toBe(true);
+    const phones = [await signIn(), await signIn()];
+    await browser.auth('/revoke-other-sessions', {});
+    for (const phone of phones) expect(await phone.isSignedIn()).toBe(false);
+    expect(await browser.isSignedIn()).toBe(true);
   });
 
-  it('never shows nor revokes those of another account', async () => {
-    await createOther();
-    const stranger = await signIn(other);
-    const id = (await listSessions(browser))[0]?.id ?? '';
+  it('does not concern the sessions of other accounts', async () => {
+    const stranger = await server.addMember(other);
+    const token = (await listSessions(browser))[0]?.token;
     expect(await listSessions(stranger)).toHaveLength(1);
-    expect((await stranger.send('DELETE', `/api/account/sessions/${id}`)).statusCode).toBe(404);
-    await stranger.send('DELETE', '/api/account/sessions');
-    expect(await isSignedIn(browser)).toBe(true);
+    await stranger.auth('/revoke-session', { token });
+    await stranger.auth('/revoke-other-sessions', {});
+    expect(await browser.isSignedIn()).toBe(true);
   });
 });
 
 describe('password change', () => {
   const newPassword = 'a brand new password';
-  const change = (currentPassword: string, from = browser) =>
-    from.send('PUT', '/api/account/password', { currentPassword, newPassword });
+  const change = (currentPassword: string, more = {}) =>
+    browser.auth('/change-password', { currentPassword, newPassword, ...more });
 
   it('replaces the password and signs out the other devices of this account only', async () => {
-    await createOther();
-    const stranger = await signIn(other);
+    const stranger = await server.addMember(other);
     const phone = await signIn();
-    expect((await change(admin.password)).statusCode).toBe(204);
+    // Whatever the request says.
+    const response = await change(admin.password, { revokeOtherSessions: false });
+    expect(response.statusCode).toBe(200);
 
-    expect(await isSignedIn(browser)).toBe(true);
-    expect(await isSignedIn(phone)).toBe(false);
-    expect(await isSignedIn(stranger)).toBe(true);
-    expect(await isSignedIn(await signIn(admin))).toBe(false);
-    expect(await isSignedIn(await signIn({ ...admin, password: newPassword }))).toBe(true);
+    expect(await browser.isSignedIn()).toBe(true);
+    expect(await phone.isSignedIn()).toBe(false);
+    expect(await stranger.isSignedIn()).toBe(true);
+    expect(await (await signIn(admin)).isSignedIn()).toBe(false);
+    expect(await (await signIn({ ...admin, password: newPassword })).isSignedIn()).toBe(true);
   });
 
   it('requires the current password, with a limited number of attempts', async () => {
     const codes = [];
     for (let index = 0; index < 5; index += 1) codes.push((await change('wrong')).statusCode);
-    expect(codes).toEqual([403, 403, 403, 403, 403]);
+    expect(codes).toEqual([400, 400, 400, 400, 400]);
     expect((await change(admin.password)).statusCode).toBe(429);
-    expect(await isSignedIn(await signIn(admin))).toBe(true);
+    expect(await (await signIn(admin)).isSignedIn()).toBe(true);
   });
 
   it('applies the rules of new passwords', async () => {
-    const response = await browser.send('PUT', '/api/account/password', {
-      currentPassword: admin.password,
-      newPassword: 'short',
-    });
-    expect(response.statusCode).toBe(400);
+    const response = await change(admin.password, { newPassword: 'short' });
+    expect(response.json()).toMatchObject({ code: 'PASSWORD_TOO_SHORT' });
   });
 });

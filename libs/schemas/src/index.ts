@@ -5,6 +5,5 @@ export * from './civil-date.ts';
 export * from './email.ts';
 export * from './health.ts';
 export * from './invitation.ts';
-export * from './oidc.ts';
+export * from './sign-in-methods.ts';
 export * from './password-reset.ts';
-export * from './second-factor.ts';

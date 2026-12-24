@@ -41,7 +41,7 @@ export function EmailConfirmationPage() {
               size="lg"
               disabled={isPending}
               onClick={() => {
-                mutate({ token });
+                mutate(token);
               }}
             >
               Confirmer mon adresse

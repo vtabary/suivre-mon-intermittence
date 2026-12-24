@@ -20,7 +20,7 @@ export interface TestMailServer {
 
 /** Token of the link in a message. */
 export const tokenIn = (message: ReceivedMessage | undefined) =>
-  /#([\w-]+)$/m.exec(message?.text ?? '')?.[1] ?? '';
+  /#([\w.-]+)$/m.exec(message?.text ?? '')?.[1] ?? '';
 
 /** Starts a mail server that keeps what it receives. */
 export async function startTestMailServer(): Promise<TestMailServer> {

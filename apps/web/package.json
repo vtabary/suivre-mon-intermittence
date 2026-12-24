@@ -16,9 +16,10 @@
     ]
   },
   "dependencies": {
-    "@simplewebauthn/browser": "^13.3.0",
+    "@better-auth/passkey": "^1.7.31",
     "@smi/schemas": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
+    "better-auth": "^1.7.31",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.95.0",

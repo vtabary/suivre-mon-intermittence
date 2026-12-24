@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
-import { describePasskeyError, signInWithPasskey } from '@/lib/passkeys';
+import { describeError } from '@/lib/api';
+import { signInWithPasskey } from '@/lib/passkeys';
 import { setSession } from '@/lib/session';
 
 /** Signs in with a passkey of this device, without typing anything. */
@@ -15,7 +16,7 @@ export function PasskeyButton() {
   });
   return (
     <div className="grid gap-4">
-      {error && <FormError>{describePasskeyError(error)}</FormError>}
+      {error && <FormError>{describeError(error)}</FormError>}
       <Button
         type="button"
         variant="outline"

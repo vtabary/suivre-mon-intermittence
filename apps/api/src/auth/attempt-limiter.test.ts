@@ -22,8 +22,6 @@ describe('AttemptLimiter', () => {
   it('forgets legitimate attempts', () => {
     const limiter = new AttemptLimiter(1, 1000);
     limiter.record('a');
-    limiter.refund('a');
-    expect(limiter.record('a')).toBe(0);
     limiter.reset('a');
     expect(limiter.record('a')).toBe(0);
   });

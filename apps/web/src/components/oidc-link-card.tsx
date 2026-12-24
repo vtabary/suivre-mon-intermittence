@@ -5,19 +5,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { signInMethodsQuery } from '@/lib/account';
 import { describeError } from '@/lib/api';
 import { linkOidc, unlinkOidc } from '@/lib/oidc';
+import { signInOptionsQuery } from '@/lib/session';
 
 /** Link between the account and the identity provider. Hidden when there is no provider. */
 export function OidcLinkCard() {
   const client = useQueryClient();
   const { data: methods } = useQuery(signInMethodsQuery);
+  const { data: options } = useQuery(signInOptionsQuery);
   const link = useMutation({ mutationFn: linkOidc });
   const unlink = useMutation({
     mutationFn: unlinkOidc,
     onSettled: () => client.invalidateQueries({ queryKey: signInMethodsQuery.queryKey }),
   });
-  if (!methods?.oidc) return null;
-  const { label, linked } = methods.oidc;
-  const action = linked ? unlink : link;
+  if (!methods?.oidc || !options?.oidc) return null;
+  const { label, accountId } = methods.oidc;
+  const { providerId } = options.oidc;
+  const linked = accountId !== null;
   const error = link.error ?? unlink.error;
 
   return (
@@ -43,9 +46,10 @@ export function OidcLinkCard() {
           <Button
             variant="outline"
             size="lg"
-            disabled={action.isPending}
+            disabled={link.isPending || unlink.isPending}
             onClick={() => {
-              action.mutate();
+              if (linked) unlink.mutate(accountId);
+              else link.mutate(providerId);
             }}
           >
             {linked ? 'Délier' : 'Lier'} mon compte

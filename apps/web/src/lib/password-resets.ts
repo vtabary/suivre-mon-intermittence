@@ -1,13 +1,8 @@
-import {
-  createdPasswordResetSchema,
-  linkPaths,
-  passwordResetCheckSchema,
-  sessionStateSchema,
-  type PasswordResetEmailRequest,
-  type PasswordResetRequest,
-} from '@smi/schemas';
+import { createdPasswordResetSchema, linkPaths, passwordResetCheckSchema } from '@smi/schemas';
 import { queryOptions } from '@tanstack/react-query';
-import { send, sendAndRead } from '@/lib/api';
+import { sendAndRead } from '@/lib/api';
+import { ask, authClient } from '@/lib/auth-client';
+import { signIn } from '@/lib/session';
 
 export const forgottenPasswordPath = '/mot-de-passe-oublie';
 
@@ -22,8 +17,8 @@ export const createPasswordReset = (accountId: string) =>
   );
 
 /** The server answers the same whether the address has an account or not. */
-export const requestPasswordReset = (body: PasswordResetEmailRequest) =>
-  send('/api/password-resets/request', { method: 'POST', body });
+export const requestPasswordReset = (email: string) =>
+  ask(authClient.requestPasswordReset({ email }));
 
 export const passwordResetCheckQuery = (token: string) =>
   queryOptions({
@@ -36,5 +31,14 @@ export const passwordResetCheckQuery = (token: string) =>
       }),
   });
 
-export const resetPassword = (body: PasswordResetRequest) =>
-  sendAndRead(sessionStateSchema, '/api/password-resets', { method: 'POST', body });
+interface PasswordReset {
+  token: string;
+  email: string;
+  password: string;
+}
+
+/** Replaces the password, then signs in with it. */
+export async function resetPassword({ token, email, password }: PasswordReset) {
+  await ask(authClient.resetPassword({ token, newPassword: password }));
+  return signIn({ email, password });
+}

@@ -1,8 +1,6 @@
 import { schema } from '@smi/db';
-import { managedAccountsSchema, passkeyOptionsSchema, passkeysSchema } from '@smi/schemas';
+import { managedAccountsSchema } from '@smi/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hashPassword } from '../auth/password.ts';
-import { UserRepository } from '../repositories/users.ts';
 import { TestPasskey } from '../test-authenticators.ts';
 import { admin, createTestServer, type TestBrowser, type TestServer } from '../test-server.ts';
 
@@ -15,59 +13,57 @@ let browser: TestBrowser;
 beforeEach(async () => {
   server = createTestServer({ passkeys });
   administrator = await server.setup();
-  const users = new UserRepository(server.database.db);
-  users.createMember(member.email, await hashPassword(member.password));
-  browser = server.browser();
-  await browser.send('POST', '/api/session', member);
+  browser = await server.addMember(member);
 });
 afterEach(async () => {
   vi.useRealTimers();
   await server.close();
 });
 
-const isSignedIn = async (from: TestBrowser) =>
-  (await from.send('GET', '/api/account/sessions')).statusCode === 200;
+const isSignedIn = (from: TestBrowser) => from.isSignedIn();
 
-const askCreation = (from = browser, password = member.password) =>
-  from.send('POST', '/api/account/passkeys/options', { password });
+const confirm = (from = browser, password = member.password) =>
+  from.auth('/confirm-password', { password });
+
+const askCreation = (from = browser) => from.auth('/passkey/generate-register-options');
 
 async function startCreation(from = browser, password = member.password): Promise<string> {
-  const response = await askCreation(from, password);
+  await confirm(from, password);
+  const response = await askCreation(from);
   expect(response.statusCode).toBe(200);
-  return passkeyOptionsSchema.parse(response.json()).challenge;
+  return response.json<{ challenge: string }>().challenge;
 }
 
 const finishCreation = (credential: object, from = browser) =>
-  from.send('POST', '/api/account/passkeys', { credential, name: 'Phone' });
+  from.auth('/passkey/verify-registration', { response: credential, name: 'Phone' });
 
 async function add(from = browser, password = member.password): Promise<TestPasskey> {
   const passkey = new TestPasskey(passkeys);
   const challenge = await startCreation(from, password);
-  expect((await finishCreation(passkey.create(challenge), from)).statusCode).toBe(204);
+  expect((await finishCreation(passkey.create(challenge), from)).statusCode).toBe(200);
   return passkey;
 }
 
-async function startSignIn(from: TestBrowser): Promise<string> {
-  const response = await from.send('POST', '/api/passkeys/sign-in/options');
-  return passkeyOptionsSchema.parse(response.json()).challenge;
-}
+const askSignIn = (from: TestBrowser) => from.auth('/passkey/generate-authenticate-options');
+
+const startSignIn = async (from: TestBrowser) =>
+  (await askSignIn(from)).json<{ challenge: string }>().challenge;
 
 const finishSignIn = (from: TestBrowser, credential: object) =>
-  from.send('POST', '/api/passkeys/sign-in', { credential });
+  from.auth('/passkey/verify-authentication', { response: credential });
 
 const list = async (from = browser) =>
-  passkeysSchema.parse((await from.send('GET', '/api/account/passkeys')).json());
+  (await from.auth('/passkey/list-user-passkeys')).json<{ id: string; name: string }[]>();
 
 describe('sign-in', () => {
   it('needs neither the address nor the password', async () => {
     const passkey = await add();
     const phone = server.browser();
-    const response = await finishSignIn(phone, passkey.signIn(await startSignIn(phone)));
-    expect(response.json()).toMatchObject({
+    await finishSignIn(phone, passkey.signIn(await startSignIn(phone)));
+    expect(await phone.state()).toMatchObject({
       status: 'signed-in',
       account: { email: member.email },
     });
-    expect(await isSignedIn(phone)).toBe(true);
   });
 
   it('does not accept the same answer twice', async () => {
@@ -78,7 +74,7 @@ describe('sign-in', () => {
     expect((await finishSignIn(server.browser(), answer)).statusCode).toBe(400);
     const other = server.browser();
     await startSignIn(other);
-    expect((await finishSignIn(other, answer)).json()).toMatchObject({ code: 'passkey_failed' });
+    expect((await finishSignIn(other, answer)).statusCode).toBe(400);
     expect(await isSignedIn(other)).toBe(false);
   });
 
@@ -91,7 +87,6 @@ describe('sign-in', () => {
     const answer = passkey.signIn(await startSignIn(phone), ceremony);
     const response = await finishSignIn(phone, answer);
     expect(response.statusCode).toBe(400);
-    expect(response.json()).toMatchObject({ code: 'passkey_failed' });
     expect(await isSignedIn(phone)).toBe(false);
   });
 
@@ -100,41 +95,50 @@ describe('sign-in', () => {
     const answer = new TestPasskey(passkeys).signIn(await startSignIn(phone));
     const response = await finishSignIn(phone, answer);
     expect(response.statusCode).toBe(401);
-    expect(response.json()).toMatchObject({ code: 'passkey_unknown' });
+    expect(response.json()).toMatchObject({ code: 'PASSKEY_NOT_FOUND' });
   });
 
   it('is refused to a disabled account', async () => {
     const passkey = await add();
     const accounts = await administrator.send('GET', '/api/admin/accounts');
     const id = managedAccountsSchema.parse(accounts.json())[1]?.id ?? '';
-    await administrator.send('PUT', `/api/admin/accounts/${id}`, { disabled: true });
+    await administrator.auth('/admin/ban-user', { userId: id });
     const phone = server.browser();
     const response = await finishSignIn(phone, passkey.signIn(await startSignIn(phone)));
     expect(response.statusCode).toBe(403);
-    expect(response.json()).toMatchObject({ code: 'account_disabled' });
+    expect(response.json()).toMatchObject({ code: 'BANNED_USER' });
     expect(await isSignedIn(phone)).toBe(false);
   });
 
   it('is limited per network', async () => {
     const phone = server.browser();
     for (let index = 0; index < 30; index += 1) await startSignIn(phone);
-    expect((await phone.send('POST', '/api/passkeys/sign-in/options')).statusCode).toBe(429);
+    expect((await askSignIn(phone)).statusCode).toBe(429);
   });
 });
 
 describe('creation', () => {
   it('requires the password, with a limited number of attempts', async () => {
-    const missing = await browser.send('POST', '/api/account/passkeys/options', {});
-    expect(missing.statusCode).toBe(403);
-    for (let index = 0; index < 4; index += 1) {
-      expect((await askCreation(browser, 'wrong')).statusCode).toBe(403);
+    expect((await askCreation()).statusCode).toBe(403);
+    for (let index = 0; index < 5; index += 1) {
+      expect((await confirm(browser, 'wrong')).statusCode).toBe(400);
     }
-    expect((await askCreation()).statusCode).toBe(429);
+    expect((await confirm()).statusCode).toBe(429);
+    expect((await askCreation()).statusCode).toBe(403);
+  });
+
+  it('requires the password again for each passkey, and after 5 minutes', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    await startCreation();
+    expect((await askCreation()).statusCode).toBe(403);
+    await confirm();
+    vi.setSystemTime(Date.now() + 5 * 60 * 1000);
+    expect((await askCreation()).statusCode).toBe(403);
   });
 
   it('does not ask for a password to an account that has none', async () => {
     server.database.db.update(schema.account).set({ providerId: 'oidc', password: null }).run();
-    expect((await browser.send('POST', '/api/account/passkeys/options', {})).statusCode).toBe(200);
+    expect((await askCreation()).statusCode).toBe(200);
   });
 
   it.each([{ origin: 'https://example.com' }, { verified: false }])(
@@ -143,7 +147,6 @@ describe('creation', () => {
       const challenge = await startCreation();
       const response = await finishCreation(new TestPasskey(passkeys).create(challenge, ceremony));
       expect(response.statusCode).toBe(400);
-      expect(response.json()).toMatchObject({ code: 'passkey_failed' });
       expect(await list()).toEqual([]);
     },
   );
@@ -163,23 +166,25 @@ describe('management', () => {
     expect(mine?.name).toBe('Phone');
     expect(others).toEqual([]);
 
-    const url = `/api/account/passkeys/${mine?.id ?? ''}`;
-    expect((await administrator.send('DELETE', url)).statusCode).toBe(404);
-    expect((await browser.send('DELETE', url)).statusCode).toBe(204);
+    const remove = (from: TestBrowser) => from.auth('/passkey/delete-passkey', { id: mine?.id });
+    expect((await remove(administrator)).statusCode).not.toBe(200);
+    expect(await list()).toHaveLength(1);
+    expect((await remove(browser)).statusCode).toBe(200);
     expect(await list()).toEqual([]);
     expect(await list(administrator)).toHaveLength(1);
     const phone = server.browser();
     const response = await finishSignIn(phone, passkey.signIn(await startSignIn(phone)));
-    expect(response.json()).toMatchObject({ code: 'passkey_unknown' });
+    expect(response.json()).toMatchObject({ code: 'PASSKEY_NOT_FOUND' });
   });
 
   it('requires a session', async () => {
     const stranger = server.browser();
     for (const response of [
-      await stranger.send('GET', '/api/account/passkeys'),
+      await stranger.auth('/passkey/list-user-passkeys'),
+      await confirm(stranger),
       await askCreation(stranger),
       await finishCreation({}, stranger),
-      await stranger.send('DELETE', '/api/account/passkeys/1'),
+      await stranger.auth('/passkey/delete-passkey', { id: '1' }),
     ]) {
       expect(response.statusCode).toBe(401);
     }
@@ -206,7 +211,7 @@ it('tells visitors where passkeys work, and offers nothing elsewhere', async () 
   expect((await read(server)).passkeyOrigin).toBe(passkeys.origin);
   const other = createTestServer();
   expect((await read(other)).passkeyOrigin).toBeNull();
-  const response = await other.browser().send('POST', '/api/passkeys/sign-in/options');
+  const response = await askSignIn(other.browser());
   expect(response.statusCode).toBe(404);
   await other.close();
 });

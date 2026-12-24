@@ -1,13 +1,9 @@
 import type { DatabaseConnection } from '@smi/db';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
-import { createAuth, type AuthOptions } from './auth/auth.ts';
+import { createAuth } from './auth/auth.ts';
 import { registerGuard } from './auth/guard.ts';
 import type { OidcConfig } from './auth/oidc-config.ts';
 import type { PasskeyConfig } from './auth/passkey-config.ts';
-import { PasswordConfirmations } from './auth/password-confirmations.ts';
-import { TwoFactor } from './auth/two-factor.ts';
-import { EmailConfirmations } from './auth/email-confirmations.ts';
-import { Oidc } from './auth/oidc.ts';
 import { PasswordResets } from './auth/password-resets.ts';
 import type { EmailConfig } from './email/email-config.ts';
 import { Emails } from './email/emails.ts';
@@ -17,15 +13,12 @@ import { SettingsRepository } from './repositories/settings.ts';
 import { UserRepository } from './repositories/users.ts';
 import { registerAccountRoutes } from './routes/account.ts';
 import { registerAccountsRoutes } from './routes/accounts.ts';
+import { registerAuthRoutes } from './routes/auth.ts';
 import { registerEmailRoutes } from './routes/emails.ts';
 import { registerHealthRoute } from './routes/health.ts';
 import { registerInvitationRoutes } from './routes/invitations.ts';
-import { registerOidcRoutes } from './routes/oidc.ts';
-import { registerPasskeyRoutes } from './routes/passkeys.ts';
 import { registerPasswordResetRoutes } from './routes/password-resets.ts';
-import { registerSessionRoutes } from './routes/session.ts';
 import { registerSettingsRoutes } from './routes/settings.ts';
-import { registerTwoFactorRoutes } from './routes/two-factor.ts';
 import { registerWeb } from './web.ts';
 
 export interface AppOptions {
@@ -51,7 +44,7 @@ export function buildApp({
   secret,
   webFolder,
   trustedProxies = [],
-  oidc: oidcConfig,
+  oidc,
   passkeys,
   email: emailConfig,
   logger = false,
@@ -60,34 +53,35 @@ export function buildApp({
   const logError = (message: string) => {
     app.log.error(message);
   };
-  const authOptions: AuthOptions = { database, secret, passkeys, logError };
-  const auth = createAuth(authOptions);
   const users = new UserRepository(database.db);
   const invitations = new InvitationRepository(database.db);
   const secondFactors = new SecondFactorRepository(database.db);
-  const twoFactor = new TwoFactor(auth);
-  const passwordConfirmations = new PasswordConfirmations();
-  const passwordResets = new PasswordResets(auth, users);
-  const confirmations = new EmailConfirmations(auth, users);
-  const emails =
-    emailConfig && new Emails(emailConfig, users, passwordResets, confirmations, logError);
   const settings = new SettingsRepository(database.db);
-  const oidc = oidcConfig && new Oidc(oidcConfig, authOptions, invitations, settings);
+  const emails = emailConfig && new Emails(emailConfig, logError);
+  const auth = createAuth({
+    database,
+    secret,
+    oidc,
+    passkeys,
+    users,
+    invitations,
+    settings,
+    emails,
+    logError,
+  });
+  const passwordResets = new PasswordResets(auth, users);
 
   if (emails) app.addHook('onClose', () => emails.close());
 
   registerGuard(app, auth);
   registerHealthRoute(app, database);
-  registerSessionRoutes(app, auth, users, invitations, settings, twoFactor, emails);
-  registerTwoFactorRoutes(app, auth, users, twoFactor, passwordConfirmations);
-  registerPasskeyRoutes(app, auth, passkeys, users, secondFactors, passwordConfirmations);
-  registerAccountRoutes(app, auth, users, passwordConfirmations, emails);
-  registerPasswordResetRoutes(app, auth, users, passwordResets, emails);
+  registerAuthRoutes(app, auth, { oidc, hasPasskeys: passkeys !== undefined });
+  registerAccountRoutes(app, auth, users, oidc);
+  registerPasswordResetRoutes(app, passwordResets);
   registerInvitationRoutes(app, invitations, emails);
-  registerAccountsRoutes(app, auth, users, secondFactors, passwordResets);
-  registerSettingsRoutes(app, settings, oidc, passkeys, emails);
-  registerEmailRoutes(app, emails, confirmations);
-  registerOidcRoutes(app, oidc, users, invitations, twoFactor);
+  registerAccountsRoutes(app, users, secondFactors, passwordResets);
+  registerSettingsRoutes(app, settings, { oidc, passkeys, hasEmails: emails !== undefined });
+  registerEmailRoutes(app, emails);
   if (webFolder !== undefined) registerWeb(app, webFolder);
   return app;
 }

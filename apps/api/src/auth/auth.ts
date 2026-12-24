@@ -1,13 +1,18 @@
 import { passkey } from '@better-auth/passkey';
 import { lte, schema, type DatabaseConnection } from '@smi/db';
-import { passwordMaxLength, passwordMinLength } from '@smi/schemas';
+import { oidcFailurePath, passwordMaxLength, passwordMinLength } from '@smi/schemas';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { APIError } from 'better-auth/api';
 import { admin } from 'better-auth/plugins/admin';
-import { genericOAuth, type GenericOAuthConfig } from 'better-auth/plugins/generic-oauth';
 import { twoFactor } from 'better-auth/plugins/two-factor';
+import { emailConfirmationLifetime, emailedPasswordResetLifetime } from '../email/emails.ts';
+import { libraryUrl } from './library.ts';
+import type { OidcConfig } from './oidc-config.ts';
+import { oidcProviderId, oidcSignIn } from './oidc.ts';
 import type { PasskeyConfig } from './passkey-config.ts';
 import { hashPassword, verifyPassword } from './password.ts';
+import { instanceRules, type RuleOptions } from './rules.ts';
 
 /** A session ends when it has not been used for this long. */
 export const sessionLifetime = 30 * 24 * 60 * 60 * 1000;
@@ -16,9 +21,6 @@ export type Auth = ReturnType<typeof createAuth>;
 type ActiveSession = Auth['$Infer']['Session'];
 export type User = ActiveSession['user'];
 export type Session = ActiveSession['session'];
-
-/** Throws to refuse the account that a first sign-in with OpenID Connect would create. */
-export type AdmitUser = (user: { email: string }) => Promise<void>;
 
 // The application only needs to know who signs in, not to act on their behalf at the provider.
 const forgetTokens = () =>
@@ -33,30 +35,27 @@ const forgetTokens = () =>
     },
   });
 
-export interface AuthOptions {
+export interface AuthOptions extends RuleOptions {
   database: DatabaseConnection;
   /**
    * Signs the cookies, and encrypts the secrets of the authenticator applications. Without it, the
    * tokens stored in the database are useless.
    */
   secret: string;
-  /** Signs in with OpenID Connect. See `oidc.ts`. */
-  oidc?: { provider: GenericOAuthConfig; admitUser: AdmitUser } | undefined;
-  /** Where passkeys work. The routes are missing without it. */
+  /** Provider of OpenID Connect. */
+  oidc?: OidcConfig | undefined;
+  /** Where passkeys work. */
   passkeys?: PasskeyConfig | undefined;
   logError?: ((message: string) => void) | undefined;
 }
 
-/**
- * Configures Better Auth. Its own HTTP routes are deliberately not exposed: the application calls
- * it from its routes, which decide what is allowed.
- */
-export function createAuth({ database, secret, oidc, passkeys, logError }: AuthOptions) {
+/** Configures Better Auth. Only the routes listed in `routes/auth.ts` are open. */
+export function createAuth(options: AuthOptions) {
+  const { database, secret, oidc, passkeys, emails, logError } = options;
   const { db } = database;
   return betterAuth({
     appName: 'Suivre mon intermittence',
-    // Only used by the routes of the library and by its links, which are not exposed.
-    baseURL: 'http://localhost',
+    baseURL: libraryUrl,
     secret,
     database: drizzleAdapter(db, { provider: 'sqlite', schema }),
     telemetry: { enabled: false },
@@ -71,11 +70,27 @@ export function createAuth({ database, secret, oidc, passkeys, logError }: AuthO
       minPasswordLength: passwordMinLength,
       maxPasswordLength: passwordMaxLength,
       revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: emailedPasswordResetLifetime / 1000,
+      ...(emails && {
+        sendResetPassword: ({ user, token }) => emails.sendPasswordReset(user, token),
+      }),
       password: {
         hash: hashPassword,
         verify: ({ hash, password }) => verifyPassword(password, hash),
       },
     },
+    ...(emails && {
+      emailVerification: {
+        sendOnSignUp: true,
+        expiresIn: emailConfirmationLifetime / 1000,
+        sendVerificationEmail: async ({ user, token }) => {
+          // The invitation can have confirmed the address.
+          if (user.emailVerified || (await emails.sendConfirmation(user.email, token))) return;
+          const message = 'The mail server did not accept the message';
+          throw new APIError('BAD_GATEWAY', { code: 'EMAIL_NOT_SENT', message });
+        },
+      },
+    }),
     session: {
       expiresIn: sessionLifetime / 1000,
       // Avoids writing to the database on every request.
@@ -92,11 +107,10 @@ export function createAuth({ database, secret, oidc, passkeys, logError }: AuthO
         // An address proves nothing: only a signed-in person links their account.
         disableImplicitLinking: true,
         allowDifferentEmails: true,
-        trustedProviders: oidc ? [oidc.provider.providerId] : [],
+        trustedProviders: oidc ? [oidcProviderId(oidc)] : [],
       },
     },
     databaseHooks: {
-      user: { create: { before: async (user) => oidc?.admitUser(user) } },
       account: { create: { before: forgetTokens }, update: { before: forgetTokens } },
       session: {
         create: {
@@ -108,9 +122,18 @@ export function createAuth({ database, secret, oidc, passkeys, logError }: AuthO
         },
       },
     },
-    // Attempts are limited by the routes, which also count them per account.
+    // Page of the interface that explains a failed exchange with the provider.
+    onAPIError: { errorURL: oidcFailurePath },
+    // Its counter is shared by all the instances, and starts again at each accepted request. See
+    // `routes/auth.ts` for the networks, and `rules.ts` for the accounts.
     rateLimit: { enabled: false },
     advanced: {
+      // The guard does it for the whole API. The library would compare with its own address.
+      disableCSRFCheck: true,
+      // Pages to return to after a provider. Written here because tests would do without it.
+      disableOriginCheck: false,
+      // The time it takes reveals nothing, and a mail server that is down delays nobody.
+      ...(emails && { backgroundTasks: { handler: () => undefined } }),
       cookiePrefix: 'smi',
       // Added according to each request: a local network has no HTTPS. See `library.ts`.
       useSecureCookies: false,
@@ -121,8 +144,9 @@ export function createAuth({ database, secret, oidc, passkeys, logError }: AuthO
       database: { generateId: 'uuid' },
     },
     plugins: [
+      instanceRules(options),
       admin({ defaultRole: 'member' }),
-      genericOAuth({ config: oidc ? [oidc.provider] : [] }),
+      oidcSignIn(oidc),
       twoFactor(),
       passkey({
         ...(passkeys && { rpID: passkeys.domain, origin: passkeys.origin }),

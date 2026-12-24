@@ -1,16 +1,18 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { NewAccountForm } from '@/components/new-account-form';
 import { WelcomeLayout } from '@/layout/welcome-layout';
-import { setSession, setUp } from '@/lib/session';
+import { sessionQuery, setSession, signUp } from '@/lib/session';
 
 /** First launch: creates the account of the administrator. */
 export function SetupPage() {
   const client = useQueryClient();
   const { mutate, isPending, error } = useMutation({
-    mutationFn: setUp,
+    mutationFn: signUp,
     onSuccess: (state) => {
       setSession(client, state);
     },
+    // Someone else can have been faster: the sign-in form then replaces this one.
+    onError: () => client.invalidateQueries({ queryKey: sessionQuery.queryKey }),
   });
 
   return (

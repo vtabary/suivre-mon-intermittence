@@ -1,8 +1,3 @@
-import {
-  browserSupportsWebAuthn,
-  startAuthentication,
-  startRegistration,
-} from '@simplewebauthn/browser';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -14,12 +9,13 @@ import { setThemePreference } from '@/lib/theme';
 import { routes } from '@/routes';
 
 vi.mock('@/lib/navigation');
-vi.mock(import('@simplewebauthn/browser'), async (load) => ({
-  ...(await load()),
-  browserSupportsWebAuthn: vi.fn(),
-  startAuthentication: vi.fn(),
-  startRegistration: vi.fn(),
-}));
+
+// Before the imports: the client of Better Auth keeps the `fetch` that it finds.
+const fetchMock = vi.hoisted(() => {
+  const mock = vi.fn<typeof fetch>();
+  vi.stubGlobal('fetch', mock);
+  return mock;
+});
 
 const settings = {
   openRegistration: false,
@@ -36,6 +32,9 @@ const signedIn = {
   status: 'signed-in',
   account: { id: '1', email: 'camille@example.org', role: 'admin', emailConfirmed: false },
 };
+const success = () => Response.json({ status: true });
+const date = '2026-12-23T10:00:00.000Z';
+const ownSession = { id: 'a', token: 'token-a', userAgent: null, updatedAt: date };
 const healthy = { status: 'ok', database: 'ok' };
 const broken = { status: 'error', database: 'error' };
 
@@ -53,22 +52,26 @@ type Answer = () => Response | Promise<Response>;
 
 /** Answers of the fake server, by method and path. */
 let answers: Record<string, Answer>;
-const fetchMock = vi.fn<typeof fetch>();
 
 const refuse = (status: number, code: string) => () => Response.json({ code }, { status });
 
+/** Better Auth gives whole addresses, and the application only paths. */
+const addressOf = ([target]: Parameters<typeof fetch>) =>
+  new URL(target instanceof Request ? target.url : target, window.location.origin);
+const nameOf = (sent: Parameters<typeof fetch>) =>
+  `${sent[1]?.method ?? 'GET'} ${addressOf(sent).pathname}`;
+
 function sentBody(request: string): unknown {
-  const call = fetchMock.mock.calls.find(
-    ([path, init]) => `${init?.method ?? 'GET'} ${path as string}` === request,
-  );
+  const call = fetchMock.mock.calls.find((sent) => nameOf(sent) === request);
   return JSON.parse(call?.[1]?.body as string);
 }
 
 beforeEach(() => {
   answers = {
-    'GET /api/session': () => Response.json(signedIn),
+    'GET /api/auth/session-state': () => Response.json(signedIn),
     'GET /api/health': () => Response.json(healthy),
-    'GET /api/account/sessions': () => Response.json([]),
+    'GET /api/auth/list-sessions': () => Response.json([ownSession]),
+    'GET /api/auth/get-session': () => Response.json({ session: ownSession, user: {} }),
     'GET /api/account/sign-in-methods': () => Response.json(localMethods),
     'GET /api/sign-in-options': () => Response.json(signInOptions),
     'GET /api/admin/settings': () => Response.json(settings),
@@ -79,39 +82,40 @@ beforeEach(() => {
   };
   vi.mocked(openWebsite).mockReset();
   fetchMock.mockReset();
+  vi.stubGlobal('fetch', fetchMock);
   fetchMock.mockImplementation(async (path, init) => {
-    const answer = answers[`${init?.method ?? 'GET'} ${path as string}`];
-    if (!answer) throw new Error(`Unexpected request: ${path as string}`);
+    const name = nameOf([path, init]);
+    const answer = answers[name];
+    if (!answer) throw new Error(`Unexpected request: ${name}`);
     return answer();
   });
-  vi.stubGlobal('fetch', fetchMock);
 });
 
 describe('session', () => {
   it('asks to sign in, then opens the page asked for', async () => {
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
-    answers['POST /api/session'] = refuse(401, 'invalid_credentials');
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['POST /api/auth/sign-in/email'] = refuse(401, 'INVALID_EMAIL_OR_PASSWORD');
     renderApp('/reglages');
     await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'camille@example.org');
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'wrong');
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
     expect((await screen.findByRole('alert')).textContent).toContain('incorrect');
-    expect(sentBody('POST /api/session')).toEqual({
+    expect(sentBody('POST /api/auth/sign-in/email')).toEqual({
       email: 'camille@example.org',
       password: 'wrong',
     });
 
-    answers['POST /api/session'] = () => Response.json(signedIn);
-    answers['GET /api/session'] = () => Response.json(signedIn);
+    answers['POST /api/auth/sign-in/email'] = () => Response.json(signedIn);
+    answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Réglages' })).toBeDefined();
     expect(screen.getByText('camille@example.org (administrateur)')).toBeDefined();
   });
 
   it('creates the administrator on first launch', async () => {
-    answers['GET /api/session'] = () => Response.json({ status: 'setup-required' });
-    answers['POST /api/setup'] = () => {
-      answers['GET /api/session'] = () => Response.json(signedIn);
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'setup-required' });
+    answers['POST /api/auth/sign-up/email'] = () => {
+      answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
       return Response.json(signedIn, { status: 201 });
     };
     renderApp();
@@ -126,30 +130,31 @@ describe('session', () => {
     await userEvent.type(confirmation, 'a long password');
     await userEvent.click(screen.getByRole('button', { name: 'Créer le compte' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
-    expect(sentBody('POST /api/setup')).toEqual({
+    expect(sentBody('POST /api/auth/sign-up/email')).toEqual({
+      name: '',
       email: 'camille@example.org',
       password: 'a long password',
     });
   });
 
   it('returns to the sign-in form when the server ends the session', async () => {
-    answers['GET /api/account/sessions'] = refuse(401, 'unauthenticated');
+    answers['GET /api/auth/list-sessions'] = refuse(401, 'UNAUTHORIZED');
     renderApp('/reglages');
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeDefined();
   });
 
   it('signs out', async () => {
-    answers['DELETE /api/session'] = () => new Response(null, { status: 204 });
+    answers['POST /api/auth/sign-out'] = success;
     renderApp('/reglages');
     await userEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }));
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeDefined();
   });
 
   it('offers to retry when the server does not answer', async () => {
-    answers['GET /api/session'] = () => new Response('Bad gateway', { status: 502 });
+    answers['GET /api/auth/session-state'] = () => new Response('Bad gateway', { status: 502 });
     renderApp();
     const retry = await screen.findByRole('button', { name: 'Réessayer' });
-    answers['GET /api/session'] = () => Response.json(signedIn);
+    answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
     await userEvent.click(retry);
     expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
   });
@@ -157,7 +162,7 @@ describe('session', () => {
 
 describe('account', () => {
   it('changes the password', async () => {
-    answers['PUT /api/account/password'] = () => new Response(null, { status: 204 });
+    answers['POST /api/auth/change-password'] = success;
     renderApp('/reglages');
     const current = await screen.findByLabelText<HTMLInputElement>('Mot de passe actuel');
     await userEvent.type(current, 'a long password');
@@ -166,21 +171,19 @@ describe('account', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Changer le mot de passe' }));
     expect(await screen.findByText('Mot de passe changé.')).toBeDefined();
     expect(current.value).toBe('');
-    expect(sentBody('PUT /api/account/password')).toEqual({
+    expect(sentBody('POST /api/auth/change-password')).toEqual({
       currentPassword: 'a long password',
       newPassword: 'a new password',
     });
   });
 
   it('signs out another device', async () => {
-    const date = '2026-12-23T10:00:00.000Z';
-    const own = { id: 'a', current: true, userAgent: null, createdAt: date, lastSeenAt: date };
-    const phone = { ...own, id: 'b', current: false, userAgent: 'Firefox Android' };
-    let sessions = [own, phone];
-    answers['GET /api/account/sessions'] = () => Response.json(sessions);
-    answers['DELETE /api/account/sessions/b'] = () => {
-      sessions = [own];
-      return new Response(null, { status: 204 });
+    const phone = { ...ownSession, id: 'b', token: 'token-b', userAgent: 'Firefox Android' };
+    let sessions = [ownSession, phone];
+    answers['GET /api/auth/list-sessions'] = () => Response.json(sessions);
+    answers['POST /api/auth/revoke-session'] = () => {
+      sessions = [ownSession];
+      return success();
     };
     renderApp('/reglages');
     const name = 'Déconnecter Firefox sur Android';
@@ -189,10 +192,11 @@ describe('account', () => {
       expect(screen.queryByRole('button', { name })).toBeNull();
     });
     expect(screen.getByText('Cet appareil')).toBeDefined();
+    expect(sentBody('POST /api/auth/revoke-session')).toEqual({ token: 'token-b' });
   });
 
   it('explains why the password is not changed', async () => {
-    answers['PUT /api/account/password'] = refuse(403, 'wrong_password');
+    answers['POST /api/auth/change-password'] = refuse(403, 'INVALID_PASSWORD');
     renderApp('/reglages');
     const current = await screen.findByLabelText<HTMLInputElement>('Mot de passe actuel');
     const confirmation = screen.getByLabelText('Confirmer le mot de passe');
@@ -202,7 +206,9 @@ describe('account', () => {
     await userEvent.type(confirmation, 'another password');
     await userEvent.click(submit);
     expect(screen.getByRole('alert').textContent).toContain('différents');
-    expect(fetchMock.mock.calls.some(([path]) => path === '/api/account/password')).toBe(false);
+    expect(fetchMock.mock.calls.some((sent) => nameOf(sent).includes('change-password'))).toBe(
+      false,
+    );
 
     await userEvent.clear(confirmation);
     await userEvent.type(confirmation, 'a new password');
@@ -213,13 +219,11 @@ describe('account', () => {
   });
 
   it('signs out all the other devices', async () => {
-    const date = '2026-12-23T10:00:00.000Z';
-    const own = { id: 'a', current: true, userAgent: null, createdAt: date, lastSeenAt: date };
-    let sessions = [own, { ...own, id: 'b', current: false }, { ...own, id: 'c', current: false }];
-    answers['GET /api/account/sessions'] = () => Response.json(sessions);
-    answers['DELETE /api/account/sessions'] = () => {
-      sessions = [own];
-      return new Response(null, { status: 204 });
+    let sessions = [ownSession, { ...ownSession, id: 'b' }, { ...ownSession, id: 'c' }];
+    answers['GET /api/auth/list-sessions'] = () => Response.json(sessions);
+    answers['POST /api/auth/revoke-other-sessions'] = () => {
+      sessions = [ownSession];
+      return success();
     };
     renderApp('/reglages');
     const name = 'Déconnecter tous les autres';
@@ -230,28 +234,9 @@ describe('account', () => {
     expect(screen.getByText('Cet appareil')).toBeDefined();
     expect(screen.queryByRole('button', { name: /^Déconnecter/ })).toBeNull();
   });
-
-  it('accepts that a device was already signed out', async () => {
-    const date = '2026-12-23T10:00:00.000Z';
-    const own = { id: 'a', current: true, userAgent: null, createdAt: date, lastSeenAt: date };
-    let sessions = [own, { ...own, id: 'b', current: false }];
-    answers['GET /api/account/sessions'] = () => Response.json(sessions);
-    answers['DELETE /api/account/sessions/b'] = () => {
-      sessions = [own];
-      return Response.json({ code: 'not_found' }, { status: 404 });
-    };
-    renderApp('/reglages');
-    const name = 'Déconnecter Appareil inconnu';
-    await userEvent.click(await screen.findByRole('button', { name }));
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name })).toBeNull();
-    });
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
 });
 
 describe('invitations', () => {
-  const date = '2026-12-23T10:00:00.000Z';
   const pending = { id: 'a', label: 'Camille', email: null, createdAt: date, expiresAt: date };
   const member = { status: 'signed-in', account: { ...signedIn.account, role: 'member' } };
 
@@ -302,16 +287,16 @@ describe('invitations', () => {
   });
 
   it('hides the administration from other accounts', async () => {
-    answers['GET /api/session'] = () => Response.json(member);
+    answers['GET /api/auth/session-state'] = () => Response.json(member);
     renderApp('/administration');
     expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Administration' })).toBeNull();
   });
 
   it('creates an account from a link', async () => {
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
     answers['POST /api/invitations/check'] = () => Response.json({ email: null, expiresAt: date });
-    answers['POST /api/accounts'] = refuse(409, 'email_taken');
+    answers['POST /api/auth/sign-up/email'] = refuse(409, 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL');
     renderApp('/invitation#secret');
     await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'camille@example.org');
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'a long password');
@@ -319,21 +304,22 @@ describe('invitations', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Créer le compte' }));
     expect((await screen.findByRole('alert')).textContent).toContain('déjà cette adresse');
     expect(sentBody('POST /api/invitations/check')).toEqual({ token: 'secret' });
-    expect(sentBody('POST /api/accounts')).toEqual({
-      token: 'secret',
+    expect(sentBody('POST /api/auth/sign-up/email')).toEqual({
+      name: '',
+      invitationToken: 'secret',
       email: 'camille@example.org',
       password: 'a long password',
     });
 
-    answers['GET /api/session'] = () => Response.json(member);
-    answers['POST /api/accounts'] = () => Response.json(member, { status: 201 });
+    answers['GET /api/auth/session-state'] = () => Response.json(member);
+    answers['POST /api/auth/sign-up/email'] = () => Response.json(member, { status: 201 });
     await userEvent.click(screen.getByRole('button', { name: 'Créer le compte' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
   });
 
   it('explains that a link no longer works', async () => {
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
-    answers['POST /api/invitations/check'] = refuse(404, 'invalid_invitation');
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['POST /api/invitations/check'] = refuse(404, 'INVALID_INVITATION');
     renderApp('/invitation#used');
     expect(await screen.findByText(/n’est plus valable/)).toBeDefined();
     await userEvent.click(screen.getByRole('link', { name: 'J’ai déjà un compte' }));
@@ -341,7 +327,7 @@ describe('invitations', () => {
   });
 
   it('asks to sign out before using a link', async () => {
-    answers['DELETE /api/session'] = () => new Response(null, { status: 204 });
+    answers['POST /api/auth/sign-out'] = success;
     answers['POST /api/invitations/check'] = () => Response.json({ email: null, expiresAt: date });
     renderApp('/invitation#secret');
     expect(await screen.findByRole('heading', { name: 'Déjà connecté' })).toBeDefined();
@@ -351,7 +337,6 @@ describe('invitations', () => {
 });
 
 describe('administration', () => {
-  const date = '2026-12-23T10:00:00.000Z';
   const own = { ...signedIn.account, disabled: false, hasSecondFactor: false, createdAt: date };
   const other = { ...own, id: '2', email: 'other@example.org', role: 'member' };
 
@@ -393,12 +378,12 @@ describe('administration', () => {
     answers['GET /api/admin/accounts'] = () => Response.json(accounts);
     answers['POST /api/admin/accounts/2/password-reset'] = () =>
       Response.json({ token: 'secret', expiresAt: date }, { status: 201 });
-    answers['PUT /api/admin/accounts/2'] = () => {
-      accounts = accounts.map((account) =>
-        account.id === '2' ? { ...account, disabled: !account.disabled } : account,
-      );
-      return new Response(null, { status: 204 });
+    const change = (disabled: boolean) => () => {
+      accounts = [own, { ...other, disabled }];
+      return Response.json({ user: {} });
     };
+    answers['POST /api/auth/admin/ban-user'] = change(true);
+    answers['POST /api/auth/admin/unban-user'] = change(false);
     renderApp('/administration');
     const resetName = 'Réinitialiser le mot de passe de other@example.org';
     await userEvent.click(await screen.findByRole('button', { name: resetName }));
@@ -407,7 +392,7 @@ describe('administration', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Désactiver other@example.org' }));
     const enable = await screen.findByRole('button', { name: 'Réactiver other@example.org' });
-    expect(sentBody('PUT /api/admin/accounts/2')).toEqual({ disabled: true });
+    expect(sentBody('POST /api/auth/admin/ban-user')).toEqual({ userId: '2' });
     expect(screen.queryByLabelText('Lien de réinitialisation')).toBeNull();
     expect(screen.queryByRole('button', { name: resetName })).toBeNull();
     await userEvent.click(enable);
@@ -424,14 +409,14 @@ describe('administration', () => {
 
 describe('open registration', () => {
   beforeEach(() => {
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
   });
 
   it('creates an account from the sign-in form', async () => {
     answers['GET /api/sign-in-options'] = () =>
       Response.json({ ...signInOptions, openRegistration: true });
-    answers['POST /api/accounts'] = () => {
-      answers['GET /api/session'] = () => Response.json(signedIn);
+    answers['POST /api/auth/sign-up/email'] = () => {
+      answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
       return Response.json(signedIn, { status: 201 });
     };
     renderApp();
@@ -441,7 +426,8 @@ describe('open registration', () => {
     await userEvent.type(screen.getByLabelText('Confirmer le mot de passe'), 'a long password');
     await userEvent.click(screen.getByRole('button', { name: 'Créer le compte' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
-    expect(sentBody('POST /api/accounts')).toEqual({
+    expect(sentBody('POST /api/auth/sign-up/email')).toEqual({
+      name: '',
       email: 'camille@example.org',
       password: 'a long password',
     });
@@ -458,74 +444,90 @@ describe('open registration', () => {
 });
 
 describe('OpenID Connect', () => {
-  const oidc = { label: 'Authentik' };
-  const url = 'https://auth.example.org/authorize?state=1';
+  const oidc = { label: 'Authentik', providerId: 'oidc-1' };
+  const redirect = { url: 'https://auth.example.org/authorize?state=1', redirect: false };
+  const sent = {
+    provider: 'oidc-1',
+    errorCallbackURL: '/connexion-externe',
+    disableRedirect: true,
+  };
   const button = { name: 'Continuer avec Authentik' };
 
   it('signs in with the provider, next to the password', async () => {
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
     answers['GET /api/sign-in-options'] = () => Response.json({ ...signInOptions, oidc });
-    answers['POST /api/oidc/sign-in'] = refuse(502, 'oidc_unavailable');
+    answers['POST /api/auth/sign-in/social'] = refuse(502, 'PROVIDER_NOT_FOUND');
     renderApp();
     await userEvent.click(await screen.findByRole('button', button));
     expect((await screen.findByRole('alert')).textContent).toContain('ne répond pas');
     expect(screen.getByLabelText('Mot de passe')).toBeDefined();
     expect(openWebsite).not.toHaveBeenCalled();
 
-    answers['POST /api/oidc/sign-in'] = () => Response.json({ url });
+    answers['POST /api/auth/sign-in/social'] = () => Response.json(redirect);
     await userEvent.click(screen.getByRole('button', button));
     await waitFor(() => {
-      expect(openWebsite).toHaveBeenCalledWith(url);
+      expect(openWebsite).toHaveBeenCalledWith(redirect.url);
     });
-    expect(sentBody('POST /api/oidc/sign-in')).toEqual({});
+    expect(sentBody('POST /api/auth/sign-in/social')).toEqual({ ...sent, callbackURL: '/' });
   });
 
   it('still offers the password when the options are unknown', async () => {
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
     answers['GET /api/sign-in-options'] = () => new Response(null, { status: 500 });
     renderApp();
     expect(await screen.findByLabelText('Mot de passe')).toBeDefined();
   });
 
   it('creates an account from an invitation', async () => {
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
     answers['GET /api/sign-in-options'] = () => Response.json({ ...signInOptions, oidc });
     answers['POST /api/invitations/check'] = () =>
       Response.json({ email: null, expiresAt: '2026-12-23T10:00:00.000Z' });
-    answers['POST /api/oidc/sign-in'] = () => Response.json({ url });
+    answers['POST /api/auth/sign-in/social'] = () => Response.json(redirect);
     renderApp('/invitation#secret');
     await userEvent.click(await screen.findByRole('button', button));
     await waitFor(() => {
-      expect(openWebsite).toHaveBeenCalledWith(url);
+      expect(openWebsite).toHaveBeenCalledWith(redirect.url);
     });
-    expect(sentBody('POST /api/oidc/sign-in')).toEqual({ invitationToken: 'secret' });
+    expect(sentBody('POST /api/auth/sign-in/social')).toEqual({
+      ...sent,
+      callbackURL: '/',
+      additionalData: { invitationToken: 'secret' },
+    });
   });
 
   it('links the account, then unlinks it', async () => {
-    let linked = false;
+    let accountId: string | null = null;
+    answers['GET /api/sign-in-options'] = () => Response.json({ ...signInOptions, oidc });
     answers['GET /api/account/sign-in-methods'] = () =>
-      Response.json({ ...localMethods, oidc: { ...oidc, linked } });
-    answers['POST /api/account/oidc'] = () => Response.json({ url });
-    answers['DELETE /api/account/oidc'] = () => {
-      linked = false;
-      return new Response(null, { status: 204 });
+      Response.json({ ...localMethods, oidc: { label: oidc.label, accountId } });
+    answers['POST /api/auth/link-social'] = () => Response.json(redirect);
+    answers['POST /api/auth/unlink-account'] = () => {
+      accountId = null;
+      return success();
     };
     renderApp('/reglages');
     await userEvent.click(await screen.findByRole('button', { name: 'Lier mon compte' }));
     await waitFor(() => {
-      expect(openWebsite).toHaveBeenCalledWith(url);
+      expect(openWebsite).toHaveBeenCalledWith(redirect.url);
     });
     cleanup();
 
-    linked = true;
+    accountId = 'identity';
     renderApp('/reglages');
     await userEvent.click(await screen.findByRole('button', { name: 'Délier mon compte' }));
     expect(await screen.findByRole('button', { name: 'Lier mon compte' })).toBeDefined();
+    expect(sentBody('POST /api/auth/unlink-account')).toEqual({ accountId: 'identity' });
   });
 
   it('does not offer to remove the only way to sign in', async () => {
+    answers['GET /api/sign-in-options'] = () => Response.json({ ...signInOptions, oidc });
     answers['GET /api/account/sign-in-methods'] = () =>
-      Response.json({ ...localMethods, password: false, oidc: { ...oidc, linked: true } });
+      Response.json({
+        ...localMethods,
+        password: false,
+        oidc: { label: oidc.label, accountId: 'identity' },
+      });
     renderApp('/reglages');
     expect(await screen.findByText(/seul moyen de connexion/)).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Délier mon compte' })).toBeNull();
@@ -568,12 +570,12 @@ describe('OpenID Connect', () => {
   });
 
   it.each([
-    ['registration_closed', /inscriptions sont fermées/],
-    ['oidc_account_not_linked', /puis liez-le depuis les réglages/],
+    ['REGISTRATION_CLOSED', /inscriptions sont fermées/],
+    ['account_not_linked', /puis liez-le depuis les réglages/],
     ['anything', /a échoué/],
   ])('explains the failure "%s"', async (code, message) => {
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
-    renderApp(`/connexion-externe#${code}`);
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    renderApp(`/connexion-externe?error=${code}`);
     expect(await screen.findByText(message)).toBeDefined();
     await userEvent.click(await screen.findByRole('link', { name: 'Revenir à la connexion' }));
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeDefined();
@@ -581,15 +583,14 @@ describe('OpenID Connect', () => {
 });
 
 describe('password reset', () => {
-  const date = '2026-12-23T10:00:00.000Z';
-
   it('chooses a new password from a link', async () => {
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
     answers['POST /api/password-resets/check'] = () =>
       Response.json({ email: 'camille@example.org', expiresAt: date });
-    answers['POST /api/password-resets'] = () => {
-      answers['GET /api/session'] = () => Response.json(signedIn);
-      return Response.json(signedIn);
+    answers['POST /api/auth/reset-password'] = success;
+    answers['POST /api/auth/sign-in/email'] = () => {
+      answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
+      return Response.json({ redirect: false });
     };
     renderApp('/nouveau-mot-de-passe#secret');
     expect(await screen.findByText(/Pour le compte camille@example.org/)).toBeDefined();
@@ -604,15 +605,19 @@ describe('password reset', () => {
     await userEvent.type(confirmation, 'a new password');
     await userEvent.click(submit);
     expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
-    expect(sentBody('POST /api/password-resets')).toEqual({
+    expect(sentBody('POST /api/auth/reset-password')).toEqual({
       token: 'secret',
+      newPassword: 'a new password',
+    });
+    expect(sentBody('POST /api/auth/sign-in/email')).toEqual({
+      email: 'camille@example.org',
       password: 'a new password',
     });
   });
 
   it('explains that a link no longer works', async () => {
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
-    answers['POST /api/password-resets/check'] = refuse(404, 'invalid_password_reset');
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['POST /api/password-resets/check'] = refuse(404, 'INVALID_TOKEN');
     renderApp('/nouveau-mot-de-passe#used');
     expect(await screen.findByText(/n’est plus valable/)).toBeDefined();
   });
@@ -624,7 +629,6 @@ describe('password reset', () => {
 });
 
 describe('e-mails', () => {
-  const date = '2026-12-23T10:00:00.000Z';
   const done = () => new Response(null, { status: 204 });
   const confirmed = {
     ...signedIn,
@@ -646,18 +650,20 @@ describe('e-mails', () => {
   });
 
   it('asks for a link when the password is forgotten', async () => {
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
-    answers['POST /api/password-resets/request'] = done;
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['POST /api/auth/request-password-reset'] = success;
     renderApp();
     await userEvent.click(await screen.findByRole('link', { name: 'Mot de passe oublié ?' }));
     await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'camille@example.org');
     await userEvent.click(screen.getByRole('button', { name: 'Recevoir un lien' }));
     expect(await screen.findByText(/Si un compte utilise cette adresse/)).toBeDefined();
-    expect(sentBody('POST /api/password-resets/request')).toEqual({ email: 'camille@example.org' });
+    expect(sentBody('POST /api/auth/request-password-reset')).toEqual({
+      email: 'camille@example.org',
+    });
   });
 
   it('sends back to the administrator when no e-mail can be sent', async () => {
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
     answers['GET /api/sign-in-options'] = () => Response.json(signInOptions);
     renderApp();
     expect(await screen.findByText(/Demandez un lien de réinitialisation/)).toBeDefined();
@@ -669,22 +675,22 @@ describe('e-mails', () => {
 
   it('reminds to confirm the address, only when it is useful', async () => {
     const name = 'Recevoir un lien';
-    answers['POST /api/account/email-confirmation'] = refuse(502, 'email_not_sent');
+    answers['POST /api/auth/send-verification-email'] = refuse(502, 'EMAIL_NOT_SENT');
     renderApp();
     await userEvent.click(await screen.findByRole('button', { name }));
     expect((await screen.findByRole('alert')).textContent).toContain('n’a pas pu être envoyé');
-    answers['POST /api/account/email-confirmation'] = done;
+    answers['POST /api/auth/send-verification-email'] = success;
     await userEvent.click(screen.getByRole('button', { name }));
     expect(await screen.findByText(/Lien envoyé/)).toBeDefined();
     cleanup();
 
-    answers['GET /api/session'] = () => Response.json(confirmed);
+    answers['GET /api/auth/session-state'] = () => Response.json(confirmed);
     renderApp();
     expect(await screen.findByText('En service')).toBeDefined();
     expect(screen.queryByRole('button', { name })).toBeNull();
     cleanup();
 
-    answers['GET /api/session'] = () => Response.json(signedIn);
+    answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
     answers['GET /api/sign-in-options'] = () => Response.json(signInOptions);
     renderApp();
     expect(await screen.findByText('En service')).toBeDefined();
@@ -692,9 +698,9 @@ describe('e-mails', () => {
   });
 
   it('confirms the address from the link, once signed in', async () => {
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
-    answers['POST /api/session'] = () => {
-      answers['GET /api/session'] = () => Response.json(signedIn);
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['POST /api/auth/sign-in/email'] = () => {
+      answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
       return Response.json(signedIn);
     };
     renderApp('/confirmation#secret');
@@ -703,16 +709,18 @@ describe('e-mails', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
 
     const button = { name: 'Confirmer mon adresse' };
-    answers['PUT /api/account/email-confirmation'] = refuse(404, 'invalid_email_confirmation');
+    answers['GET /api/auth/verify-email'] = refuse(404, 'INVALID_TOKEN');
     await userEvent.click(await screen.findByRole('button', button));
     expect((await screen.findByRole('alert')).textContent).toContain('n’est plus valable');
-    answers['PUT /api/account/email-confirmation'] = () => {
-      answers['GET /api/session'] = () => Response.json(confirmed);
-      return done();
+    answers['GET /api/auth/verify-email'] = () => {
+      answers['GET /api/auth/session-state'] = () => Response.json(confirmed);
+      return success();
     };
     await userEvent.click(screen.getByRole('button', button));
     expect(await screen.findByText(/est confirmée/)).toBeDefined();
-    expect(sentBody('PUT /api/account/email-confirmation')).toEqual({ token: 'secret' });
+    expect(fetchMock.mock.calls.some((sent) => addressOf(sent).search === '?token=secret')).toBe(
+      true,
+    );
   });
 
   it('shows the settings to the administrator, and tests them', async () => {
@@ -747,7 +755,7 @@ describe('e-mails', () => {
   });
 
   it('suggests the address that received the invitation', async () => {
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
     answers['POST /api/invitations/check'] = () =>
       Response.json({ email: 'dominique@example.org', expiresAt: date });
     renderApp('/invitation#secret');
@@ -762,24 +770,24 @@ describe('second factor', () => {
   const waiting = () => Response.json({ status: 'two-factor-required' });
 
   it('asks for the code after the password', async () => {
-    answers['GET /api/session'] = signedOut;
-    answers['POST /api/session'] = () => {
-      answers['GET /api/session'] = waiting;
-      return waiting();
+    answers['GET /api/auth/session-state'] = signedOut;
+    answers['POST /api/auth/sign-in/email'] = () => {
+      answers['GET /api/auth/session-state'] = waiting;
+      return Response.json({ twoFactorRedirect: true });
     };
     renderApp();
     await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'camille@example.org');
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'a long password');
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
 
-    answers['POST /api/session/two-factor'] = refuse(401, 'invalid_code');
-    await userEvent.type(await screen.findByLabelText('Code'), '123456');
+    answers['POST /api/auth/two-factor/verify-totp'] = refuse(401, 'INVALID_CODE');
+    await userEvent.type(await screen.findByLabelText('Code'), '123 456');
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     expect((await screen.findByRole('alert')).textContent).toContain('incorrect');
-    expect(sentBody('POST /api/session/two-factor')).toEqual({ kind: 'app', code: '123456' });
+    expect(sentBody('POST /api/auth/two-factor/verify-totp')).toEqual({ code: '123456' });
 
-    answers['POST /api/session/two-factor'] = () => {
-      answers['GET /api/session'] = () => Response.json(signedIn);
+    answers['POST /api/auth/two-factor/verify-backup-code'] = () => {
+      answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
       return Response.json(signedIn);
     };
     fetchMock.mockClear();
@@ -788,33 +796,33 @@ describe('second factor', () => {
     await userEvent.type(screen.getByLabelText('Code de secours'), 'abcde-12345');
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
-    expect(sentBody('POST /api/session/two-factor')).toEqual({
-      kind: 'backup',
+    expect(sentBody('POST /api/auth/two-factor/verify-backup-code')).toEqual({
       code: 'abcde-12345',
     });
   });
 
   it('goes back to the password when the sign-in has expired', async () => {
-    answers['GET /api/session'] = waiting;
-    answers['POST /api/session/two-factor'] = refuse(401, 'two_factor_expired');
-    answers['DELETE /api/session'] = done;
+    answers['GET /api/auth/session-state'] = waiting;
+    answers['POST /api/auth/two-factor/verify-totp'] = refuse(401, 'INVALID_TWO_FACTOR_COOKIE');
+    answers['POST /api/auth/sign-out'] = success;
     renderApp();
     await userEvent.type(await screen.findByLabelText('Code'), '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Recommencez');
     expect(screen.queryByRole('button', { name: 'Continuer' })).toBeNull();
-    answers['GET /api/session'] = signedOut;
+    answers['GET /api/auth/session-state'] = signedOut;
     await userEvent.click(screen.getByRole('button', { name: 'Revenir à la connexion' }));
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeDefined();
   });
 
   it('asks for the code after a password reset', async () => {
-    answers['GET /api/session'] = signedOut;
+    answers['GET /api/auth/session-state'] = signedOut;
     answers['POST /api/password-resets/check'] = () =>
       Response.json({ email: 'camille@example.org', expiresAt: '2026-12-23T10:00:00.000Z' });
-    answers['POST /api/password-resets'] = () => {
-      answers['GET /api/session'] = waiting;
-      return waiting();
+    answers['POST /api/auth/reset-password'] = success;
+    answers['POST /api/auth/sign-in/email'] = () => {
+      answers['GET /api/auth/session-state'] = waiting;
+      return Response.json({ twoFactorRedirect: true });
     };
     renderApp('/nouveau-mot-de-passe#secret');
     await userEvent.type(await screen.findByLabelText('Nouveau mot de passe'), 'a new password');
@@ -825,32 +833,32 @@ describe('second factor', () => {
 
   it('activates an application, then shows the backup codes once', async () => {
     const setup = {
-      uri: 'otpauth://totp/Suivre:camille?secret=ABCDEFGH',
-      key: 'ABCDEFGH',
+      method: 'totp',
+      totpURI: 'otpauth://totp/Suivre:camille?secret=ABCDEFGH',
       backupCodes: ['aaaaa-11111', 'bbbbb-22222'],
     };
-    answers['POST /api/account/two-factor'] = refuse(403, 'wrong_password');
+    answers['POST /api/auth/two-factor/enable'] = refuse(403, 'INVALID_PASSWORD');
     renderApp('/reglages');
     await userEvent.click(await screen.findByRole('button', { name: 'Activer' }));
     await userEvent.type(screen.getByLabelText('Votre mot de passe'), 'a long password');
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     expect((await screen.findByRole('alert')).textContent).toContain('incorrect');
 
-    answers['POST /api/account/two-factor'] = () => Response.json(setup, { status: 201 });
+    answers['POST /api/auth/two-factor/enable'] = () => Response.json(setup);
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
-    expect((await screen.findByLabelText<HTMLInputElement>('Clé')).value).toBe(setup.key);
+    expect((await screen.findByLabelText<HTMLInputElement>('Clé')).value).toBe('ABCDEFGH');
     expect(screen.getByTitle('QR code à scanner')).toBeDefined();
     expect(screen.queryByText('aaaaa-11111')).toBeNull();
 
-    answers['PUT /api/account/two-factor'] = () => {
+    answers['POST /api/auth/two-factor/verify-totp'] = () => {
       answers['GET /api/account/sign-in-methods'] = () =>
         Response.json({ ...localMethods, twoFactor: { backupCodesLeft: 2 } });
-      return done();
+      return success();
     };
     await userEvent.type(screen.getByLabelText('Code affiché par l’application'), '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier et activer' }));
     expect(await screen.findByText('aaaaa-11111')).toBeDefined();
-    expect(sentBody('PUT /api/account/two-factor')).toEqual({ code: '123456' });
+    expect(sentBody('POST /api/auth/two-factor/verify-totp')).toEqual({ code: '123456' });
     await userEvent.click(screen.getByRole('button', { name: 'J’ai noté mes codes' }));
     expect(screen.queryByText('aaaaa-11111')).toBeNull();
     expect(await screen.findByText(/Codes de secours restants : 2/)).toBeDefined();
@@ -859,9 +867,9 @@ describe('second factor', () => {
   it('turns the application off with the password', async () => {
     answers['GET /api/account/sign-in-methods'] = () =>
       Response.json({ ...localMethods, twoFactor: { backupCodesLeft: 9 } });
-    answers['POST /api/account/two-factor/disable'] = () => {
+    answers['POST /api/auth/two-factor/disable'] = () => {
       answers['GET /api/account/sign-in-methods'] = () => Response.json(localMethods);
-      return done();
+      return success();
     };
     renderApp('/reglages');
     await userEvent.click(await screen.findByRole('button', { name: 'Désactiver' }));
@@ -869,7 +877,7 @@ describe('second factor', () => {
     const name = 'Désactiver la double authentification';
     await userEvent.click(screen.getByRole('button', { name }));
     expect(await screen.findByRole('button', { name: 'Activer' })).toBeDefined();
-    expect(sentBody('POST /api/account/two-factor/disable')).toEqual({
+    expect(sentBody('POST /api/auth/two-factor/disable')).toEqual({
       password: 'a long password',
     });
   });
@@ -900,37 +908,52 @@ describe('second factor', () => {
 
 describe('passkeys', () => {
   const button = { name: 'Continuer avec une passkey' };
-  const options = { challenge: 'challenge' };
-  const credential = { id: 'credential' };
+  const bytes = new Uint8Array([1, 2, 3]).buffer;
+  const request = { challenge: 'AQID' };
+  const creation = {
+    ...request,
+    rp: { name: 'Suivre mon intermittence' },
+    user: { id: 'AQID', name: 'camille', displayName: 'camille' },
+    pubKeyCredParams: [],
+  };
+  const answer = (response: object) => ({
+    id: 'credential',
+    rawId: bytes,
+    type: 'public-key',
+    response: { clientDataJSON: bytes, ...response },
+    getClientExtensionResults: () => ({}),
+  });
+  const credentials = { get: vi.fn(), create: vi.fn() };
+  const refusal = () => Object.assign(new Error('Refused'), { name: 'NotAllowedError' });
 
   beforeEach(() => {
-    vi.mocked(browserSupportsWebAuthn).mockReturnValue(true);
-    vi.mocked(startAuthentication).mockReset();
-    vi.mocked(startRegistration).mockReset();
+    credentials.get.mockReset();
+    credentials.create.mockReset();
+    vi.stubGlobal('PublicKeyCredential', vi.fn());
+    Object.defineProperty(navigator, 'credentials', { value: credentials, configurable: true });
     answers['GET /api/sign-in-options'] = () =>
       Response.json({ ...signInOptions, passkeyOrigin: window.location.origin });
-    answers['GET /api/account/passkeys'] = () => Response.json([]);
+    answers['GET /api/auth/passkey/list-user-passkeys'] = () => Response.json([]);
   });
 
   it('signs in without a password', async () => {
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
-    answers['POST /api/passkeys/sign-in/options'] = () => Response.json(options);
-    vi.mocked(startAuthentication).mockRejectedValueOnce(
-      Object.assign(new Error('Refused'), { name: 'NotAllowedError' }),
-    );
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/passkey/generate-authenticate-options'] = () => Response.json(request);
+    credentials.get.mockRejectedValueOnce(refusal());
     renderApp();
     await userEvent.click(await screen.findByRole('button', button));
     expect((await screen.findByRole('alert')).textContent).toContain('annulée');
 
-    vi.mocked(startAuthentication).mockResolvedValueOnce(credential as never);
-    answers['POST /api/passkeys/sign-in'] = () => {
-      answers['GET /api/session'] = () => Response.json(signedIn);
-      return Response.json(signedIn);
+    credentials.get.mockResolvedValueOnce(answer({ authenticatorData: bytes, signature: bytes }));
+    answers['POST /api/auth/passkey/verify-authentication'] = () => {
+      answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
+      return Response.json({ session: {}, user: {} });
     };
     await userEvent.click(screen.getByRole('button', button));
     expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
-    expect(startAuthentication).toHaveBeenLastCalledWith({ optionsJSON: options });
-    expect(sentBody('POST /api/passkeys/sign-in')).toEqual({ credential });
+    expect(sentBody('POST /api/auth/passkey/verify-authentication')).toMatchObject({
+      response: { id: 'credential', response: { signature: 'AQID' } },
+    });
   });
 
   it.each([
@@ -938,10 +961,10 @@ describe('passkeys', () => {
     ['without a public address', null, true],
     ['in an old browser', window.location.origin, false],
   ])('are not offered %s', async (_, passkeyOrigin, supported) => {
-    vi.mocked(browserSupportsWebAuthn).mockReturnValue(supported);
+    if (!supported) Reflect.deleteProperty(window, 'PublicKeyCredential');
     answers['GET /api/sign-in-options'] = () =>
       Response.json({ ...signInOptions, emailEnabled: true, passkeyOrigin });
-    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
     renderApp();
     // Displayed once the options are known.
     expect(await screen.findByRole('link', { name: 'Mot de passe oublié ?' })).toBeDefined();
@@ -949,41 +972,50 @@ describe('passkeys', () => {
   });
 
   it('are added with the password, then removed', async () => {
-    vi.mocked(startRegistration).mockResolvedValue(credential as never);
-    const passkey = { id: 'a', name: 'Firefox sur Linux', createdAt: '2026-12-23T10:00:00.000Z' };
-    answers['POST /api/account/passkeys/options'] = () => Response.json(options);
-    answers['POST /api/account/passkeys'] = () => {
-      answers['GET /api/account/passkeys'] = () => Response.json([passkey]);
-      return new Response(null, { status: 204 });
+    credentials.create.mockRejectedValueOnce(refusal());
+    credentials.create.mockResolvedValueOnce(answer({ attestationObject: bytes }));
+    const passkey = { id: 'a', name: 'Firefox sur Linux', createdAt: date };
+    const list = (passkeys: object[]) => {
+      answers['GET /api/auth/passkey/list-user-passkeys'] = () => Response.json(passkeys);
     };
-    answers['DELETE /api/account/passkeys/a'] = () => {
-      answers['GET /api/account/passkeys'] = () => Response.json([]);
-      return new Response(null, { status: 204 });
+    answers['POST /api/auth/confirm-password'] = success;
+    answers['GET /api/auth/passkey/generate-register-options'] = () => Response.json(creation);
+    answers['POST /api/auth/passkey/verify-registration'] = () => {
+      list([passkey]);
+      return Response.json(passkey);
+    };
+    answers['POST /api/auth/passkey/delete-passkey'] = () => {
+      list([]);
+      return success();
     };
     renderApp('/reglages');
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une passkey' }));
     await userEvent.type(screen.getByLabelText('Votre mot de passe'), 'a long password');
+    await userEvent.click(screen.getByRole('button', { name: 'Créer la passkey' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('annulée');
     await userEvent.click(screen.getByRole('button', { name: 'Créer la passkey' }));
     const remove = { name: 'Supprimer la passkey ajoutée depuis Firefox sur Linux' };
     await userEvent.click(await screen.findByRole('button', remove));
     await waitFor(() => {
       expect(screen.queryByRole('button', remove)).toBeNull();
     });
-    expect(sentBody('POST /api/account/passkeys/options')).toEqual({ password: 'a long password' });
-    expect(sentBody('POST /api/account/passkeys')).toMatchObject({ credential });
+    expect(sentBody('POST /api/auth/confirm-password')).toEqual({ password: 'a long password' });
+    expect(sentBody('POST /api/auth/passkey/verify-registration')).toMatchObject({
+      response: { id: 'credential' },
+    });
+    expect(sentBody('POST /api/auth/passkey/delete-passkey')).toEqual({ id: 'a' });
   });
 
   it('do not ask for a password to an account that has none', async () => {
     answers['GET /api/account/sign-in-methods'] = () =>
       Response.json({ ...localMethods, password: false });
-    answers['POST /api/account/passkeys/options'] = refuse(429, 'too_many_attempts');
+    answers['GET /api/auth/passkey/generate-register-options'] = refuse(429, 'TOO_MANY_ATTEMPTS');
     renderApp('/reglages');
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une passkey' }));
     expect(screen.queryByLabelText('Votre mot de passe')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Double authentification' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Créer la passkey' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Trop de tentatives');
-    expect(sentBody('POST /api/account/passkeys/options')).toEqual({});
   });
 });
 
