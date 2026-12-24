@@ -10,7 +10,7 @@ Une application Android, iOS et desktop permet également d'accéder aux fonctio
 
 ## Installation
 
-L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité et envoyer des e-mails, mais il n'y a pas encore de saisie.
+L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité, protéger son compte par une double authentification ou des passkeys, et envoyer des e-mails, mais il n'y a pas encore de saisie.
 
 Depuis une copie du dépôt :
 
@@ -29,12 +29,12 @@ Les réglages se placent dans un fichier `.env`, à côté de `compose.yml`. Le 
 | `SMI_HOST` | `127.0.0.1` | adresse d'écoute sur la machine ; `0.0.0.0` rend l'application accessible depuis le réseau, en HTTP non chiffré et sans tenir compte de certains pare-feu comme `ufw` |
 | `SMI_PORT` | `3000` | port d'écoute sur la machine |
 | `SMI_TRUSTED_PROXIES` | aucun | adresses du proxy placé devant l'application (voir ci-dessous) |
-| `SMI_PUBLIC_URL` | aucun | adresse à laquelle on ouvre l'application, par exemple `https://smi.example.org`, sans chemin ; obligatoire avec OIDC et SMTP |
+| `SMI_PUBLIC_URL` | aucun | adresse à laquelle on ouvre l'application, par exemple `https://smi.example.org`, sans chemin ; obligatoire avec OIDC, SMTP et les [passkeys](#double-authentification-et-passkeys) |
 | `SMI_OIDC_…` | aucun | connexion avec un fournisseur d'identité (voir [plus bas](#se-connecter-avec-un-fournisseur-didentité-oidc)) |
 | `SMI_SMTP_…` | aucun | envoi d'e-mails (voir [plus bas](#envoyer-des-e-mails-smtp)) |
 | `LOG_LEVEL` | `info` | détail des journaux, visibles avec `docker compose logs` |
 
-La base de données est dans le volume Docker `suivre-mon-intermittence_data`, avec le fichier `auth-secret`, créé au premier lancement : cette clé signe les cookies de connexion. Ne pas la communiquer. Si elle est perdue, une autre est créée et tout le monde doit se reconnecter.
+La base de données est dans le volume Docker `suivre-mon-intermittence_data`, avec le fichier `auth-secret`, créé au premier lancement : cette clé signe les cookies de connexion et chiffre les secrets de la double authentification. Ne pas la communiquer, et **la sauvegarder avec la base**. Si elle est perdue, une autre est créée : tout le monde doit se reconnecter, et les codes de double authentification, y compris ceux de secours, ne fonctionnent plus. L'administrateur peut alors la réinitialiser pour les autres comptes, mais pas pour le sien, qui ne s'ouvrirait plus qu'avec une passkey ou le fournisseur d'identité.
 
 Le volume est conservé quand le conteneur est arrêté, supprimé ou mis à jour. **`docker compose down --volumes` l'efface définitivement.**
 
@@ -64,9 +64,10 @@ Quand il est activé, une même adresse peut faire 10 tentatives d'inscription p
 La page « Administration » liste les comptes et permet de :
 
 - **désactiver un compte** : il est aussitôt déconnecté de tous ses appareils et ne peut plus se connecter. Ses données sont conservées, et il peut être réactivé ;
-- **réinitialiser un mot de passe** : l'application crée un lien à transmettre soi-même, par un moyen privé. Il ne sert qu'une fois, dans les 24 heures, et n'est affiché qu'à sa création. En créer un autre annule le précédent. L'ancien mot de passe reste valable tant que le lien n'a pas servi ; ensuite, les autres appareils du compte sont déconnectés.
+- **réinitialiser une double authentification**, si la personne a perdu son appareil : l'application d'authentification, les codes de secours et les passkeys du compte sont supprimés, et tous ses appareils déconnectés. Son mot de passe suffit alors pour se connecter ;
+- **réinitialiser un mot de passe** : l'application crée un lien à transmettre soi-même, par un moyen privé. Il ne sert qu'une fois, dans les 24 heures, et n'est affiché qu'à sa création. En créer un autre annule le précédent. L'ancien mot de passe reste valable tant que le lien n'a pas servi ; ensuite, les autres appareils du compte sont déconnectés. La double authentification reste demandée.
 
-Ces actions sont impossibles sur le compte administrateur. L'administrateur ne voit pas les données des autres comptes dans l'application, mais il pourrait utiliser lui-même un lien de réinitialisation pour entrer dans un compte : la personne le remarquerait, car son mot de passe ne fonctionnerait plus.
+Ces actions sont impossibles sur le compte administrateur. L'administrateur ne voit pas les données des autres comptes dans l'application, mais il pourrait utiliser lui-même un lien de réinitialisation, après avoir réinitialisé la double authentification, pour entrer dans un compte : la personne le remarquerait, car son mot de passe ne fonctionnerait plus.
 
 ### Se connecter avec un fournisseur d'identité (OIDC)
 
@@ -95,6 +96,7 @@ Le fournisseur doit être joignable à la même adresse depuis le navigateur et 
 
 **À savoir :**
 
+- La double authentification de l'application n'est pas demandée après une connexion avec le fournisseur : c'est à lui de l'exiger.
 - La connexion par mot de passe reste toujours disponible, par exemple si le fournisseur est en panne.
 - Un compte sans mot de passe ne peut pas être délié. Pour en obtenir un, demander un lien de réinitialisation à l'administrateur.
 - Un compte lié est reconnu par l'adresse du fournisseur et l'identifiant qu'il attribue. Changer `SMI_OIDC_ISSUER` rompt donc tous les liens.
@@ -130,11 +132,28 @@ Les deux derniers ne partent que vers une adresse confirmée. L'écran « Mot de
 
 Les liens envoyés commencent toujours par `SMI_PUBLIC_URL`, quelle que soit l'adresse par laquelle la demande est arrivée.
 
+### Double authentification et passkeys
+
+Facultatives, elles s'activent par chacun dans ses réglages, après avoir saisi de nouveau son mot de passe.
+
+**Double authentification :** après le mot de passe, l'application demande un code à 6 chiffres, affiché par une application d'authentification (Aegis, Ente Auth, 2FAS, un gestionnaire de mots de passe…).
+
+- Dix codes de secours sont affichés une seule fois, à l'activation. Chacun remplace une fois le code de l'application. Les garder ailleurs que sur le téléphone ; les réglages indiquent combien il en reste et permettent de les remplacer.
+- Un code ne sert qu'une fois. Après 5 codes faux, il faut saisir de nouveau le mot de passe ; après 10, les codes du compte sont refusés pendant 15 minutes.
+- L'heure du serveur et celle du téléphone doivent être justes, à 30 secondes près.
+- **L'administrateur dépend de ses codes de secours :** personne ne peut réinitialiser sa double authentification.
+
+**Passkeys :** elles connectent sans mot de passe ni code, avec l'empreinte, le visage ou le code de l'appareil, ou avec une clé de sécurité. Le mot de passe reste utilisable à côté ; une passkey n'active donc pas la double authentification.
+
+- Elles exigent `SMI_PUBLIC_URL`, avec une adresse en HTTPS et un nom de domaine, ou `http://localhost:3000` sur la machine elle-même. Sinon, ou si l'on ouvre l'application par une autre adresse, elles ne sont pas proposées.
+- Elles sont attachées à ce nom de domaine : en changer les rend inutilisables.
+- Changer de mot de passe ne supprime pas les passkeys. En cas de doute, vérifier leur liste dans les réglages.
+
 ### Comptes et connexion
 
 - Un compte est identifié par une adresse e-mail. Elle sert à se connecter et, si l'[envoi d'e-mails](#envoyer-des-e-mails-smtp) est configuré, à recevoir les messages décrits plus haut.
 - Le mot de passe compte au moins 12 caractères. Seule son empreinte (Argon2id) est enregistrée.
-- Une copie de la base de données seule ne permet pas de se connecter à la place de quelqu'un ; avec le fichier `auth-secret`, si. Protéger les deux.
+- Une copie de la base de données seule ne permet pas de se connecter à la place de quelqu'un ; avec le fichier `auth-secret`, si, même avec la double authentification. Protéger les deux.
 - Un appareil reste connecté tant qu'il est utilisé au moins une fois tous les 30 jours.
 - Après 5 échecs sur un compte, ou 30 au total, les connexions venant de la même adresse sont bloquées pendant 15 minutes au plus. Redémarrer l'application lève le blocage.
 - Les réglages permettent de changer le mot de passe, ce qui déconnecte les autres appareils, et de déconnecter les appareils un par un ou tous à la fois.
@@ -179,7 +198,7 @@ Hors Docker, le serveur se règle par variables d'environnement, toutes facultat
 | `DATA_DIR` | `data` | dossier de la base de données ; un chemin relatif part du dossier de lancement, soit `apps/api/data` avec les commandes ci-dessus |
 | `WEB_DIR` | aucun | dossier de l'interface compilée à distribuer ; sans lui, le serveur ne fournit que l'API |
 | `TRUSTED_PROXIES` | aucun | adresses IP ou plages CIDR des proxys dont les en-têtes `X-Forwarded-*` sont pris en compte, séparées par des virgules |
-| `PUBLIC_URL` | aucun | adresse de l'application dans le navigateur, sans chemin ; obligatoire avec OIDC et SMTP, `http://127.0.0.1:5173` en développement |
+| `PUBLIC_URL` | aucun | adresse de l'application dans le navigateur, sans chemin ; obligatoire avec OIDC, SMTP et les passkeys ; en développement, `http://127.0.0.1:5173`, ou `http://localhost:5173` pour essayer les passkeys |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | aucun | fournisseur d'identité ; à renseigner tous les trois |
 | `OIDC_LABEL` | `OpenID` | nom du fournisseur affiché sur les boutons |
 | `SMTP_HOST`, `SMTP_FROM` | aucun | serveur d'envoi et adresse de l'expéditeur ; à renseigner tous les deux |
@@ -194,6 +213,8 @@ La base `smi.sqlite` et la clé `auth-secret` sont créées dans `DATA_DIR` au p
 Les mots de passe, les sessions et la désactivation des comptes reposent sur [Better Auth](https://www.better-auth.com), configurée dans `apps/api/src/auth/auth.ts`. Ses propres routes ne sont pas exposées : celles de l'application l'appellent, et y ajoutent les invitations, les inscriptions libres et la limite de tentatives.
 
 La connexion OIDC (`apps/api/src/auth/oidc.ts`) utilise une seconde instance de Better Auth, créée à la première utilisation : un fournisseur en panne n'empêche ni le démarrage, ni la connexion par mot de passe. Seul le retour du fournisseur, `GET /api/oidc/callback`, est transmis à une route de la bibliothèque.
+
+La double authentification (`apps/api/src/auth/two-factor.ts`) et les passkeys (`apps/api/src/routes/passkeys.ts`) reposent sur les modules de Better Auth. L'application y ajoute le refus d'un code déjà utilisé et la limite de tentatives sur le mot de passe redemandé.
 
 Les e-mails (`apps/api/src/email`) partent avec [Nodemailer](https://nodemailer.com), en texte seul. Ceux que personne n'attend à l'écran sont envoyés après la réponse : un serveur d'envoi en panne ne bloque rien, et la durée de la réponse ne révèle pas si un compte existe. La réponse d'un serveur qui refuse un message n'est écrite dans les journaux que pour le message d'essai, car elle peut citer le lien refusé.
 
@@ -218,7 +239,7 @@ Le logo est dans `apps/web/src/components/logo.tsx`, le favicon et l'icône pour
 
 ### Tests de bout en bout
 
-`pnpm e2e` construit l'image Docker, la lance sur un volume vide, crée le compte administrateur et parcourt l'application avec [Playwright](https://playwright.dev), en tailles ordinateur et téléphone. Il vérifie aussi que les données survivent au remplacement du conteneur, et la connexion OIDC avec un fournisseur [Dex](https://dexidp.io), et l'envoi d'e-mails avec le serveur de test [Mailpit](https://mailpit.axllent.org), ajoutés par `apps/e2e/compose.yml`. Tout est supprimé à la fin, sans toucher à une instance déjà installée sur la machine.
+`pnpm e2e` construit l'image Docker, la lance sur un volume vide, crée le compte administrateur et parcourt l'application avec [Playwright](https://playwright.dev), en tailles ordinateur et téléphone. Il vérifie aussi que les données survivent au remplacement du conteneur, la double authentification, une passkey avec un authentificateur virtuel, la connexion OIDC avec un fournisseur [Dex](https://dexidp.io), et l'envoi d'e-mails avec le serveur de test [Mailpit](https://mailpit.axllent.org), ajoutés par `apps/e2e/compose.yml`. Tout est supprimé à la fin, sans toucher à une instance déjà installée sur la machine.
 
 Il faut Docker et, la première fois, le navigateur de test : `pnpm --filter @smi/e2e exec playwright install --only-shell chromium`. Les ports `3100`, `3101` et `3102` sont utilisés, ou ceux des variables `E2E_PORT`, `E2E_OIDC_PORT` et `E2E_MAIL_PORT`.
 

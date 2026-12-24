@@ -86,6 +86,14 @@ const messages: Partial<Record<ErrorCode, string>> = {
   oidc_already_linked: 'Cette identité est déjà liée à un autre compte.',
   oidc_failed:
     'La connexion avec le fournisseur d’identité a échoué. Si cela se reproduit, prévenez l’administrateur.',
+  invalid_code:
+    'Ce code est incorrect, périmé ou déjà utilisé. Vérifiez l’heure de votre appareil, ou attendez le code suivant.',
+  two_factor_expired: 'Cette connexion n’est plus valable. Recommencez avec votre mot de passe.',
+  two_factor_already_enabled: 'La double authentification est déjà activée sur ce compte.',
+  two_factor_disabled: 'La double authentification n’est pas activée sur ce compte.',
+  passkey_unknown:
+    'Cette passkey ne correspond à aucun compte. Connectez-vous autrement, puis supprimez-la de votre appareil.',
+  passkey_failed: 'La passkey n’a pas pu être vérifiée. Réessayez.',
 };
 
 /** Explains a failure to the user. */

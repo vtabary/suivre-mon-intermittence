@@ -1,9 +1,11 @@
 import { AccountCard } from '@/components/account-card';
 import { EmailConfirmationCard } from '@/components/email-confirmation-card';
 import { OidcLinkCard } from '@/components/oidc-link-card';
+import { PasskeysCard } from '@/components/passkeys-card';
 import { PasswordCard } from '@/components/password-card';
 import { SessionsCard } from '@/components/sessions-card';
 import { ThemePicker } from '@/components/theme-picker';
+import { TwoFactorCard } from '@/components/two-factor-card';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Page } from '@/layout/page';
 
@@ -25,6 +27,8 @@ export function SettingsPage() {
           </CardContent>
         </Card>
         <PasswordCard />
+        <TwoFactorCard />
+        <PasskeysCard />
         <OidcLinkCard />
         <SessionsCard />
       </div>

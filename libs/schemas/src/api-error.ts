@@ -26,6 +26,12 @@ export const errorCodes = [
   'oidc_account_not_linked',
   'oidc_already_linked',
   'oidc_failed',
+  'invalid_code',
+  'two_factor_expired',
+  'two_factor_already_enabled',
+  'two_factor_disabled',
+  'passkey_unknown',
+  'passkey_failed',
   'not_found',
 ] as const;
 

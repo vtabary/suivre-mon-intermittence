@@ -8,6 +8,7 @@ import type { FastifyInstance } from 'fastify';
 import { requireAuthentication } from '../auth/guard.ts';
 import { oidcCallbackPath } from '../auth/oidc-config.ts';
 import type { Oidc } from '../auth/oidc.ts';
+import type { TwoFactor } from '../auth/two-factor.ts';
 import { HttpError, invalidInvitation, parseBody } from '../http.ts';
 import type { InvitationRepository } from '../repositories/invitations.ts';
 import type { UserRepository } from '../repositories/users.ts';
@@ -18,6 +19,7 @@ export function registerOidcRoutes(
   oidc: Oidc | undefined,
   users: UserRepository,
   invitations: InvitationRepository,
+  twoFactor: TwoFactor,
 ): void {
   const config = { public: true };
 
@@ -27,11 +29,15 @@ export function registerOidcRoutes(
     return reply.type('application/json').send(JSON.stringify(status));
   });
 
-  app.get('/api/account/sign-in-methods', (request): SignInMethods => {
-    const providers = users.signInProviders(requireAuthentication(request).user.id);
+  app.get('/api/account/sign-in-methods', async (request): Promise<SignInMethods> => {
+    const { user } = requireAuthentication(request);
+    const providers = users.signInProviders(user.id);
     return {
       password: providers.includes('credential'),
       oidc: oidc ? { label: oidc.config.label, linked: providers.includes(oidc.providerId) } : null,
+      twoFactor: user.twoFactorEnabled
+        ? { backupCodesLeft: await twoFactor.countBackupCodes(user.id) }
+        : null,
     };
   });
 

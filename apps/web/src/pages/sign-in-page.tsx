@@ -2,9 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Field, FormError, readField } from '@/components/form';
 import { OidcButton } from '@/components/oidc-button';
+import { PasskeyButton } from '@/components/passkey-button';
 import { Button } from '@/components/ui/button';
 import { WelcomeLayout } from '@/layout/welcome-layout';
 import { describeError } from '@/lib/api';
+import { canUsePasskeys } from '@/lib/passkeys';
 import { forgottenPasswordPath } from '@/lib/password-resets';
 import { registrationPath, setSession, signIn, signInOptionsQuery } from '@/lib/session';
 
@@ -19,6 +21,7 @@ export function SignInPage() {
           canRegister={options.data?.openRegistration ?? false}
           canRecover={options.data?.emailEnabled ?? false}
         />
+        {canUsePasskeys(options.data) && <PasskeyButton />}
         {oidc && <OidcButton label={oidc.label} />}
       </div>
     </WelcomeLayout>

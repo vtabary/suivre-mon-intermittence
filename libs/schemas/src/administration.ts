@@ -16,6 +16,8 @@ export const signInOptionsSchema = z.object({
   oidc: z.object({ label: z.string() }).nullable(),
   /** The instance can send e-mails. */
   emailEnabled: z.boolean(),
+  /** Only address at which passkeys work. Null when the instance does not offer them. */
+  passkeyOrigin: z.string().nullable(),
 });
 export type SignInOptions = z.infer<typeof signInOptionsSchema>;
 
@@ -34,7 +36,12 @@ export type OidcStatus = z.infer<typeof oidcStatusSchema>;
 
 /** Response of `GET /api/admin/accounts`, oldest first. */
 export const managedAccountsSchema = z.array(
-  accountSchema.extend({ disabled: z.boolean(), createdAt: z.iso.datetime() }),
+  accountSchema.extend({
+    disabled: z.boolean(),
+    /** Has an authenticator application or passkeys, which the administrator can remove. */
+    hasSecondFactor: z.boolean(),
+    createdAt: z.iso.datetime(),
+  }),
 );
 export type ManagedAccounts = z.infer<typeof managedAccountsSchema>;
 

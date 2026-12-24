@@ -11,6 +11,7 @@ const app = buildApp({
   webFolder: config.webFolder,
   trustedProxies: config.trustedProxies,
   oidc: config.oidc,
+  passkeys: config.passkeys,
   email: config.email,
   logger: { level: config.logLevel },
 });

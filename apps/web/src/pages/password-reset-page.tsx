@@ -35,8 +35,9 @@ function PasswordReset({ token }: { token: string }) {
     },
   });
 
+  // The home page asks for the code of the second factor, if the account has one.
+  if (reset.isSuccess) return <Navigate to="/" replace />;
   if (session.data?.status === 'signed-in') {
-    if (reset.isSuccess) return <Navigate to="/" replace />;
     return (
       <AlreadySignedIn
         email={session.data.account.email}

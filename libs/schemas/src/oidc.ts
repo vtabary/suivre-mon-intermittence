@@ -17,5 +17,7 @@ export const signInMethodsSchema = z.object({
   password: z.boolean(),
   /** Null when no provider is configured. */
   oidc: z.object({ label: z.string(), linked: z.boolean() }).nullable(),
+  /** Null when no authenticator application protects the account. */
+  twoFactor: z.object({ backupCodesLeft: z.number() }).nullable(),
 });
 export type SignInMethods = z.infer<typeof signInMethodsSchema>;

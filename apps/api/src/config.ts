@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { z } from 'zod';
 import { emailSchema, smtpSecurities } from '@smi/schemas';
 import { oidcCallbackPath, type OidcConfig } from './auth/oidc-config.ts';
+import { readPasskeys, type PasskeyConfig } from './auth/passkey-config.ts';
 import { defaultSmtpPorts, type EmailConfig } from './email/email-config.ts';
 
 const httpUrl = z.url({ protocol: /^https?$/ });
@@ -57,6 +58,8 @@ export interface Config {
   trustedProxies: string[];
   /** Undefined when nobody signs in with OpenID Connect. */
   oidc: OidcConfig | undefined;
+  /** Undefined when the public address is missing or does not allow passkeys. */
+  passkeys: PasskeyConfig | undefined;
   /** Undefined when the application sends no e-mail. */
   email: EmailConfig | undefined;
   logLevel: string;
@@ -128,6 +131,7 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
     webFolder: WEB_DIR === undefined ? undefined : resolve(WEB_DIR),
     trustedProxies: TRUSTED_PROXIES,
     oidc: readOidc(result.data),
+    passkeys: readPasskeys(result.data.PUBLIC_URL),
     email: readEmail(result.data),
     logLevel: LOG_LEVEL,
   };

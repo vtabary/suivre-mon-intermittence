@@ -1,9 +1,12 @@
+import { passkey } from '@better-auth/passkey';
 import { lte, schema, type DatabaseConnection } from '@smi/db';
 import { passwordMaxLength, passwordMinLength } from '@smi/schemas';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { admin } from 'better-auth/plugins/admin';
 import { genericOAuth, type GenericOAuthConfig } from 'better-auth/plugins/generic-oauth';
+import { twoFactor } from 'better-auth/plugins/two-factor';
+import type { PasskeyConfig } from './passkey-config.ts';
 import { hashPassword, verifyPassword } from './password.ts';
 
 /** A session ends when it has not been used for this long. */
@@ -32,10 +35,15 @@ const forgetTokens = () =>
 
 export interface AuthOptions {
   database: DatabaseConnection;
-  /** Signs the cookies. Without it, the tokens stored in the database are useless. */
+  /**
+   * Signs the cookies, and encrypts the secrets of the authenticator applications. Without it, the
+   * tokens stored in the database are useless.
+   */
   secret: string;
   /** Signs in with OpenID Connect. See `oidc.ts`. */
   oidc?: { provider: GenericOAuthConfig; admitUser: AdmitUser } | undefined;
+  /** Where passkeys work. The routes are missing without it. */
+  passkeys?: PasskeyConfig | undefined;
   logError?: ((message: string) => void) | undefined;
 }
 
@@ -43,7 +51,7 @@ export interface AuthOptions {
  * Configures Better Auth. Its own HTTP routes are deliberately not exposed: the application calls
  * it from its routes, which decide what is allowed.
  */
-export function createAuth({ database, secret, oidc, logError }: AuthOptions) {
+export function createAuth({ database, secret, oidc, passkeys, logError }: AuthOptions) {
   const { db } = database;
   return betterAuth({
     appName: 'Suivre mon intermittence',
@@ -115,6 +123,14 @@ export function createAuth({ database, secret, oidc, logError }: AuthOptions) {
     plugins: [
       admin({ defaultRole: 'member' }),
       genericOAuth({ config: oidc ? [oidc.provider] : [] }),
+      twoFactor(),
+      passkey({
+        ...(passkeys && { rpID: passkeys.domain, origin: passkeys.origin }),
+        // Signing in with a passkey asks for nothing else: the device must know the account, and
+        // check a fingerprint, a face or a PIN.
+        authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+        advanced: { webAuthnChallengeCookie: 'passkey' },
+      }),
     ],
   });
 }

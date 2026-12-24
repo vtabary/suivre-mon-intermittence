@@ -1,4 +1,4 @@
-import type { Account } from '@smi/schemas';
+import type { Account, SessionState } from '@smi/schemas';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Auth } from './auth.ts';
 import { callLibrary } from './library.ts';
@@ -16,15 +16,20 @@ export const toAccount = (user: {
   emailConfirmed: user.emailVerified,
 });
 
-/** Checks the password, then opens a session for this browser. */
+/**
+ * Checks the password, then opens a session for this browser, unless the account also requires a
+ * code.
+ */
 export async function signIn(
   auth: Auth,
   request: FastifyRequest,
   reply: FastifyReply,
   body: { email: string; password: string },
-): Promise<{ status: 'signed-in'; account: Account }> {
-  const { user } = await callLibrary(request, reply, (options) =>
+): Promise<Extract<SessionState, { status: 'signed-in' | 'two-factor-required' }>> {
+  const result = await callLibrary(request, reply, (options) =>
     auth.api.signInEmail({ body, ...options }),
   );
-  return { status: 'signed-in', account: toAccount(user) };
+  // Added by the module of the second factor, which the type of the function ignores.
+  if ('twoFactorRedirect' in result) return { status: 'two-factor-required' };
+  return { status: 'signed-in', account: toAccount(result.user) };
 }

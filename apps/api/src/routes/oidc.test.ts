@@ -277,6 +277,7 @@ describe('link with an existing account', () => {
     expect(await methods(administrator)).toEqual({
       password: true,
       oidc: { label: 'Test', linked: false },
+      twoFactor: null,
     });
     expect((await link(camille, administrator)).headers.location).toBe('/reglages');
     expect(await methods(administrator)).toMatchObject({ oidc: { linked: true } });
@@ -288,6 +289,14 @@ describe('link with an existing account', () => {
     expect((await administrator.send('DELETE', '/api/account/oidc')).statusCode).toBe(204);
     expect(await methods(administrator)).toMatchObject({ oidc: { linked: false } });
     expectFailure(await signIn(camille), 'registration_closed');
+  });
+
+  it('leaves the second factor to the provider', async () => {
+    await link(camille, administrator);
+    server.database.db.update(schema.user).set({ twoFactorEnabled: true }).run();
+    const phone = server.browser();
+    await signIn(camille, phone);
+    expect(await statusOf(phone)).toMatchObject({ status: 'signed-in' });
   });
 
   it('refuses an identity linked to someone else', async () => {
@@ -357,6 +366,7 @@ describe('state of the provider', () => {
       openRegistration: false,
       oidc: { label: 'Test' },
       emailEnabled: false,
+      passkeyOrigin: null,
     });
   });
 

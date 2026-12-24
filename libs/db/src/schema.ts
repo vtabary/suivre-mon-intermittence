@@ -5,7 +5,7 @@ import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqli
 
 const timestamp = (name: string) => integer(name, { mode: 'timestamp_ms' });
 
-// The four tables below belong to Better Auth, which finds the columns by their property names.
+// The six tables below belong to Better Auth, which finds the columns by their property names.
 // Several of them are required by the library without being used by the application.
 
 export const user = sqliteTable('user', {
@@ -21,6 +21,8 @@ export const user = sqliteTable('user', {
   banned: integer('banned', { mode: 'boolean' }).notNull().default(false),
   banReason: text('ban_reason'),
   banExpires: timestamp('ban_expires'),
+  /** The password alone does not open the account. */
+  twoFactorEnabled: integer('two_factor_enabled', { mode: 'boolean' }).notNull().default(false),
   createdAt: timestamp('created_at').notNull(),
   updatedAt: timestamp('updated_at').notNull(),
 });
@@ -91,6 +93,45 @@ export const verification = sqliteTable(
     updatedAt: timestamp('updated_at').notNull(),
   },
   (table) => [index('verification_identifier_index').on(table.identifier)],
+);
+
+/** Authenticator application of an account. Both secrets are encrypted with the key `auth-secret`. */
+export const twoFactor = sqliteTable('two_factor', {
+  id: text('id').primaryKey(),
+  userId: text('user_id')
+    .notNull()
+    .unique()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  secret: text('secret').notNull(),
+  /** Those that are left: a code disappears once used. */
+  backupCodes: text('backup_codes').notNull(),
+  /** False until a first code proves that the application works. */
+  verified: integer('verified', { mode: 'boolean' }).notNull().default(false),
+  failedVerificationCount: integer('failed_verification_count').notNull().default(0),
+  lockedUntil: timestamp('locked_until'),
+});
+
+/** Keys with which a device signs in without a password. Only the public part is known here. */
+export const passkey = sqliteTable(
+  'passkey',
+  {
+    id: text('id').primaryKey(),
+    /** Device from which the passkey was added. */
+    name: text('name'),
+    publicKey: text('public_key').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    credentialID: text('credential_id').notNull().unique(),
+    counter: integer('counter').notNull(),
+    deviceType: text('device_type').notNull(),
+    backedUp: integer('backed_up', { mode: 'boolean' }).notNull(),
+    transports: text('transports'),
+    /** Model of the device or of the password manager. */
+    aaguid: text('aaguid'),
+    createdAt: timestamp('created_at').notNull(),
+  },
+  (table) => [index('passkey_user_id_index').on(table.userId)],
 );
 
 /** Pending invitations only: a row is deleted once the link is used or revoked. */

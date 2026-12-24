@@ -35,5 +35,8 @@ export const managedAccountsQuery = queryOptions({
   queryFn: ({ signal }) => sendAndRead(managedAccountsSchema, '/api/admin/accounts', { signal }),
 });
 
+export const resetSecondFactors = (id: string) =>
+  send(`/api/admin/accounts/${encodeURIComponent(id)}/second-factors`, { method: 'DELETE' });
+
 export const updateAccount = ({ id, ...body }: AccountUpdateRequest & { id: string }) =>
   send(`/api/admin/accounts/${encodeURIComponent(id)}`, { method: 'PUT', body });

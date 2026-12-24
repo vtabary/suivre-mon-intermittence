@@ -12,6 +12,17 @@ const errorCodes: Partial<Record<string, ErrorCode>> = {
   UNAUTHORIZED: 'unauthenticated',
   CREDENTIAL_ACCOUNT_NOT_FOUND: 'password_required',
   PROVIDER_NOT_FOUND: 'oidc_unavailable',
+  INVALID_CODE: 'invalid_code',
+  INVALID_BACKUP_CODE: 'invalid_code',
+  TOTP_NOT_ENABLED: 'two_factor_disabled',
+  INVALID_TWO_FACTOR_COOKIE: 'two_factor_expired',
+  // The sign-in is cancelled: another one is needed, starting with the password.
+  TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE: 'two_factor_expired',
+  ACCOUNT_TEMPORARILY_LOCKED: 'too_many_attempts',
+  PASSKEY_NOT_FOUND: 'passkey_unknown',
+  CHALLENGE_NOT_FOUND: 'passkey_failed',
+  AUTHENTICATION_FAILED: 'passkey_failed',
+  FAILED_TO_VERIFY_REGISTRATION: 'passkey_failed',
 };
 
 const statuses: Partial<Record<ErrorCode, number>> = {
@@ -22,6 +33,11 @@ const statuses: Partial<Record<ErrorCode, number>> = {
   unauthenticated: 401,
   password_required: 409,
   oidc_unavailable: 502,
+  invalid_code: 401,
+  two_factor_expired: 401,
+  two_factor_disabled: 409,
+  too_many_attempts: 429,
+  passkey_unknown: 401,
 };
 
 function translate(error: unknown): unknown {

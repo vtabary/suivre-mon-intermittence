@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { sessionQuery } from '@/lib/session';
 import { SetupPage } from '@/pages/setup-page';
 import { SignInPage } from '@/pages/sign-in-page';
+import { TwoFactorPage } from '@/pages/two-factor-page';
 
 /** Shows the application once signed in. The address is kept, to open the page asked for. */
 export function SessionGate() {
@@ -14,6 +15,7 @@ export function SessionGate() {
   // A failed refresh does not hide a page already displayed.
   if (data?.status === 'signed-in') return <AppLayout key={data.account.id} />;
   if (data?.status === 'signed-out') return <SignInPage />;
+  if (data?.status === 'two-factor-required') return <TwoFactorPage />;
   if (data?.status === 'setup-required') return <SetupPage />;
   if (isError) {
     return (

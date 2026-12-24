@@ -10,9 +10,12 @@ export const secret = 'secret of the tests, long enough';
 
 export const admin = { email: 'admin@example.org', password: 'a long password' };
 
-/** Browser of a test: it keeps its cookie from one request to the next. */
+/** Browser of a test: it keeps its cookies from one request to the next. */
 export class TestBrowser {
+  /** Cookie of the session. */
   cookie: string | undefined;
+  /** Cookies of the sign-ins and passkeys in progress. */
+  readonly #others = new Map<string, string>();
   readonly #app: FastifyInstance;
 
   constructor(app: FastifyInstance) {
@@ -29,11 +32,17 @@ export class TestBrowser {
       method,
       url,
       ...(body && { payload: body }),
-      ...(this.cookie !== undefined && { cookies: { 'smi.session_token': this.cookie } }),
+      ...((this.cookie !== undefined || this.#others.size > 0) && {
+        cookies: {
+          ...Object.fromEntries(this.#others),
+          ...(this.cookie !== undefined && { 'smi.session_token': this.cookie }),
+        },
+      }),
       ...options,
     });
     for (const { name, value } of response.cookies) {
       if (name === 'smi.session_token') this.cookie = value === '' ? undefined : value;
+      else if (['smi.two_factor', 'smi.passkey'].includes(name)) this.#others.set(name, value);
     }
     return response;
   }

@@ -13,6 +13,7 @@ import { authenticate } from '../auth/guard.ts';
 import { callLibrary } from '../auth/library.ts';
 import { hashPassword } from '../auth/password.ts';
 import { signIn, toAccount } from '../auth/sign-in.ts';
+import type { TwoFactor } from '../auth/two-factor.ts';
 import type { Emails } from '../email/emails.ts';
 import { HttpError, invalidInvitation, parseBody } from '../http.ts';
 import type { InvitationRepository } from '../repositories/invitations.ts';
@@ -28,6 +29,7 @@ export function registerSessionRoutes(
   users: UserRepository,
   invitations: InvitationRepository,
   settings: SettingsRepository,
+  twoFactor: TwoFactor,
   emails: Emails | undefined,
 ): void {
   // The account is counted per network: a stranger cannot lock its owner out.
@@ -42,6 +44,8 @@ export function registerSessionRoutes(
   app.get('/api/session', { config }, async (request, reply): Promise<SessionState> => {
     const authentication = await authenticate(auth, request, reply);
     if (authentication) return { status: 'signed-in', account: toAccount(authentication.user) };
+    // The browser asks again when someone comes back from their authenticator application.
+    if (await twoFactor.isPending(request)) return { status: 'two-factor-required' };
     return { status: users.isEmpty() ? 'setup-required' : 'signed-out' };
   });
 
@@ -52,7 +56,7 @@ export function registerSessionRoutes(
     credentials: { email: string; password: string },
   ): Promise<SessionState> {
     const state = await signIn(auth, request, reply, credentials);
-    emails?.welcome(state.account);
+    if (state.status === 'signed-in') emails?.welcome(state.account);
     reply.code(201);
     return state;
   }
@@ -147,6 +151,7 @@ export function registerSessionRoutes(
 
   // Public, so that signing out also works with an expired session.
   app.delete('/api/session', { config }, async (request, reply) => {
+    await twoFactor.cancel(request);
     await callLibrary(request, reply, (options) => auth.api.signOut(options));
     return reply.code(204).send();
   });

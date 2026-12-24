@@ -6,7 +6,8 @@ const port = process.env['E2E_PORT'] ?? '3100';
 const oidcPort = process.env['E2E_OIDC_PORT'] ?? '3101';
 const mailPort = process.env['E2E_MAIL_PORT'] ?? '3102';
 
-export const baseURL = `http://127.0.0.1:${port}`;
+/** Not `127.0.0.1`: browsers refuse passkeys at an address without a name. */
+export const baseURL = `http://localhost:${port}`;
 
 /** Address of the server that keeps the messages sent by the application. */
 export const mailURL = `http://127.0.0.1:${mailPort}`;

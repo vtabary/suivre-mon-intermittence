@@ -10,7 +10,7 @@ export const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(25
 export const newPasswordSchema = z.string().min(passwordMinLength).max(passwordMaxLength);
 
 // An existing password is only compared, so its rules are not checked again.
-const existingPasswordSchema = z.string().min(1).max(passwordMaxLength);
+export const existingPasswordSchema = z.string().min(1).max(passwordMaxLength);
 
 /** Secret of a link. Any text is accepted: an incomplete link is invalid, not a malformed request. */
 export const tokenSchema = z.string().max(200);
@@ -47,6 +47,8 @@ export const sessionStateSchema = z.discriminatedUnion('status', [
   /** No account exists yet: the first one becomes the administrator. */
   z.object({ status: z.literal('setup-required') }),
   z.object({ status: z.literal('signed-out') }),
+  /** The password was right, but the account also requires a code. */
+  z.object({ status: z.literal('two-factor-required') }),
   z.object({ status: z.literal('signed-in'), account: accountSchema }),
 ]);
 export type SessionState = z.infer<typeof sessionStateSchema>;

@@ -4,7 +4,7 @@ import { FormError } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { managedAccountsQuery, updateAccount } from '@/lib/administration';
+import { managedAccountsQuery, resetSecondFactors, updateAccount } from '@/lib/administration';
 import { describeError } from '@/lib/api';
 import { formatDateTime } from '@/lib/date';
 import { createPasswordReset, passwordResetLink } from '@/lib/password-resets';
@@ -23,8 +23,9 @@ export function AccountsCard() {
     },
     onSettled: refresh,
   });
-  const isPending = reset.isPending || update.isPending;
-  const error = reset.error ?? update.error ?? accounts.error;
+  const removal = useMutation({ mutationFn: resetSecondFactors, onSettled: refresh });
+  const isPending = reset.isPending || update.isPending || removal.isPending;
+  const error = reset.error ?? update.error ?? removal.error ?? accounts.error;
 
   return (
     <Card>
@@ -34,12 +35,14 @@ export function AccountsCard() {
         </CardTitle>
         <CardDescription>
           Désactiver un compte le déconnecte de tous ses appareils et conserve ses données.
+          Réinitialiser la double authentification d’une personne qui a perdu son appareil supprime
+          aussi ses passkeys et la déconnecte partout : son mot de passe suffit alors.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
         {error && <FormError>{describeError(error)}</FormError>}
         <ul aria-label="Comptes" className="divide-y">
-          {accounts.data?.map(({ id, email, role, disabled, createdAt }) => (
+          {accounts.data?.map(({ id, email, role, disabled, hasSecondFactor, createdAt }) => (
             <li key={id} className="grid gap-3 py-4">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                 <div className="min-w-0">
@@ -65,6 +68,19 @@ export function AccountsCard() {
                         }}
                       >
                         Réinitialiser le mot de passe
+                      </Button>
+                    )}
+                    {hasSecondFactor && (
+                      <Button
+                        variant="outline"
+                        size="lg"
+                        aria-label={`Réinitialiser la double authentification de ${email}`}
+                        disabled={isPending}
+                        onClick={() => {
+                          removal.mutate(id);
+                        }}
+                      >
+                        Réinitialiser la double authentification
                       </Button>
                     )}
                     <Button

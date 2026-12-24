@@ -12,6 +12,7 @@ describe('loadConfig', () => {
       webFolder: undefined,
       trustedProxies: [],
       oidc: undefined,
+      passkeys: undefined,
       email: undefined,
       logLevel: 'info',
     });
@@ -41,6 +42,25 @@ describe('loadConfig', () => {
 
   it('rejects a trusted proxy that is not an address', () => {
     expect(() => loadConfig({ TRUSTED_PROXIES: 'proxy.local' })).toThrow(/TRUSTED_PROXIES/);
+  });
+
+  describe('passkeys', () => {
+    it.each([
+      ['https://smi.example.org', 'smi.example.org'],
+      ['https://smi.example.org:8443/', 'smi.example.org'],
+      ['http://localhost:5173', 'localhost'],
+    ])('are offered at %s', (PUBLIC_URL, domain) => {
+      const origin = new URL(PUBLIC_URL).origin;
+      expect(loadConfig({ PUBLIC_URL }).passkeys).toEqual({ domain, origin });
+    });
+
+    // Browsers would refuse them.
+    it.each(['', 'http://smi.example.org', 'https://192.168.1.2', 'https://[::1]'])(
+      'are off at "%s"',
+      (PUBLIC_URL) => {
+        expect(loadConfig({ PUBLIC_URL }).passkeys).toBeUndefined();
+      },
+    );
   });
 
   describe('OpenID Connect', () => {

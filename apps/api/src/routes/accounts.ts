@@ -9,6 +9,7 @@ import { callLibrary } from '../auth/library.ts';
 import { passwordResetLifetime, type PasswordResets } from '../auth/password-resets.ts';
 import { toAccount } from '../auth/sign-in.ts';
 import { HttpError, parseBody } from '../http.ts';
+import type { SecondFactorRepository } from '../repositories/second-factors.ts';
 import type { StoredUser, UserRepository } from '../repositories/users.ts';
 
 /** Registers the routes with which the administrator manages the other accounts. */
@@ -16,6 +17,7 @@ export function registerAccountsRoutes(
   app: FastifyInstance,
   auth: Auth,
   users: UserRepository,
+  secondFactors: SecondFactorRepository,
   passwordResets: PasswordResets,
 ): void {
   /**
@@ -31,13 +33,15 @@ export function registerAccountsRoutes(
     return user;
   }
 
-  app.get('/api/admin/accounts', (): ManagedAccounts =>
-    users.list().map((user) => ({
+  app.get('/api/admin/accounts', (): ManagedAccounts => {
+    const passkeyOwners = secondFactors.passkeyOwners();
+    return users.list().map((user) => ({
       ...toAccount(user),
       disabled: user.banned,
+      hasSecondFactor: user.twoFactorEnabled || passkeyOwners.has(user.id),
       createdAt: user.createdAt.toISOString(),
-    })),
-  );
+    }));
+  });
 
   app.put<{ Params: { id: string } }>('/api/admin/accounts/:id', async (request, reply) => {
     const { disabled } = parseBody(accountUpdateRequestSchema, request.body);
@@ -55,6 +59,15 @@ export function registerAccountsRoutes(
     }
     return reply.code(204).send();
   });
+
+  /** Lets someone who lost their device sign in with their password alone. */
+  app.delete<{ Params: { id: string } }>(
+    '/api/admin/accounts/:id/second-factors',
+    (request, reply) => {
+      secondFactors.reset(findManageable(request.params.id).id);
+      return reply.code(204).send();
+    },
+  );
 
   app.post<{ Params: { id: string } }>(
     '/api/admin/accounts/:id/password-reset',

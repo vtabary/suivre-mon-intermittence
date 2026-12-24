@@ -4,12 +4,15 @@
     "rootDir": "src",
     "outDir": "dist",
     "customConditions": [],
+    // Nothing imports the application.
+    "declaration": false,
     "types": ["node"]
   },
   "include": ["src"],
   "exclude": [
     "src/**/*.test.ts",
     "src/test-server.ts",
+    "src/test-authenticators.ts",
     "src/test-provider.ts",
     "src/test-mail-server.ts"
   ]

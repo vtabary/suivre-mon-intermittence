@@ -136,7 +136,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 7. [x] **Écran d'administration** : inscriptions libres oui / non, liste et désactivation des comptes, réinitialisation d'un mot de passe par lien. *Fini quand* le serveur refuse l'accès aux autres comptes.
 8. [x] **Connexion OIDC** : bouton de connexion, interrupteur « inscription par OIDC » dans l'écran d'administration, liaison et déliaison depuis le profil. *Fini quand* le parcours passe contre un fournisseur de test lancé par Docker.
 9. [x] **Envoi d'e-mails** : configuration SMTP facultative et message d'essai, invitations, confirmation de l'adresse, mot de passe oublié, alerte de changement de mot de passe. *Fini quand* le parcours « mot de passe oublié » passe contre un serveur SMTP de test lancé par Docker, et que l'application fonctionne toujours sans SMTP.
-10. [ ] **Double authentification et passkeys** : modules de Better Auth, codes de secours, gestion depuis les réglages, réinitialisation par l'administrateur. *Fini quand* un compte protégé ne s'ouvre plus avec le seul mot de passe, et qu'une passkey virtuelle passe dans Playwright.
+10. [x] **Double authentification et passkeys** : modules de Better Auth, codes de secours, gestion depuis les réglages, réinitialisation par l'administrateur. *Fini quand* un compte protégé ne s'ouvre plus avec le seul mot de passe, et qu'une passkey virtuelle passe dans Playwright.
 
 **C. Saisie des dates**
 
@@ -204,6 +204,7 @@ L'interface rappelle partout que les résultats sont des estimations et que seul
 - Proposer l'utilisation d'un service communautaire pour proposer des traductions
 - Proposer un site public de présentation de l'application open-source
 - Fournir un site de documentation de l'utilisation et l'installation de l'application
+- Utiliser la favicon pour afficher un indicateur de l'avancement des cachets (rouge: très en retard, orange: attention, vert: ok ou en avance). On peut aussi utiliser le pourcentage d'avancement dans le logo du favicon
 
 ## Fichiers clés à créer
 

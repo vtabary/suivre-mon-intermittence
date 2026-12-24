@@ -1,3 +1,8 @@
+import {
+  browserSupportsWebAuthn,
+  startAuthentication,
+  startRegistration,
+} from '@simplewebauthn/browser';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -9,13 +14,24 @@ import { setThemePreference } from '@/lib/theme';
 import { routes } from '@/routes';
 
 vi.mock('@/lib/navigation');
+vi.mock(import('@simplewebauthn/browser'), async (load) => ({
+  ...(await load()),
+  browserSupportsWebAuthn: vi.fn(),
+  startAuthentication: vi.fn(),
+  startRegistration: vi.fn(),
+}));
 
 const settings = {
   openRegistration: false,
   openOidcRegistration: false,
 };
-const signInOptions = { openRegistration: false, oidc: null, emailEnabled: false };
-const localMethods = { password: true, oidc: null };
+const signInOptions = {
+  openRegistration: false,
+  oidc: null,
+  emailEnabled: false,
+  passkeyOrigin: null,
+};
+const localMethods = { password: true, oidc: null, twoFactor: null };
 const signedIn = {
   status: 'signed-in',
   account: { id: '1', email: 'camille@example.org', role: 'admin', emailConfirmed: false },
@@ -336,7 +352,7 @@ describe('invitations', () => {
 
 describe('administration', () => {
   const date = '2026-12-23T10:00:00.000Z';
-  const own = { ...signedIn.account, disabled: false, createdAt: date };
+  const own = { ...signedIn.account, disabled: false, hasSecondFactor: false, createdAt: date };
   const other = { ...own, id: '2', email: 'other@example.org', role: 'member' };
 
   it('opens and closes registration', async () => {
@@ -488,7 +504,7 @@ describe('OpenID Connect', () => {
   it('links the account, then unlinks it', async () => {
     let linked = false;
     answers['GET /api/account/sign-in-methods'] = () =>
-      Response.json({ password: true, oidc: { ...oidc, linked } });
+      Response.json({ ...localMethods, oidc: { ...oidc, linked } });
     answers['POST /api/account/oidc'] = () => Response.json({ url });
     answers['DELETE /api/account/oidc'] = () => {
       linked = false;
@@ -509,7 +525,7 @@ describe('OpenID Connect', () => {
 
   it('does not offer to remove the only way to sign in', async () => {
     answers['GET /api/account/sign-in-methods'] = () =>
-      Response.json({ password: false, oidc: { ...oidc, linked: true } });
+      Response.json({ ...localMethods, password: false, oidc: { ...oidc, linked: true } });
     renderApp('/reglages');
     expect(await screen.findByText(/seul moyen de connexion/)).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Délier mon compte' })).toBeNull();
@@ -737,6 +753,237 @@ describe('e-mails', () => {
     renderApp('/invitation#secret');
     const field = await screen.findByLabelText<HTMLInputElement>('Adresse e-mail');
     expect(field.value).toBe('dominique@example.org');
+  });
+});
+
+describe('second factor', () => {
+  const done = () => new Response(null, { status: 204 });
+  const signedOut = () => Response.json({ status: 'signed-out' });
+  const waiting = () => Response.json({ status: 'two-factor-required' });
+
+  it('asks for the code after the password', async () => {
+    answers['GET /api/session'] = signedOut;
+    answers['POST /api/session'] = () => {
+      answers['GET /api/session'] = waiting;
+      return waiting();
+    };
+    renderApp();
+    await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'camille@example.org');
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'a long password');
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+
+    answers['POST /api/session/two-factor'] = refuse(401, 'invalid_code');
+    await userEvent.type(await screen.findByLabelText('Code'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('incorrect');
+    expect(sentBody('POST /api/session/two-factor')).toEqual({ kind: 'app', code: '123456' });
+
+    answers['POST /api/session/two-factor'] = () => {
+      answers['GET /api/session'] = () => Response.json(signedIn);
+      return Response.json(signedIn);
+    };
+    fetchMock.mockClear();
+    await userEvent.click(screen.getByRole('button', { name: 'Utiliser un code de secours' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await userEvent.type(screen.getByLabelText('Code de secours'), 'abcde-12345');
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
+    expect(sentBody('POST /api/session/two-factor')).toEqual({
+      kind: 'backup',
+      code: 'abcde-12345',
+    });
+  });
+
+  it('goes back to the password when the sign-in has expired', async () => {
+    answers['GET /api/session'] = waiting;
+    answers['POST /api/session/two-factor'] = refuse(401, 'two_factor_expired');
+    answers['DELETE /api/session'] = done;
+    renderApp();
+    await userEvent.type(await screen.findByLabelText('Code'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Recommencez');
+    expect(screen.queryByRole('button', { name: 'Continuer' })).toBeNull();
+    answers['GET /api/session'] = signedOut;
+    await userEvent.click(screen.getByRole('button', { name: 'Revenir à la connexion' }));
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeDefined();
+  });
+
+  it('asks for the code after a password reset', async () => {
+    answers['GET /api/session'] = signedOut;
+    answers['POST /api/password-resets/check'] = () =>
+      Response.json({ email: 'camille@example.org', expiresAt: '2026-12-23T10:00:00.000Z' });
+    answers['POST /api/password-resets'] = () => {
+      answers['GET /api/session'] = waiting;
+      return waiting();
+    };
+    renderApp('/nouveau-mot-de-passe#secret');
+    await userEvent.type(await screen.findByLabelText('Nouveau mot de passe'), 'a new password');
+    await userEvent.type(screen.getByLabelText('Confirmer le mot de passe'), 'a new password');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer et se connecter' }));
+    expect(await screen.findByLabelText('Code')).toBeDefined();
+  });
+
+  it('activates an application, then shows the backup codes once', async () => {
+    const setup = {
+      uri: 'otpauth://totp/Suivre:camille?secret=ABCDEFGH',
+      key: 'ABCDEFGH',
+      backupCodes: ['aaaaa-11111', 'bbbbb-22222'],
+    };
+    answers['POST /api/account/two-factor'] = refuse(403, 'wrong_password');
+    renderApp('/reglages');
+    await userEvent.click(await screen.findByRole('button', { name: 'Activer' }));
+    await userEvent.type(screen.getByLabelText('Votre mot de passe'), 'a long password');
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('incorrect');
+
+    answers['POST /api/account/two-factor'] = () => Response.json(setup, { status: 201 });
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    expect((await screen.findByLabelText<HTMLInputElement>('Clé')).value).toBe(setup.key);
+    expect(screen.getByTitle('QR code à scanner')).toBeDefined();
+    expect(screen.queryByText('aaaaa-11111')).toBeNull();
+
+    answers['PUT /api/account/two-factor'] = () => {
+      answers['GET /api/account/sign-in-methods'] = () =>
+        Response.json({ ...localMethods, twoFactor: { backupCodesLeft: 2 } });
+      return done();
+    };
+    await userEvent.type(screen.getByLabelText('Code affiché par l’application'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Vérifier et activer' }));
+    expect(await screen.findByText('aaaaa-11111')).toBeDefined();
+    expect(sentBody('PUT /api/account/two-factor')).toEqual({ code: '123456' });
+    await userEvent.click(screen.getByRole('button', { name: 'J’ai noté mes codes' }));
+    expect(screen.queryByText('aaaaa-11111')).toBeNull();
+    expect(await screen.findByText(/Codes de secours restants : 2/)).toBeDefined();
+  });
+
+  it('turns the application off with the password', async () => {
+    answers['GET /api/account/sign-in-methods'] = () =>
+      Response.json({ ...localMethods, twoFactor: { backupCodesLeft: 9 } });
+    answers['POST /api/account/two-factor/disable'] = () => {
+      answers['GET /api/account/sign-in-methods'] = () => Response.json(localMethods);
+      return done();
+    };
+    renderApp('/reglages');
+    await userEvent.click(await screen.findByRole('button', { name: 'Désactiver' }));
+    await userEvent.type(screen.getByLabelText('Votre mot de passe'), 'a long password');
+    const name = 'Désactiver la double authentification';
+    await userEvent.click(screen.getByRole('button', { name }));
+    expect(await screen.findByRole('button', { name: 'Activer' })).toBeDefined();
+    expect(sentBody('POST /api/account/two-factor/disable')).toEqual({
+      password: 'a long password',
+    });
+  });
+
+  it('is reset by the administrator', async () => {
+    const account = {
+      ...signedIn.account,
+      id: '2',
+      email: 'dominique@example.org',
+      role: 'member',
+      disabled: false,
+      createdAt: '2026-12-23T10:00:00.000Z',
+    };
+    let hasSecondFactor = true;
+    answers['GET /api/admin/accounts'] = () => Response.json([{ ...account, hasSecondFactor }]);
+    answers['DELETE /api/admin/accounts/2/second-factors'] = () => {
+      hasSecondFactor = false;
+      return done();
+    };
+    renderApp('/administration');
+    const name = 'Réinitialiser la double authentification de dominique@example.org';
+    await userEvent.click(await screen.findByRole('button', { name }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    });
+  });
+});
+
+describe('passkeys', () => {
+  const button = { name: 'Continuer avec une passkey' };
+  const options = { challenge: 'challenge' };
+  const credential = { id: 'credential' };
+
+  beforeEach(() => {
+    vi.mocked(browserSupportsWebAuthn).mockReturnValue(true);
+    vi.mocked(startAuthentication).mockReset();
+    vi.mocked(startRegistration).mockReset();
+    answers['GET /api/sign-in-options'] = () =>
+      Response.json({ ...signInOptions, passkeyOrigin: window.location.origin });
+    answers['GET /api/account/passkeys'] = () => Response.json([]);
+  });
+
+  it('signs in without a password', async () => {
+    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    answers['POST /api/passkeys/sign-in/options'] = () => Response.json(options);
+    vi.mocked(startAuthentication).mockRejectedValueOnce(
+      Object.assign(new Error('Refused'), { name: 'NotAllowedError' }),
+    );
+    renderApp();
+    await userEvent.click(await screen.findByRole('button', button));
+    expect((await screen.findByRole('alert')).textContent).toContain('annulée');
+
+    vi.mocked(startAuthentication).mockResolvedValueOnce(credential as never);
+    answers['POST /api/passkeys/sign-in'] = () => {
+      answers['GET /api/session'] = () => Response.json(signedIn);
+      return Response.json(signedIn);
+    };
+    await userEvent.click(screen.getByRole('button', button));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
+    expect(startAuthentication).toHaveBeenLastCalledWith({ optionsJSON: options });
+    expect(sentBody('POST /api/passkeys/sign-in')).toEqual({ credential });
+  });
+
+  it.each([
+    ['at another address', 'https://smi.example.org', true],
+    ['without a public address', null, true],
+    ['in an old browser', window.location.origin, false],
+  ])('are not offered %s', async (_, passkeyOrigin, supported) => {
+    vi.mocked(browserSupportsWebAuthn).mockReturnValue(supported);
+    answers['GET /api/sign-in-options'] = () =>
+      Response.json({ ...signInOptions, emailEnabled: true, passkeyOrigin });
+    answers['GET /api/session'] = () => Response.json({ status: 'signed-out' });
+    renderApp();
+    // Displayed once the options are known.
+    expect(await screen.findByRole('link', { name: 'Mot de passe oublié ?' })).toBeDefined();
+    expect(screen.queryByRole('button', button)).toBeNull();
+  });
+
+  it('are added with the password, then removed', async () => {
+    vi.mocked(startRegistration).mockResolvedValue(credential as never);
+    const passkey = { id: 'a', name: 'Firefox sur Linux', createdAt: '2026-12-23T10:00:00.000Z' };
+    answers['POST /api/account/passkeys/options'] = () => Response.json(options);
+    answers['POST /api/account/passkeys'] = () => {
+      answers['GET /api/account/passkeys'] = () => Response.json([passkey]);
+      return new Response(null, { status: 204 });
+    };
+    answers['DELETE /api/account/passkeys/a'] = () => {
+      answers['GET /api/account/passkeys'] = () => Response.json([]);
+      return new Response(null, { status: 204 });
+    };
+    renderApp('/reglages');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une passkey' }));
+    await userEvent.type(screen.getByLabelText('Votre mot de passe'), 'a long password');
+    await userEvent.click(screen.getByRole('button', { name: 'Créer la passkey' }));
+    const remove = { name: 'Supprimer la passkey ajoutée depuis Firefox sur Linux' };
+    await userEvent.click(await screen.findByRole('button', remove));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', remove)).toBeNull();
+    });
+    expect(sentBody('POST /api/account/passkeys/options')).toEqual({ password: 'a long password' });
+    expect(sentBody('POST /api/account/passkeys')).toMatchObject({ credential });
+  });
+
+  it('do not ask for a password to an account that has none', async () => {
+    answers['GET /api/account/sign-in-methods'] = () =>
+      Response.json({ ...localMethods, password: false });
+    answers['POST /api/account/passkeys/options'] = refuse(429, 'too_many_attempts');
+    renderApp('/reglages');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une passkey' }));
+    expect(screen.queryByLabelText('Votre mot de passe')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Double authentification' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Créer la passkey' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Trop de tentatives');
+    expect(sentBody('POST /api/account/passkeys/options')).toEqual({});
   });
 });
 
