@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { ContractForm } from '@/components/contract-form';
+import { DeletionConfirmation } from '@/components/deletion-confirmation';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -93,30 +94,15 @@ function ContractDeletion({ contract }: { contract: Contract }) {
     );
   }
   return (
-    <div className="grid gap-4">
-      <p role="status">Le contrat et toutes ses dates seront supprimés définitivement.</p>
-      {error && <FormError>{describeError(error)}</FormError>}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="destructive"
-          size="lg"
-          disabled={isPending}
-          onClick={() => {
-            mutate();
-          }}
-        >
-          Supprimer définitivement
-        </Button>
-        <Button
-          variant="outline"
-          size="lg"
-          onClick={() => {
-            setConfirming(false);
-          }}
-        >
-          Annuler
-        </Button>
-      </div>
-    </div>
+    <DeletionConfirmation
+      error={error}
+      isPending={isPending}
+      onConfirm={mutate}
+      onCancel={() => {
+        setConfirming(false);
+      }}
+    >
+      Le contrat et toutes ses dates seront supprimés définitivement.
+    </DeletionConfirmation>
   );
 }

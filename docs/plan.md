@@ -143,7 +143,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 11. [x] **Profil et employeurs** : profil, création et modification des employeurs, premiers tests d'isolation entre comptes.
 12. [x] **Gestion des contrats** : saisie, modification et suppression des contrats et de leurs prestations, liste simple. L'annexe d'un nouveau contrat est préremplie avec celle du dernier contrat saisi. *Fini quand* une date se saisit depuis un téléphone.
 13. [x] **Filtre de la liste des contrats** : par employeur, libellé (même partiel), période, annexe et statut. Ajoute le libellé facultatif des contrats.
-14. [ ] **Suppression d'un employeur** : possible seulement si aucun contrat ne l'utilise. *Fini quand* le serveur refuse de supprimer un employeur utilisé.
+14. [x] **Suppression d'un employeur** : possible seulement si aucun contrat ne l'utilise. *Fini quand* le serveur refuse de supprimer un employeur utilisé.
 15. [ ] **Saisie rapide** : plusieurs dates d'un coup, duplication d'une date.
 16. [ ] **Suivi des paiements** : payée le / à payer, marquage groupé, impayés et total dû par employeur.
 17. [ ] **Calendrier** : vues mois et année, dates passées et à venir, création par clic.

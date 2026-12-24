@@ -170,7 +170,9 @@ Le taux de CSG retenu sur l'allocation dépend du revenu fiscal de référence e
 | Taux réduit (3,8 %) | de 13 049 € à 17 057 € |
 | Taux plein (6,2 %) | au-delà |
 
-**La page « Employeurs »** permet de les ajouter et de les modifier. Le SIRET est facultatif, car un particulier n'en a pas. S'il est indiqué, sa clé est vérifiée, et deux employeurs d'un même compte ne peuvent pas avoir le même.
+**La page « Employeurs »** permet de les ajouter, de les modifier et de les supprimer. Le SIRET est facultatif, car un particulier n'en a pas. S'il est indiqué, sa clé est vérifiée, et deux employeurs d'un même compte ne peuvent pas avoir le même.
+
+Un employeur ne peut être supprimé que si aucun contrat ne l'utilise : supprimer d'abord ses contrats, ou changer leur employeur.
 
 ### Contrats et dates
 

@@ -25,6 +25,16 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   const item = page.getByLabel('Vos contrats').getByRole('listitem').filter({ hasText: employer });
   await expect(item).toContainText('1 cachet · 150,50 € brut');
 
+  // An employer that is used cannot be deleted.
+  const removeEmployer = async () => {
+    await page.getByRole('link', { name: 'Employeurs' }).click();
+    await page.getByRole('button', { name: `Supprimer ${employer}` }).click();
+    await page.getByRole('button', { name: 'Supprimer définitivement' }).click();
+  };
+  await removeEmployer();
+  await expect(page.getByRole('alert')).toContainText('Au moins un contrat utilise cet employeur.');
+  await page.getByRole('link', { name: 'Contrats' }).click();
+
   await item.getByRole('link', { name: 'Modifier' }).click();
   await page.getByLabel('Fin du contrat').fill('2026-06-02');
   await page.getByRole('button', { name: 'Ajouter une date' }).click();
@@ -60,4 +70,8 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await page.getByRole('button', { name: 'Supprimer définitivement' }).click();
   await expect(page).toHaveURL('/contrats');
   await expect(item).toHaveCount(0);
+
+  await removeEmployer();
+  await expect(page.getByRole('button', { name: `Supprimer ${employer}` })).toHaveCount(0);
+  await expect(page.getByText(`${employer} sera supprimé définitivement.`)).toHaveCount(0);
 });

@@ -99,6 +99,8 @@ const messages = new Map<string, string>(
       'Le message n’a pas pu être envoyé. Les journaux du serveur en indiquent la raison.',
 
     SIRET_ALREADY_USED: 'Un autre de vos employeurs a déjà ce numéro SIRET.',
+    EMPLOYER_IN_USE:
+      'Au moins un contrat utilise cet employeur. Supprimez d’abord ses contrats, ou changez leur employeur.',
 
     INVALID_CODE: invalidCode,
     INVALID_BACKUP_CODE: invalidCode,

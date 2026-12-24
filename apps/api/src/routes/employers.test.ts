@@ -1,4 +1,4 @@
-import { employerSchema, employersSchema } from '@smi/schemas';
+import { contractSchema, employerSchema, employersSchema } from '@smi/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestServer, type TestBrowser, type TestServer } from '../test-server.ts';
 
@@ -63,6 +63,48 @@ describe('employers', () => {
     expect(await list(administrator)).toEqual([second, first]);
   });
 
+  it('are deleted, and free their SIRET', async () => {
+    const kept = await create(administrator, 'Festival');
+    const { id } = await create(administrator, 'Théâtre', siret);
+    const remove = () => administrator.send('DELETE', `/api/employers/${id}`);
+    expect((await remove()).statusCode).toBe(204);
+    expect((await remove()).statusCode).toBe(404);
+    expect(await list(administrator)).toEqual([kept]);
+    await create(administrator, 'Théâtre', siret);
+  });
+
+  it('cannot be deleted while a contract uses them', async () => {
+    const employer = await create(administrator, 'Théâtre');
+    const created = await administrator.send('POST', '/api/contracts', {
+      employerId: employer.id,
+      label: '',
+      annexe: '10',
+      status: 'planned',
+      startDate: '2026-06-01',
+      endDate: '2026-06-01',
+      entries: [
+        {
+          date: '2026-06-01',
+          basis: 'day',
+          hours: null,
+          daysWorked: 1,
+          rehearsal: false,
+          grossCents: null,
+        },
+      ],
+    });
+    const contract = contractSchema.parse(created.json());
+    const remove = () => administrator.send('DELETE', `/api/employers/${employer.id}`);
+    const refused = await remove();
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({ code: 'EMPLOYER_IN_USE' });
+    expect(await list(administrator)).toEqual([employer]);
+
+    await administrator.send('DELETE', `/api/contracts/${contract.id}`);
+    expect((await remove()).statusCode).toBe(204);
+    expect(await list(administrator)).toEqual([]);
+  });
+
   it.each([
     { name: ' ', siret: null },
     { name: 'Théâtre', siret: '73282932000075' },
@@ -81,6 +123,7 @@ describe('employers', () => {
       await visitor.send('GET', '/api/employers'),
       await visitor.send('POST', '/api/employers', body),
       await visitor.send('PUT', `/api/employers/${id}`, body),
+      await visitor.send('DELETE', `/api/employers/${id}`),
     ]) {
       expect(response.statusCode).toBe(401);
     }
@@ -99,11 +142,14 @@ describe('isolation between accounts', () => {
   it('answers as if the employer of another account did not exist', async () => {
     const member = await addMember();
     const employer = await create(member, 'Théâtre', siret);
-    const change = (id: string) =>
-      administrator.send('PUT', `/api/employers/${id}`, { name: 'Changé', siret });
-    const response = await change(employer.id);
-    expect(response.statusCode).toBe(404);
-    expect(response.json()).toEqual((await change('unknown')).json());
+    for (const send of [
+      (id: string) => administrator.send('PUT', `/api/employers/${id}`, { name: 'Changé', siret }),
+      (id: string) => administrator.send('DELETE', `/api/employers/${id}`),
+    ]) {
+      const response = await send(employer.id);
+      expect(response.statusCode).toBe(404);
+      expect(response.json()).toEqual((await send('unknown')).json());
+    }
     expect(await list(member)).toEqual([employer]);
   });
 

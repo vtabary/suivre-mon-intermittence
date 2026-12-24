@@ -1,13 +1,14 @@
 import type { Employer } from '@smi/schemas';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { DeletionConfirmation } from '@/components/deletion-confirmation';
 import { EmployerForm } from '@/components/employer-form';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
-import { employersQuery, formatSiret } from '@/lib/employers';
+import { deleteEmployer, employersQuery, formatSiret } from '@/lib/employers';
 
 export function EmployersPage() {
   const { data: employers, error } = useQuery(employersQuery);
@@ -50,34 +51,77 @@ export function EmployersPage() {
 }
 
 function EmployerItem({ employer }: { employer: Employer }) {
-  const [editing, setEditing] = useState(false);
-  const { name, siret } = employer;
-  if (editing) {
-    const close = () => {
-      setEditing(false);
-    };
+  const [action, setAction] = useState<'change' | 'delete'>();
+  const { id, name, siret } = employer;
+  const close = () => {
+    setAction(undefined);
+  };
+  if (action === 'change') {
     return (
       <li className="py-4">
         <EmployerForm employer={employer} onSaved={close} onCancel={close} />
       </li>
     );
   }
+  if (action === 'delete') {
+    return (
+      <li className="py-4">
+        <EmployerDeletion id={id} name={name} onCancel={close} />
+      </li>
+    );
+  }
   return (
-    <li className="flex min-h-16 items-center justify-between gap-4 py-2">
+    <li className="flex min-h-16 flex-wrap items-center justify-between gap-4 py-2">
       <div className="min-w-0">
         <p className="font-medium break-words">{name}</p>
         {siret && <p className="text-sm text-muted-foreground">SIRET {formatSiret(siret)}</p>}
       </div>
-      <Button
-        variant="outline"
-        size="lg"
-        aria-label={`Modifier ${name}`}
-        onClick={() => {
-          setEditing(true);
-        }}
-      >
-        Modifier
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          size="lg"
+          aria-label={`Modifier ${name}`}
+          onClick={() => {
+            setAction('change');
+          }}
+        >
+          Modifier
+        </Button>
+        <Button
+          variant="outline"
+          size="lg"
+          aria-label={`Supprimer ${name}`}
+          onClick={() => {
+            setAction('delete');
+          }}
+        >
+          Supprimer
+        </Button>
+      </div>
     </li>
+  );
+}
+
+interface EmployerDeletionProps {
+  id: string;
+  name: string;
+  onCancel: () => void;
+}
+
+function EmployerDeletion({ id, name, onCancel }: EmployerDeletionProps) {
+  const client = useQueryClient();
+  const { mutate, isPending, error } = useMutation({
+    mutationFn: () => deleteEmployer(id),
+    onSuccess: () => client.invalidateQueries({ queryKey: employersQuery.queryKey }),
+  });
+  return (
+    <DeletionConfirmation
+      error={error}
+      isPending={isPending}
+      onConfirm={mutate}
+      onCancel={onCancel}
+    >
+      {name} sera supprimé définitivement.
+    </DeletionConfirmation>
   );
 }

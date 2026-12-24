@@ -353,6 +353,30 @@ describe('employers', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     expect(screen.getByRole('button', { name: 'Modifier Théâtre' })).toBeDefined();
   });
+
+  it('deletes one once confirmed, unless a contract uses it', async () => {
+    let employers = [theatre];
+    answers['GET /api/employers'] = () => Response.json(employers);
+    answers['DELETE /api/employers/a'] = refuse(409, 'EMPLOYER_IN_USE');
+    renderApp('/employeurs');
+    const start = async () =>
+      userEvent.click(await screen.findByRole('button', { name: 'Supprimer Théâtre' }));
+    const confirm = () =>
+      userEvent.click(screen.getByRole('button', { name: 'Supprimer définitivement' }));
+    await start();
+    await confirm();
+    expect((await screen.findByRole('alert')).textContent).toContain('contrat utilise');
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+
+    answers['DELETE /api/employers/a'] = () => {
+      employers = [];
+      return new Response(null, { status: 204 });
+    };
+    await start();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await confirm();
+    expect(await screen.findByText('Aucun employeur pour le moment.')).toBeDefined();
+  });
 });
 
 describe('contracts', () => {
