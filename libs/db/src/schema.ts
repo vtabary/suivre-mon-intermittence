@@ -167,3 +167,32 @@ export const instanceSetting = sqliteTable('instance_setting', {
     .notNull()
     .default(false),
 });
+
+// The tables below hold the personal data of each account, and belong to it through `userId`.
+
+/** What the calculations need to know about a person. The row is missing until the first change. */
+export const profile = sqliteTable('profile', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  /** Civil date. */
+  birthDate: text('birth_date'),
+  usualAnnexe: integer('usual_annexe').$type<8 | 10>(),
+  alsaceMoselle: integer('alsace_moselle', { mode: 'boolean' }).notNull(),
+  csgRate: text('csg_rate', { enum: ['standard', 'reduced', 'exempt'] }).notNull(),
+});
+
+export const employer = sqliteTable(
+  'employer',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** The 14 digits, without spaces. */
+    siret: text('siret'),
+  },
+  // Two accounts can have the same employer. Employers without a SIRET are all distinct.
+  (table) => [uniqueIndex('employer_user_siret_unique').on(table.userId, table.siret)],
+);

@@ -1,11 +1,12 @@
 import { cn } from 'cn';
-import { HouseIcon, SettingsIcon, UsersIcon } from 'lucide-react';
+import { BuildingIcon, HouseIcon, SettingsIcon, UsersIcon } from 'lucide-react';
 import { NavLink, Outlet, ScrollRestoration } from 'react-router';
 import { Logo } from '@/components/logo';
 import { useAccount } from '@/lib/session';
 
 const navigation = [
   { to: '/', label: 'Accueil', icon: HouseIcon },
+  { to: '/employeurs', label: 'Employeurs', icon: BuildingIcon },
   { to: '/reglages', label: 'Réglages', icon: SettingsIcon },
 ];
 const adminNavigation = [

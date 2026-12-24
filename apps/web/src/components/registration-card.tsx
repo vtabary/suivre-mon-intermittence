@@ -1,10 +1,7 @@
 import type { InstanceSettings } from '@smi/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId } from 'react';
-import { FormError } from '@/components/form';
+import { FormError, SwitchField } from '@/components/form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import {
   instanceSettingsQuery,
   oidcStatusQuery,
@@ -30,7 +27,7 @@ export function RegistrationCard() {
   const setting = (name: keyof InstanceSettings) => ({
     checked: settings.data?.[name] ?? false,
     disabled: !settings.data || update.isPending,
-    onChange: (checked: boolean) => {
+    onCheckedChange: (checked: boolean) => {
       if (settings.data) update.mutate({ ...settings.data, [name]: checked });
     },
   });
@@ -47,13 +44,13 @@ export function RegistrationCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
-        <Setting
+        <SwitchField
           label="Inscriptions libres"
           hint="Toute personne qui peut ouvrir l’application peut créer un compte avec un mot de passe."
           {...setting('openRegistration')}
         />
         {provider && (
-          <Setting
+          <SwitchField
             label={`Inscription avec ${provider.label}`}
             hint={`La première connexion avec ${provider.label} crée un compte.`}
             {...setting('openOidcRegistration')}
@@ -62,34 +59,5 @@ export function RegistrationCard() {
         {error && <FormError>{describeError(error)}</FormError>}
       </CardContent>
     </Card>
-  );
-}
-
-interface SettingProps {
-  label: string;
-  hint: string;
-  checked: boolean;
-  disabled: boolean;
-  onChange: (checked: boolean) => void;
-}
-
-function Setting({ label, hint, checked, disabled, onChange }: SettingProps) {
-  const id = useId();
-  return (
-    <div className="flex min-h-11 items-center justify-between gap-4">
-      <div className="grid gap-1">
-        <Label htmlFor={id}>{label}</Label>
-        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
-          {hint}
-        </p>
-      </div>
-      <Switch
-        id={id}
-        aria-describedby={`${id}-hint`}
-        checked={checked}
-        disabled={disabled}
-        onCheckedChange={onChange}
-      />
-    </div>
   );
 }

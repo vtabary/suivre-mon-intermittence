@@ -1,13 +1,15 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Switch } from '@/components/ui/switch';
 
 interface FieldProps extends Omit<ComponentProps<typeof Input>, 'id'> {
   label: string;
   hint?: string;
 }
 
-/** Required text field with its label. */
+/** Text field with its label, required by default. */
 export function Field({ label, hint, ...props }: FieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
@@ -20,6 +22,65 @@ export function Field({ label, hint, ...props }: FieldProps) {
           {hint}
         </p>
       )}
+    </div>
+  );
+}
+
+interface RadioFieldProps {
+  label: string;
+  name: string;
+  options: [value: string, label: string][];
+  defaultValue: string;
+  hint?: string;
+}
+
+/** Choice between a few values. */
+export function RadioField({ label, options, hint, ...props }: RadioFieldProps) {
+  const id = useId();
+  const hintId = `${id}-hint`;
+  return (
+    <div className="grid gap-1">
+      <p id={id} className="text-sm leading-none font-medium">
+        {label}
+      </p>
+      <RadioGroup
+        aria-labelledby={id}
+        aria-describedby={hint && hintId}
+        className="gap-0"
+        {...props}
+      >
+        {options.map(([value, text]) => (
+          <Label key={value} className="min-h-11 gap-3 font-normal">
+            <RadioGroupItem value={value} />
+            {text}
+          </Label>
+        ))}
+      </RadioGroup>
+      {hint && (
+        <p id={hintId} className="text-sm text-muted-foreground">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+interface SwitchFieldProps extends Omit<ComponentProps<typeof Switch>, 'id'> {
+  label: string;
+  hint: string;
+}
+
+export function SwitchField({ label, hint, ...props }: SwitchFieldProps) {
+  const id = useId();
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-4">
+      <div className="grid gap-1">
+        <Label htmlFor={id}>{label}</Label>
+        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+          {hint}
+        </p>
+      </div>
+      <Switch id={id} aria-describedby={`${id}-hint`} {...props} />
     </div>
   );
 }

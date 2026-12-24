@@ -13,7 +13,8 @@ export type ErrorCode =
   | 'INVALID_INVITATION'
   | 'INVALID_TOKEN'
   | 'EMAIL_UNAVAILABLE'
-  | 'EMAIL_NOT_SENT';
+  | 'EMAIL_NOT_SENT'
+  | 'SIRET_ALREADY_USED';
 
 /** Body of the errors that the interface can explain. */
 export const apiErrorSchema = z.object({ code: z.string() });

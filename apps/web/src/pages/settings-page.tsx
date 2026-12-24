@@ -3,6 +3,7 @@ import { EmailConfirmationCard } from '@/components/email-confirmation-card';
 import { OidcLinkCard } from '@/components/oidc-link-card';
 import { PasskeysCard } from '@/components/passkeys-card';
 import { PasswordCard } from '@/components/password-card';
+import { ProfileCard } from '@/components/profile-card';
 import { SessionsCard } from '@/components/sessions-card';
 import { ThemePicker } from '@/components/theme-picker';
 import { TwoFactorCard } from '@/components/two-factor-card';
@@ -15,6 +16,7 @@ export function SettingsPage() {
       <div className="grid gap-6">
         <AccountCard />
         <EmailConfirmationCard />
+        <ProfileCard />
         <Card>
           <CardHeader>
             <CardTitle>

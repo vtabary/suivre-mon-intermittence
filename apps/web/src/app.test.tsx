@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,6 +29,12 @@ const signInOptions = {
   passkeyOrigin: null,
 };
 const localMethods = { password: true, oidc: null, twoFactor: null };
+const profile = {
+  birthDate: null,
+  usualAnnexe: null,
+  alsaceMoselle: false,
+  csgRate: 'standard',
+};
 const success = () => Response.json({ status: true });
 const date = '2026-12-23T10:00:00.000Z';
 const ownSession = { id: 'a', token: 'token-a', userAgent: null, updatedAt: date };
@@ -79,6 +85,8 @@ beforeEach(() => {
     'GET /api/health': () => Response.json(healthy),
     'GET /api/auth/list-sessions': () => Response.json([ownSession]),
     'GET /api/account/sign-in-methods': () => Response.json(localMethods),
+    'GET /api/profile': () => Response.json(profile),
+    'GET /api/employers': () => Response.json([]),
     'GET /api/sign-in-options': () => Response.json(signInOptions),
     'GET /api/admin/settings': () => Response.json(settings),
     'GET /api/admin/oidc': () => Response.json(null),
@@ -254,6 +262,98 @@ describe('account', () => {
     });
     expect(screen.getByText('Cet appareil')).toBeDefined();
     expect(screen.queryByRole('button', { name: /^Déconnecter/ })).toBeNull();
+  });
+});
+
+describe('profile', () => {
+  it('is filled in', async () => {
+    const saved = {
+      birthDate: '1985-04-12',
+      usualAnnexe: 10,
+      alsaceMoselle: true,
+      csgRate: 'reduced',
+    };
+    answers['PUT /api/profile'] = () => Response.json(saved);
+    renderApp('/reglages');
+    fireEvent.change(await screen.findByLabelText('Date de naissance (facultatif)'), {
+      target: { value: saved.birthDate },
+    });
+    await userEvent.click(screen.getByRole('radio', { name: 'Annexe 10 (artistes)' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Taux réduit (3,8 %)' }));
+    await userEvent.click(screen.getByRole('switch', { name: 'Régime local d’Alsace-Moselle' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le profil' }));
+    expect(await screen.findByText('Profil enregistré.')).toBeDefined();
+    expect(sentBody('PUT /api/profile')).toEqual(saved);
+  });
+
+  it('shows the saved values, and sends them back unchanged', async () => {
+    const saved = { birthDate: null, usualAnnexe: 8, alsaceMoselle: true, csgRate: 'exempt' };
+    answers['GET /api/profile'] = () => Response.json(saved);
+    answers['PUT /api/profile'] = refuse(400, 'INVALID_REQUEST');
+    renderApp('/reglages');
+    await userEvent.click(await screen.findByRole('button', { name: 'Enregistrer le profil' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('incorrectes');
+    expect(sentBody('PUT /api/profile')).toEqual(saved);
+  });
+});
+
+describe('employers', () => {
+  const theatre = { id: 'a', name: 'Théâtre', siret: '73282932000074' };
+
+  it('adds one, after checking its SIRET', async () => {
+    let employers: object[] = [];
+    answers['GET /api/employers'] = () => Response.json(employers);
+    answers['POST /api/employers'] = () => {
+      employers = [theatre];
+      return Response.json(theatre, { status: 201 });
+    };
+    renderApp('/employeurs');
+    expect(await screen.findByText('Aucun employeur pour le moment.')).toBeDefined();
+    const name = screen.getByLabelText<HTMLInputElement>('Nom');
+    const siret = screen.getByLabelText('SIRET (facultatif)');
+    await userEvent.type(name, 'Théâtre');
+    await userEvent.type(siret, '732 829 320 00075');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    expect(screen.getByRole('alert').textContent).toContain('14 chiffres');
+
+    await userEvent.type(siret, '{Backspace}4');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    expect(await screen.findByText('SIRET 732 829 320 00074')).toBeDefined();
+    expect(screen.getByText('Théâtre a été ajouté.')).toBeDefined();
+    expect(name.value).toBe('');
+    expect(sentBody('POST /api/employers')).toEqual({ name: 'Théâtre', siret: theatre.siret });
+  });
+
+  it('changes one, unless its SIRET is already used', async () => {
+    let employers = [theatre];
+    answers['GET /api/employers'] = () => Response.json(employers);
+    answers['PUT /api/employers/a'] = refuse(409, 'SIRET_ALREADY_USED');
+    renderApp('/employeurs');
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier Théâtre' }));
+    const form = within(screen.getByRole('form', { name: 'Modifier Théâtre' }));
+    await userEvent.type(form.getByLabelText('Nom'), ' municipal');
+    await userEvent.click(form.getByRole('button', { name: 'Enregistrer' }));
+    expect((await form.findByRole('alert')).textContent).toContain('déjà ce numéro SIRET');
+
+    const changed = { ...theatre, name: 'Théâtre municipal' };
+    answers['PUT /api/employers/a'] = () => {
+      employers = [changed];
+      return Response.json(changed);
+    };
+    await userEvent.click(form.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByRole('button', { name: 'Modifier Théâtre municipal' })).toBeDefined();
+    expect(sentBody('PUT /api/employers/a')).toEqual({
+      name: 'Théâtre municipal',
+      siret: theatre.siret,
+    });
+  });
+
+  it('leaves one unchanged when the form is cancelled', async () => {
+    answers['GET /api/employers'] = () => Response.json([theatre]);
+    renderApp('/employeurs');
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier Théâtre' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(screen.getByRole('button', { name: 'Modifier Théâtre' })).toBeDefined();
   });
 });
 

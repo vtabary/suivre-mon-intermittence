@@ -97,6 +97,8 @@ const messages = new Map<string, string>(
     EMAIL_NOT_SENT:
       'Le message n’a pas pu être envoyé. Les journaux du serveur en indiquent la raison.',
 
+    SIRET_ALREADY_USED: 'Un autre de vos employeurs a déjà ce numéro SIRET.',
+
     INVALID_CODE: invalidCode,
     INVALID_BACKUP_CODE: invalidCode,
     INVALID_TWO_FACTOR_COOKIE: expiredSignIn,

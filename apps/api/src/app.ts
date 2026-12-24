@@ -7,7 +7,9 @@ import type { PasskeyConfig } from './auth/passkey-config.ts';
 import { PasswordResets } from './auth/password-resets.ts';
 import type { EmailConfig } from './email/email-config.ts';
 import { Emails } from './email/emails.ts';
+import { EmployerRepository } from './repositories/employers.ts';
 import { InvitationRepository } from './repositories/invitations.ts';
+import { ProfileRepository } from './repositories/profiles.ts';
 import { SecondFactorRepository } from './repositories/second-factors.ts';
 import { SettingsRepository } from './repositories/settings.ts';
 import { UserRepository } from './repositories/users.ts';
@@ -15,9 +17,11 @@ import { registerAccountRoutes } from './routes/account.ts';
 import { registerAccountsRoutes } from './routes/accounts.ts';
 import { registerAuthRoutes } from './routes/auth.ts';
 import { registerEmailRoutes } from './routes/emails.ts';
+import { registerEmployerRoutes } from './routes/employers.ts';
 import { registerHealthRoute } from './routes/health.ts';
 import { registerInvitationRoutes } from './routes/invitations.ts';
 import { registerPasswordResetRoutes } from './routes/password-resets.ts';
+import { registerProfileRoutes } from './routes/profile.ts';
 import { registerSettingsRoutes } from './routes/settings.ts';
 import { registerWeb } from './web.ts';
 
@@ -82,6 +86,8 @@ export function buildApp({
   registerAccountsRoutes(app, users, secondFactors, passwordResets);
   registerSettingsRoutes(app, settings, users, { oidc, passkeys, hasEmails: emails !== undefined });
   registerEmailRoutes(app, emails);
+  registerProfileRoutes(app, new ProfileRepository(database.db));
+  registerEmployerRoutes(app, new EmployerRepository(database.db));
   if (webFolder !== undefined) registerWeb(app, webFolder);
   return app;
 }

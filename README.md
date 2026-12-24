@@ -10,7 +10,7 @@ Une application Android, iOS et desktop permet également d'accéder aux fonctio
 
 ## Installation
 
-L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité, protéger son compte par une double authentification ou des passkeys, et envoyer des e-mails, mais il n'y a pas encore de saisie.
+L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité, protéger son compte par une double authentification ou des passkeys, envoyer des e-mails, et saisir son profil et ses employeurs, mais pas encore ses dates.
 
 Depuis une copie du dépôt :
 
@@ -158,6 +158,14 @@ Facultatives, elles s'activent par chacun dans ses réglages. La double authenti
 
 En cas de mot de passe oublié, utiliser « Mot de passe oublié ? » sur l'écran de connexion si l'envoi d'e-mails est configuré et l'adresse confirmée. Sinon, demander un lien de réinitialisation à l'administrateur. Sans envoi d'e-mails, il n'existe pas de moyen de récupérer le mot de passe de l'administrateur lui-même.
 
+### Profil et employeurs
+
+**Le profil**, dans les réglages, réunit ce dont les calculs auront besoin : date de naissance, annexe habituelle, CSG et régime local d'Alsace-Moselle. Tout peut être changé ensuite. Sans indication, l'application retient le taux plein de CSG et le régime général.
+
+**La page « Employeurs »** permet de les ajouter et de les modifier. Le SIRET est facultatif, car un particulier n'en a pas. S'il est indiqué, sa clé est vérifiée, et deux employeurs d'un même compte ne peuvent pas avoir le même.
+
+**Confidentialité :** dans l'application, chacun ne voit que ses propres données, et l'administrateur ne voit pas celles des autres. En revanche, elles ne sont pas chiffrées dans la base : la personne qui administre le serveur peut techniquement lire le fichier.
+
 ## Développement
 
 L'application est basée sur la stack de développement React et shadcn pour l'interface et node et fastify pour le serveur. La base de données est une base sqlite. Nx est utilisé pour gérer le projet
@@ -224,6 +232,8 @@ PUBLIC_URL=http://127.0.0.1:5173 SMTP_HOST=127.0.0.1 SMTP_PORT=1025 SMTP_SECURIT
 ```
 
 Toute route sous `/api` exige une session, sauf si elle est déclarée avec `config: { public: true }`. Celles sous `/api/admin` et `/api/auth/admin` sont réservées à l'administrateur. Les requêtes de modification venant d'un autre site sont refusées.
+
+Les données personnelles portent l'identifiant de leur compte (`user_id`). Les dépôts, dans `apps/api/src/repositories`, l'exigent en paramètre, et l'élément d'un autre compte répond 404, comme s'il n'existait pas. Chaque route de ce type a un test d'isolation entre deux comptes.
 
 ### Interface
 

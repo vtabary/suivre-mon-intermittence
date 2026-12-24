@@ -5,6 +5,7 @@ import { forgottenPasswordPath } from '@/lib/password-resets';
 import { registrationPath } from '@/lib/session';
 import { AdminPage } from '@/pages/admin-page';
 import { EmailConfirmationPage } from '@/pages/email-confirmation-page';
+import { EmployersPage } from '@/pages/employers-page';
 import { ForgottenPasswordPage } from '@/pages/forgotten-password-page';
 import { HomePage } from '@/pages/home-page';
 import { InvitationPage } from '@/pages/invitation-page';
@@ -24,6 +25,7 @@ export const routes: RouteObject[] = [
     Component: SessionGate,
     children: [
       { path: '/', Component: HomePage },
+      { path: '/employeurs', Component: EmployersPage },
       { path: '/reglages', Component: SettingsPage },
       { path: '/administration', Component: AdminPage },
       // Requires to be signed in: whoever only holds the link confirms nothing.

@@ -67,8 +67,8 @@ libs/
 | `user`, `session`, `account`, `verification` | tables de Better Auth : rôle, compte désactivé, sessions, hash argon2id ou identité OIDC (fournisseur, nommé d'après l'adresse de l'émetteur, et `sub`, couple unique), liens à usage unique hachés |
 | `invitation` | jeton haché, libellé, adresse qui a reçu le lien, expiration |
 | `instance_setting` | inscriptions libres, inscription par OIDC |
-| `profile` | date de naissance, annexe habituelle, Alsace-Moselle, taux de CSG |
-| `employer` | nom, SIRET facultatif |
+| `profile` | date de naissance, annexe habituelle, Alsace-Moselle, CSG (taux plein, réduit ou exonération) |
+| `employer` | nom, SIRET facultatif, unique dans un même compte |
 | `contract` | regroupe un ou plusieurs cachets (`work_entry`) ; employeur, dates, annexe 8 / 10 / enseignement / régime général, statut prévu / confirmé / terminé |
 | `work_entry` | contrat, date, base (journée, annexe 10 seulement ; heures), nombre d'heures, répétition oui / non, brut avant abattement, jours travaillés, `paid_on` (vide = à payer) |
 | `payslip` | contrat, mois de paiement, brut, net imposable, prélèvement à la source |
@@ -140,8 +140,8 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 
 **C. Saisie des dates**
 
-11. [ ] **Profil et employeurs** : profil, création et modification des employeurs, premiers tests d'isolation entre comptes.
-12. [ ] **Contrats et prestations** : saisie, modification, suppression, liste filtrable. *Fini quand* une date se saisit depuis un téléphone.
+11. [x] **Profil et employeurs** : profil, création et modification des employeurs, premiers tests d'isolation entre comptes.
+12. [ ] **Contrats et prestations** : saisie, modification, suppression, liste filtrable. Ajouter aussi la suppression d'un employeur, absente de l'étape 11 : possible seulement si aucun contrat ne l'utilise. *Fini quand* une date se saisit depuis un téléphone.
 13. [ ] **Saisie rapide** : plusieurs dates d'un coup, duplication d'une date.
 14. [ ] **Suivi des paiements** : payée le / à payer, marquage groupé, impayés et total dû par employeur.
 15. [ ] **Calendrier** : vues mois et année, dates passées et à venir, création par clic.
