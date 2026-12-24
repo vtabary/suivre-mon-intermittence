@@ -1,5 +1,3 @@
-import { isIPv6 } from 'node:net';
-
 interface Window {
   count: number;
   endsAt: number;
@@ -30,29 +28,9 @@ export class AttemptLimiter {
     return 0;
   }
 
-  reset(key: string): void {
-    this.#windows.delete(key);
-  }
-
   #removeExpired(now: number): void {
     for (const [key, { endsAt }] of this.#windows) {
       if (endsAt <= now) this.#windows.delete(key);
     }
   }
-}
-
-/** Groups the IPv6 addresses of a same network, since one device can use all of them. */
-export function networkOf(address: string): string {
-  if (!isIPv6(address)) return address;
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
-  if (mapped?.[1]) return mapped[1];
-  const [start = '', end] = (address.split('%')[0] ?? '').split('::');
-  const head = start === '' ? [] : start.split(':');
-  const tail = end === undefined || end === '' ? [] : end.split(':');
-  const missing = end === undefined ? 0 : 8 - head.length - tail.length;
-  const groups = [...head, ...Array<string>(Math.max(missing, 0)).fill('0'), ...tail];
-  return groups
-    .slice(0, 4)
-    .map((group) => parseInt(group, 16).toString(16))
-    .join(':');
 }

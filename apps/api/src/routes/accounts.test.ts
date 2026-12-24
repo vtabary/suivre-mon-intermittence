@@ -194,12 +194,5 @@ describe('password reset', () => {
     expect((await reset(token)).statusCode).toBe(200);
   });
 
-  it('lets someone who tried too many passwords in', async () => {
-    for (let index = 0; index < 6; index += 1) await signIn({ ...guest, password: 'wrong' });
-    expect((await signIn()).statusCode).toBe(429);
-    await reset(await createLink());
-    expect((await signIn({ ...guest, password: newPassword })).statusCode).toBe(200);
-  });
-
   it.each(['', 'unknown'])('refuses the token "%s"', (token) => expectInvalid(token));
 });

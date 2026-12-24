@@ -1,12 +1,13 @@
-import {
-  sessionStateSchema,
-  signInOptionsSchema,
-  type Account,
-  type SessionState,
-} from '@smi/schemas';
+import { signInOptionsSchema, type Account } from '@smi/schemas';
 import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query';
 import { sendAndRead } from '@/lib/api';
-import { ask, authClient } from '@/lib/auth-client';
+import { ask, askOptional, authClient } from '@/lib/auth-client';
+
+export type SessionState =
+  | { status: 'signed-out' }
+  /** The password was right, but the account also requires a code. Forgotten by a reload. */
+  | { status: 'two-factor-required' }
+  | { status: 'signed-in'; account: Account };
 
 export const registrationPath = '/inscription';
 
@@ -22,13 +23,28 @@ function forgetPreviousAccount(client: QueryClient, next: SessionState): void {
   client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== sessionKey[0] });
 }
 
-export const readSession = (signal?: AbortSignal) =>
-  sendAndRead(sessionStateSchema, '/api/auth/session-state', signal && { signal });
+export async function readSession(signal?: AbortSignal): Promise<SessionState> {
+  const found = await askOptional(authClient.getSession(signal && { fetchOptions: { signal } }));
+  if (!found) return { status: 'signed-out' };
+  const { id, email, role, emailVerified } = found.user;
+  return {
+    status: 'signed-in',
+    account: {
+      id,
+      email,
+      role: role === 'admin' ? 'admin' : 'member',
+      emailConfirmed: emailVerified,
+    },
+  };
+}
 
 export const sessionQuery = queryOptions({
   queryKey: sessionKey,
   queryFn: async ({ client, signal }) => {
     const state = await readSession(signal);
+    // Someone who comes back from their authenticator application has not signed in yet.
+    const current = client.getQueryData<SessionState>(sessionKey);
+    if (state.status === 'signed-out' && current?.status === 'two-factor-required') return current;
     forgetPreviousAccount(client, state);
     return state;
   },
@@ -59,8 +75,8 @@ interface Credentials {
 }
 
 export async function signIn(credentials: Credentials): Promise<SessionState> {
-  await ask(authClient.signIn.email(credentials));
-  // The account can also require a code.
+  const answer = await ask(authClient.signIn.email(credentials));
+  if ('twoFactorRedirect' in answer) return { status: 'two-factor-required' };
   return readSession();
 }
 

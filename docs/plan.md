@@ -55,7 +55,7 @@ libs/
   db/        schéma Drizzle, migrations, better-sqlite3
 ```
 
-- Comptes et sessions : [Better Auth](https://www.better-auth.com), dont l'interface utilise le client. Seules les routes de la bibliothèque dont l'application a besoin sont ouvertes, par liste d'autorisation. Nos règles (invitations, limites, contrôles supplémentaires) sont dans un plugin ; on n'écrit une route que pour ce que la bibliothèque ne fait pas.
+- Comptes et sessions : [Better Auth](https://www.better-auth.com), dont l'interface utilise le client. Seules les routes de la bibliothèque dont l'application a besoin sont ouvertes, par liste d'autorisation. Son fonctionnement par défaut est gardé (limites de requêtes, connexion récente exigée par certaines actions) ; nos règles, pour ce qu'elle ne fait pas (invitations, contrôles supplémentaires), sont dans un plugin.
 - Tests : Vitest (règles, API), Playwright (parcours web). Limites entre modules vérifiées par ESLint Nx : `rules` ne dépend de rien.
 - Montants en centimes entiers, dates civiles en `AAAA-MM-JJ`, pour éviter erreurs d'arrondi et de fuseau.
 - Déploiement : une image Docker, un volume pour SQLite (mode WAL), un `compose.yml`.

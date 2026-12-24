@@ -56,7 +56,6 @@ export async function sendAndRead<Schema extends z.ZodType>(
 const invalidLink =
   'Ce lien n’est plus valable, ou concerne un autre compte. Demandez-en un nouveau.';
 const invalidPassword = 'Le mot de passe doit avoir entre 12 et 200 caractères.';
-const tooManyAttempts = 'Trop de tentatives. Réessayez dans 15 minutes.';
 const expiredSignIn = 'Cette connexion n’est plus valable. Recommencez avec votre mot de passe.';
 const invalidCode =
   'Ce code est incorrect, périmé ou déjà utilisé. Vérifiez l’heure de votre appareil, ou attendez le code suivant.';
@@ -77,8 +76,10 @@ const messages = new Map<string, string>(
     FORBIDDEN: 'Cette action est réservée à l’administrateur.',
     CROSS_ORIGIN:
       'Le serveur ne reconnaît pas l’adresse de cette page. Vérifiez la configuration du proxy.',
-    TOO_MANY_ATTEMPTS: tooManyAttempts,
-    ACCOUNT_TEMPORARILY_LOCKED: tooManyAttempts,
+    TOO_MANY_ATTEMPTS: 'Trop de tentatives. Réessayez dans une minute.',
+    ACCOUNT_TEMPORARILY_LOCKED: 'Trop de codes incorrects. Réessayez dans 15 minutes.',
+    SESSION_NOT_FRESH:
+      'Par sécurité, il faut s’être connecté depuis moins de 24 heures. Déconnectez-vous, puis reconnectez-vous.',
 
     INVALID_EMAIL_OR_PASSWORD: 'Adresse e-mail ou mot de passe incorrect.',
     INVALID_PASSWORD: 'Le mot de passe actuel est incorrect.',

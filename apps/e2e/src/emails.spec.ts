@@ -1,6 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { admin } from './account.ts';
 import { receiveLink } from './mailbox.ts';
+import { expect, test } from './test.ts';
 
 async function fillNewPassword(page: Page, label: string, password: string) {
   await page.getByLabel(label, { exact: true }).fill(password);

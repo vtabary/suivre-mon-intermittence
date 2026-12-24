@@ -1,10 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 import { FormError } from '@/components/form';
-import { PasswordPrompt } from '@/components/password-prompt';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { signInMethodsQuery } from '@/lib/account';
 import { ApiError, describeError } from '@/lib/api';
 import { formatDateTime } from '@/lib/date';
 import { addPasskey, canUsePasskeys, deletePasskey, passkeysQuery } from '@/lib/passkeys';
@@ -13,23 +10,14 @@ import { signInOptionsQuery } from '@/lib/session';
 /** Passkeys of the account. Hidden where the browser would refuse them. */
 export function PasskeysCard() {
   const { data: options } = useQuery(signInOptionsQuery);
-  const { data: methods } = useQuery(signInMethodsQuery);
-  if (!methods || !canUsePasskeys(options)) return null;
-  return <Passkeys hasPassword={methods.password} />;
+  return canUsePasskeys(options) && <Passkeys />;
 }
 
-function Passkeys({ hasPassword }: { hasPassword: boolean }) {
+function Passkeys() {
   const client = useQueryClient();
-  const [isAdding, setIsAdding] = useState(false);
   const passkeys = useQuery(passkeysQuery);
   const refresh = () => client.invalidateQueries({ queryKey: passkeysQuery.queryKey });
-  const addition = useMutation({
-    mutationFn: addPasskey,
-    onSuccess: () => {
-      setIsAdding(false);
-    },
-    onSettled: refresh,
-  });
+  const addition = useMutation({ mutationFn: addPasskey, onSettled: refresh });
   const removal = useMutation({
     mutationFn: async (id: string) => {
       try {
@@ -41,7 +29,7 @@ function Passkeys({ hasPassword }: { hasPassword: boolean }) {
     },
     onSettled: refresh,
   });
-  const error = removal.error ?? passkeys.error;
+  const error = addition.error ?? removal.error ?? passkeys.error;
 
   return (
     <Card>
@@ -69,6 +57,7 @@ function Passkeys({ hasPassword }: { hasPassword: boolean }) {
                   aria-label={`Supprimer la passkey ajoutée depuis ${name}`}
                   disabled={removal.isPending}
                   onClick={() => {
+                    addition.reset();
                     removal.mutate(id);
                   }}
                 >
@@ -79,31 +68,17 @@ function Passkeys({ hasPassword }: { hasPassword: boolean }) {
           </ul>
         )}
         {error && <FormError>{describeError(error)}</FormError>}
-        {isAdding ? (
-          <PasswordPrompt
-            action="Créer la passkey"
-            hasPassword={hasPassword}
-            isPending={addition.isPending}
-            error={addition.error && describeError(addition.error)}
-            onSubmit={(password) => {
-              addition.mutate(hasPassword ? password : undefined);
-            }}
-            onCancel={() => {
-              setIsAdding(false);
-            }}
-          />
-        ) : (
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={() => {
-              addition.reset();
-              setIsAdding(true);
-            }}
-          >
-            Ajouter une passkey
-          </Button>
-        )}
+        <Button
+          variant="outline"
+          size="lg"
+          disabled={addition.isPending}
+          onClick={() => {
+            removal.reset();
+            addition.mutate();
+          }}
+        >
+          Ajouter une passkey
+        </Button>
       </CardContent>
     </Card>
   );

@@ -19,6 +19,8 @@ const environment = {
   ...process.env,
   SMI_HOST: '127.0.0.1',
   SMI_PORT: port,
+  // Docker gives one of these addresses to the machine that runs the tests.
+  SMI_TRUSTED_PROXIES: '10.0.0.0/8,172.16.0.0/12,192.168.0.0/16',
   OIDC_PORT: oidcPort,
   MAIL_PORT: mailPort,
 };

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { NewAccountForm } from '@/components/new-account-form';
 import { WelcomeLayout } from '@/layout/welcome-layout';
-import { sessionQuery, setSession, signUp } from '@/lib/session';
+import { setSession, signInOptionsQuery, signUp } from '@/lib/session';
 
 /** First launch: creates the account of the administrator. */
 export function SetupPage() {
@@ -12,7 +12,7 @@ export function SetupPage() {
       setSession(client, state);
     },
     // Someone else can have been faster: the sign-in form then replaces this one.
-    onError: () => client.invalidateQueries({ queryKey: sessionQuery.queryKey }),
+    onSettled: () => client.invalidateQueries({ queryKey: signInOptionsQuery.queryKey }),
   });
 
   return (

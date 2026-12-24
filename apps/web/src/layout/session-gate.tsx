@@ -4,7 +4,6 @@ import { Loading } from '@/layout/loading';
 import { WelcomeLayout } from '@/layout/welcome-layout';
 import { Button } from '@/components/ui/button';
 import { sessionQuery } from '@/lib/session';
-import { SetupPage } from '@/pages/setup-page';
 import { SignInPage } from '@/pages/sign-in-page';
 import { TwoFactorPage } from '@/pages/two-factor-page';
 
@@ -16,7 +15,6 @@ export function SessionGate() {
   if (data?.status === 'signed-in') return <AppLayout key={data.account.id} />;
   if (data?.status === 'signed-out') return <SignInPage />;
   if (data?.status === 'two-factor-required') return <TwoFactorPage />;
-  if (data?.status === 'setup-required') return <SetupPage />;
   if (isError) {
     return (
       <WelcomeLayout

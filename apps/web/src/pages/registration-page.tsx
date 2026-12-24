@@ -22,7 +22,9 @@ export function RegistrationPage() {
   });
 
   // Also covers the first launch, whose form is on the home page.
-  if (session.data && session.data.status !== 'signed-out') return <Navigate to="/" replace />;
+  const isSignedOut = session.data?.status === 'signed-out';
+  if ((session.data && !isSignedOut) || options.data?.setupRequired)
+    return <Navigate to="/" replace />;
   if (session.isPending || options.isPending) return <Loading />;
 
   const signInLink = (

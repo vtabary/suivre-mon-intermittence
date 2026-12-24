@@ -1,7 +1,6 @@
 import type { CreatedPasswordReset, ManagedAccounts } from '@smi/schemas';
 import type { FastifyInstance } from 'fastify';
 import type { PasswordResets } from '../auth/password-resets.ts';
-import { toAccount } from '../auth/rules.ts';
 import { HttpError } from '../http.ts';
 import type { SecondFactorRepository } from '../repositories/second-factors.ts';
 import type { StoredUser, UserRepository } from '../repositories/users.ts';
@@ -26,7 +25,10 @@ export function registerAccountsRoutes(
   app.get('/api/admin/accounts', (): ManagedAccounts => {
     const passkeyOwners = secondFactors.passkeyOwners();
     return users.list().map((user) => ({
-      ...toAccount(user),
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      emailConfirmed: user.emailVerified,
       disabled: user.banned,
       hasSecondFactor: user.twoFactorEnabled || passkeyOwners.has(user.id),
       createdAt: user.createdAt.toISOString(),

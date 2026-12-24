@@ -1,17 +1,13 @@
 import type { FastifyInstance } from 'fastify';
-import { AttemptLimiter, networkOf } from '../auth/attempt-limiter.ts';
 import type { Auth } from '../auth/auth.ts';
 import { forward } from '../auth/library.ts';
 import { oidcCallbackPath, type OidcConfig } from '../auth/oidc-config.ts';
 import { oidcProviderId } from '../auth/oidc.ts';
-import { HttpError } from '../http.ts';
 
 interface LibraryRoute {
   method?: 'GET';
   /** Works without a session. */
   public?: true;
-  /** Requests accepted from a network every 15 minutes. */
-  limit?: number;
   /** The address contains a secret, which must stay out of the logs. */
   hasSecret?: true;
 }
@@ -21,22 +17,21 @@ interface LibraryRoute {
  * act on behalf of someone: a route that is missing here does not exist.
  */
 const libraryRoutes: Record<string, LibraryRoute> = {
-  '/session-state': { method: 'GET', public: true },
-  '/sign-up/email': { public: true, limit: 10 },
-  '/sign-in/email': { public: true, limit: 30 },
+  // Answers `null` without a session.
+  '/get-session': { method: 'GET', public: true },
+  '/sign-up/email': { public: true },
+  '/sign-in/email': { public: true },
   // Public, so that signing out also works with an expired session.
   '/sign-out': { public: true },
 
-  '/get-session': { method: 'GET' },
   '/list-sessions': { method: 'GET' },
   '/revoke-session': {},
   '/revoke-other-sessions': {},
 
   '/change-password': {},
-  '/confirm-password': {},
-  '/request-password-reset': { public: true, limit: 10 },
+  '/request-password-reset': { public: true },
   '/reset-password': { public: true },
-  '/send-verification-email': { limit: 3 },
+  '/send-verification-email': {},
   '/verify-email': { method: 'GET', hasSecret: true },
 
   '/two-factor/enable': {},
@@ -50,8 +45,7 @@ const libraryRoutes: Record<string, LibraryRoute> = {
 };
 
 const passkeyRoutes: Record<string, LibraryRoute> = {
-  // Each request writes to the database, and allows a single attempt.
-  '/passkey/generate-authenticate-options': { method: 'GET', public: true, limit: 30 },
+  '/passkey/generate-authenticate-options': { method: 'GET', public: true },
   '/passkey/verify-authentication': { public: true },
   '/passkey/generate-register-options': { method: 'GET' },
   '/passkey/verify-registration': {},
@@ -81,19 +75,13 @@ export function registerAuthRoutes(
     ...(hasPasskeys && passkeyRoutes),
     ...(oidc && oidcRoutes),
   };
-  for (const [path, { method = 'POST', limit, hasSecret, ...config }] of Object.entries(routes)) {
-    const attempts = limit === undefined ? undefined : new AttemptLimiter(limit, 15 * 60 * 1000);
+  for (const [path, { method = 'POST', hasSecret, ...config }] of Object.entries(routes)) {
     app.route({
       method,
       url: `/api/auth${path}`,
       config,
       ...(hasSecret && { logLevel: 'warn' }),
-      handler: (request, reply) => {
-        if (attempts && attempts.record(networkOf(request.ip)) > 0) {
-          throw new HttpError(429, 'TOO_MANY_ATTEMPTS', 'Too many attempts');
-        }
-        return forward(auth, path, request, reply);
-      },
+      handler: (request, reply) => forward(auth, path, request, reply),
     });
   }
 

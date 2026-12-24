@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
 import { admin } from './account.ts';
+import { expect, test } from './test.ts';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 

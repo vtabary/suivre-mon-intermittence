@@ -2,7 +2,6 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDatabase, type DatabaseConnection } from '@smi/db';
-import { sessionStateSchema, type SessionState } from '@smi/schemas';
 import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from 'fastify';
 import { buildApp, type AppOptions } from './app.ts';
 import { InvitationRepository } from './repositories/invitations.ts';
@@ -12,6 +11,17 @@ export const secret = 'secret of the tests, long enough';
 
 export const admin = { email: 'admin@example.org', password: 'a long password' };
 export type Credentials = typeof admin;
+
+/** The library limits the requests of each address, which would otherwise all be the same. */
+const anyAddress = () =>
+  `198.18.${String(Math.floor(Math.random() * 256))}.${String(Math.floor(Math.random() * 256))}`;
+
+interface SignedInUser {
+  id: string;
+  email: string;
+  role: string;
+  emailVerified: boolean;
+}
 
 /** Browser of a test: it keeps its cookies from one request to the next. */
 export class TestBrowser {
@@ -34,6 +44,7 @@ export class TestBrowser {
     const response = await this.#app.inject({
       method,
       url,
+      remoteAddress: anyAddress(),
       ...(body && { payload: body }),
       ...((this.cookie !== undefined || this.#others.size > 0) && {
         cookies: {
@@ -59,12 +70,13 @@ export class TestBrowser {
     return this.auth('/sign-up/email', { name: '', ...account, invitationToken });
   }
 
-  async state(): Promise<SessionState> {
-    return sessionStateSchema.parse((await this.auth('/session-state')).json());
+  /** Returns the account that is signed in, if any. */
+  async user(): Promise<SignedInUser | undefined> {
+    return (await this.auth('/get-session')).json<{ user: SignedInUser } | null>()?.user;
   }
 
   async isSignedIn(): Promise<boolean> {
-    return (await this.auth('/list-sessions')).statusCode === 200;
+    return (await this.send('GET', '/api/account/sign-in-methods')).statusCode === 200;
   }
 }
 

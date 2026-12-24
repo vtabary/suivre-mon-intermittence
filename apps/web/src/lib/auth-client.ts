@@ -14,12 +14,18 @@ interface Answer<Data> {
   error: { code?: string | undefined; status?: number } | null;
 }
 
-/** Waits for an answer, and throws the same errors as `send`. */
-export async function ask<Data>(request: Promise<Answer<Data>>): Promise<Data> {
+/** Waits for an answer that can be empty, and throws the same errors as `send`. */
+export async function askOptional<Data>(request: Promise<Answer<Data>>): Promise<Data | null> {
   const { data, error } = await request;
   if (error?.code !== undefined) throw new ApiError(error.code);
-  if (error || data === null) {
-    throw new Error(`Unexpected answer from the server: ${String(error?.status)}`);
-  }
+  // The only refusal that the library does not name.
+  if (error?.status === 429) throw new ApiError('TOO_MANY_ATTEMPTS');
+  if (error) throw new Error(`Unexpected answer from the server: ${String(error.status)}`);
+  return data;
+}
+
+export async function ask<Data>(request: Promise<Answer<Data>>): Promise<Data> {
+  const data = await askOptional(request);
+  if (data === null) throw new Error('Empty answer from the server');
   return data;
 }

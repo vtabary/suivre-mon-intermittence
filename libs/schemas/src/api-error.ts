@@ -7,7 +7,6 @@ export type ErrorCode =
   | 'FORBIDDEN'
   | 'CROSS_ORIGIN'
   | 'NOT_FOUND'
-  | 'TOO_MANY_ATTEMPTS'
   | 'BANNED_USER'
   | 'ADMINISTRATOR_ACCOUNT'
   | 'REGISTRATION_CLOSED'

@@ -4,27 +4,19 @@ import { Field, FormError, readField } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { WelcomeLayout } from '@/layout/welcome-layout';
 import { ApiError, describeError } from '@/lib/api';
-import { setSession, signOut } from '@/lib/session';
+import { setSession } from '@/lib/session';
 import { enterTwoFactorCode } from '@/lib/two-factor';
 
 /** Asks for the code of an account whose password was right. */
 export function TwoFactorPage() {
   const client = useQueryClient();
   const [kind, setKind] = useState<'app' | 'backup'>('app');
-  const entry = useMutation({
+  const { mutate, reset, isPending, error } = useMutation({
     mutationFn: enterTwoFactorCode,
     onSuccess: (state) => {
       setSession(client, state);
     },
   });
-  const abandon = useMutation({
-    mutationFn: signOut,
-    onSuccess: () => {
-      setSession(client, { status: 'signed-out' });
-    },
-  });
-  const error = entry.error ?? abandon.error;
-  const isPending = entry.isPending || abandon.isPending;
   const hasExpired =
     error instanceof ApiError &&
     ['INVALID_TWO_FACTOR_COOKIE', 'TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE'].includes(error.code);
@@ -42,7 +34,7 @@ export function TwoFactorPage() {
         className="grid gap-5"
         onSubmit={(event) => {
           event.preventDefault();
-          entry.mutate({ kind, code: readField(event.currentTarget, 'code') });
+          mutate({ kind, code: readField(event.currentTarget, 'code') });
         }}
       >
         {kind === 'app' ? (
@@ -79,7 +71,7 @@ export function TwoFactorPage() {
               size="lg"
               disabled={isPending}
               onClick={() => {
-                entry.reset();
+                reset();
                 setKind(kind === 'app' ? 'backup' : 'app');
               }}
             >
@@ -93,7 +85,7 @@ export function TwoFactorPage() {
           size="lg"
           disabled={isPending}
           onClick={() => {
-            abandon.mutate();
+            setSession(client, { status: 'signed-out' });
           }}
         >
           Revenir à la connexion

@@ -1,15 +1,12 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { networkOf } from './attempt-limiter.ts';
-
-/** Tells the rules where a request comes from. Never copied from the request itself. */
-export const networkHeader = 'x-smi-network';
 
 /** Better Auth only sees this address: the links are built from the public one. */
 export const libraryUrl = 'http://localhost/api/auth';
 
 /** Headers that the library needs, and nothing else. */
 function selectHeaders({ headers, ip }: FastifyRequest): Headers {
-  const selected = new Headers({ [networkHeader]: networkOf(ip) });
+  // Used to limit the attempts. Fastify only believes the header of the proxies that are trusted.
+  const selected = new Headers({ 'x-forwarded-for': ip });
   if (headers.cookie !== undefined) selected.set('cookie', headers.cookie);
   const userAgent = headers['user-agent'];
   if (userAgent !== undefined) selected.set('user-agent', userAgent.slice(0, 300));

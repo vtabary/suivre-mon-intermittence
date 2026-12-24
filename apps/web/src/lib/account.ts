@@ -27,7 +27,7 @@ export const revokeSession = (token: string) => ask(authClient.revokeSession({ t
 export const revokeOtherSessions = () => ask(authClient.revokeOtherSessions());
 
 export const changePassword = (body: { currentPassword: string; newPassword: string }) =>
-  ask(authClient.changePassword(body));
+  ask(authClient.changePassword({ ...body, revokeOtherSessions: true }));
 
 export const requestEmailConfirmation = (email: string) =>
   ask(authClient.sendVerificationEmail({ email, fetchOptions: { timeout: emailTimeout } }));

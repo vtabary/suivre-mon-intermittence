@@ -57,8 +57,6 @@ La page « Administration », visible du seul administrateur, crée des liens d'
 
 Dans la page « Administration », l'interrupteur « Inscriptions libres » permet à toute personne qui peut ouvrir l'application de créer un compte, sans invitation. Il est désactivé par défaut. Le désactiver ne change rien aux comptes existants ni aux invitations en attente.
 
-Quand il est activé, une même adresse peut faire 10 tentatives d'inscription par période de 15 minutes.
-
 ### Gérer les comptes
 
 La page « Administration » liste les comptes et permet de :
@@ -126,7 +124,7 @@ L'application envoie alors :
 - **un lien « Mot de passe oublié ? »**, demandé depuis l'écran de connexion. Il est valable une heure et ne sert qu'une fois ;
 - **une alerte** quand le mot de passe est changé ou réinitialisé.
 
-Les deux derniers ne partent que vers une adresse confirmée. L'écran « Mot de passe oublié » répond la même chose que le compte existe ou non. Une même adresse IP peut faire 10 demandes par période de 15 minutes, et un compte reçoit au plus 3 liens par heure.
+Les deux derniers ne partent que vers une adresse confirmée. L'écran « Mot de passe oublié » répond la même chose que le compte existe ou non. Un compte reçoit au plus 3 liens par heure.
 
 **À faire après la configuration :** les comptes déjà créés, dont celui de l'administrateur, doivent demander leur lien de confirmation depuis l'accueil. C'est le seul moyen pour l'administrateur de retrouver son accès s'il oublie son mot de passe.
 
@@ -134,7 +132,7 @@ Les liens envoyés commencent toujours par `SMI_PUBLIC_URL`, quelle que soit l'a
 
 ### Double authentification et passkeys
 
-Facultatives, elles s'activent par chacun dans ses réglages, après avoir saisi de nouveau son mot de passe.
+Facultatives, elles s'activent par chacun dans ses réglages. La double authentification demande de saisir de nouveau son mot de passe ; l'ajout d'une passkey, de s'être connecté depuis moins de 24 heures.
 
 **Double authentification :** après le mot de passe, l'application demande un code à 6 chiffres, affiché par une application d'authentification (Aegis, Ente Auth, 2FAS, un gestionnaire de mots de passe…).
 
@@ -155,8 +153,8 @@ Facultatives, elles s'activent par chacun dans ses réglages, après avoir saisi
 - Le mot de passe compte au moins 12 caractères. Seule son empreinte (Argon2id) est enregistrée.
 - Une copie de la base de données seule ne permet pas de se connecter à la place de quelqu'un ; avec le fichier `auth-secret`, si, même avec la double authentification. Protéger les deux.
 - Un appareil reste connecté tant qu'il est utilisé au moins une fois tous les 30 jours.
-- Après 5 échecs sur un compte, ou 30 au total, les connexions venant de la même adresse sont bloquées pendant 15 minutes au plus. Redémarrer l'application lève le blocage.
-- Les réglages permettent de changer le mot de passe, ce qui déconnecte les autres appareils, et de déconnecter les appareils un par un ou tous à la fois.
+- Une même adresse IP peut faire 3 tentatives de connexion de suite, puis doit attendre 10 secondes. Les autres demandes sensibles (inscription, codes, liens envoyés par e-mail) ont une limite semblable, de 60 secondes au plus. Une personne qui dispose de beaucoup d'adresses n'est pas arrêtée par cette limite : la longueur du mot de passe reste la vraie protection.
+- Les réglages permettent de changer le mot de passe, ce qui déconnecte les autres appareils, et de déconnecter les appareils un par un ou tous à la fois. Au-delà de 24 heures après la connexion, il faut se reconnecter pour voir la liste des appareils ou délier son compte du fournisseur d'identité.
 
 En cas de mot de passe oublié, utiliser « Mot de passe oublié ? » sur l'écran de connexion si l'envoi d'e-mails est configuré et l'adresse confirmée. Sinon, demander un lien de réinitialisation à l'administrateur. Sans envoi d'e-mails, il n'existe pas de moyen de récupérer le mot de passe de l'administrateur lui-même.
 
@@ -210,9 +208,9 @@ La base `smi.sqlite` et la clé `auth-secret` sont créées dans `DATA_DIR` au p
 
 `GET /api/health` indique l'état du serveur et de la base : code 200 si tout fonctionne, 503 sinon.
 
-Les mots de passe, les sessions et la désactivation des comptes reposent sur [Better Auth](https://www.better-auth.com), configurée dans `apps/api/src/auth/auth.ts`. L'interface appelle ses routes, sous `/api/auth`, avec le client de la bibliothèque. Seules celles listées dans `apps/api/src/routes/auth.ts` sont ouvertes, avec leur limite de requêtes par réseau : une route ajoutée par une mise à jour, ou inutile à l'application, répond 404.
+Les mots de passe, les sessions et la désactivation des comptes reposent sur [Better Auth](https://www.better-auth.com), configurée dans `apps/api/src/auth/auth.ts`. L'interface appelle ses routes, sous `/api/auth`, avec le client de la bibliothèque. Seules celles listées dans `apps/api/src/routes/auth.ts` sont ouvertes : une route ajoutée par une mise à jour, ou inutile à l'application, répond 404.
 
-Les règles que la bibliothèque n'a pas sont dans un plugin, `apps/api/src/auth/rules.ts` : premier compte administrateur, invitations et inscriptions libres, limite de tentatives par compte, refus d'un code de double authentification déjà utilisé, mot de passe redemandé avant d'ajouter une passkey.
+Les règles que la bibliothèque n'a pas sont dans un plugin, `apps/api/src/auth/rules.ts` : premier compte administrateur, invitations et inscriptions libres, refus d'un code de double authentification déjà utilisé, confirmation d'une adresse par le seul titulaire du compte, annulation des liens et alerte quand le mot de passe change. Pour le reste, l'application garde le fonctionnement de la bibliothèque : limites de requêtes, ou connexion récente exigée par certaines actions.
 
 Le fournisseur OIDC (`apps/api/src/auth/oidc.ts`) n'est interrogé que lorsqu'une personne se connecte avec lui : s'il est en panne, il n'empêche ni le démarrage, ni la connexion par mot de passe.
 

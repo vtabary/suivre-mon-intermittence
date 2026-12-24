@@ -10,6 +10,7 @@ import { oidcProviderId, readOidcStatus } from '../auth/oidc.ts';
 import type { PasskeyConfig } from '../auth/passkey-config.ts';
 import { parseBody } from '../http.ts';
 import type { SettingsRepository } from '../repositories/settings.ts';
+import type { UserRepository } from '../repositories/users.ts';
 
 interface Features {
   oidc: OidcConfig | undefined;
@@ -21,11 +22,13 @@ interface Features {
 export function registerSettingsRoutes(
   app: FastifyInstance,
   settings: SettingsRepository,
+  users: UserRepository,
   { oidc, passkeys, hasEmails }: Features,
 ): void {
   app.get('/api/sign-in-options', { config: { public: true } }, (): SignInOptions => {
     const { openRegistration } = settings.read();
     return {
+      setupRequired: users.isEmpty(),
       openRegistration,
       oidc: oidc ? { label: oidc.label, providerId: oidcProviderId(oidc) } : null,
       emailEnabled: hasEmails,

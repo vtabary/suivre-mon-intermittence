@@ -80,7 +80,7 @@ export function buildApp({
   registerPasswordResetRoutes(app, passwordResets);
   registerInvitationRoutes(app, invitations, emails);
   registerAccountsRoutes(app, users, secondFactors, passwordResets);
-  registerSettingsRoutes(app, settings, { oidc, passkeys, hasEmails: emails !== undefined });
+  registerSettingsRoutes(app, settings, users, { oidc, passkeys, hasEmails: emails !== undefined });
   registerEmailRoutes(app, emails);
   if (webFolder !== undefined) registerWeb(app, webFolder);
   return app;

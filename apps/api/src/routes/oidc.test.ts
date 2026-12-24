@@ -84,8 +84,6 @@ async function link(person: Person, browser: TestBrowser) {
   return comeBack(browser, started, provider.authorize(started.url, person));
 }
 
-const statusOf = (browser: TestBrowser) => browser.state();
-
 function expectFailure(response: LightMyRequestResponse, code: string) {
   expect(response.statusCode).toBe(302);
   const location = new URL(String(response.headers.location), 'http://localhost');
@@ -106,10 +104,7 @@ describe('registration with OpenID Connect', () => {
     const browser = server.browser();
     const response = await signIn({ ...camille, role: 'admin', name: 'Camille' }, browser);
     expect(response.headers.location).toBe('/');
-    expect(await statusOf(browser)).toMatchObject({
-      status: 'signed-in',
-      account: { email: 'camille@example.org', role: 'member' },
-    });
+    expect(await browser.user()).toMatchObject({ email: 'camille@example.org', role: 'member' });
     expect((await browser.send('GET', '/api/admin/accounts')).statusCode).toBe(403);
     expect(users()[1]).toMatchObject({ name: '', image: null, emailVerified: true });
 
@@ -117,7 +112,7 @@ describe('registration with OpenID Connect', () => {
     await change({});
     const phone = server.browser();
     await signIn({ ...camille, email: 'new@example.org' }, phone);
-    expect(await statusOf(phone)).toEqual(await statusOf(browser));
+    expect((await phone.user())?.id).toBe((await browser.user())?.id);
     expect(users()).toHaveLength(2);
   });
 
@@ -134,7 +129,7 @@ describe('registration with OpenID Connect', () => {
     const additionalData = { invitationToken };
     const browser = server.browser();
     expect((await signIn(camille, browser, { additionalData })).headers.location).toBe('/');
-    expect((await statusOf(browser)).status).toBe('signed-in');
+    expect(await browser.isSignedIn()).toBe(true);
 
     const other = { sub: '43', email: 'other@example.org' };
     expectFailure(await signIn(other, server.browser(), { additionalData }), 'INVALID_INVITATION');
@@ -184,7 +179,7 @@ describe('registration with OpenID Connect', () => {
     const started = await start(browser);
     const response = await comeBack(browser, started, provider.authorize(started.url, camille));
     expectFailure(response, 'REGISTRATION_CLOSED');
-    expect(await statusOf(browser)).toEqual({ status: 'setup-required' });
+    expect(empty.database.db.select().from(schema.user).all()).toEqual([]);
     await empty.close();
   });
 });
@@ -245,7 +240,7 @@ describe('protection of the exchange', () => {
     await signIn(camille, browser);
     const id = users()[1]?.id ?? '';
     await administrator.auth('/admin/ban-user', { userId: id });
-    expect((await statusOf(browser)).status).toBe('signed-out');
+    expect(await browser.isSignedIn()).toBe(false);
     expectFailure(await signIn(camille), 'BANNED_USER');
   });
 
@@ -290,7 +285,14 @@ describe('protection of the exchange', () => {
   it('reserves the cookies for HTTPS behind a proxy', async () => {
     const proxied = createTestServer({ oidc: provider.config, trustedProxies: ['127.0.0.1'] });
     const headers = { 'x-forwarded-proto': 'https' };
-    const response = await startSignIn(proxied.browser(), {}, { headers });
+    const response = await startSignIn(
+      proxied.browser(),
+      {},
+      {
+        headers,
+        remoteAddress: '127.0.0.1',
+      },
+    );
     expect(response.cookies[0]).toMatchObject({ name: 'smi.oauth_state', secure: true });
     await proxied.close();
   });
@@ -314,7 +316,7 @@ describe('link with an existing account', () => {
 
     const phone = server.browser();
     await signIn(camille, phone);
-    expect(await statusOf(phone)).toMatchObject({ account: { email: admin.email, role: 'admin' } });
+    expect(await phone.user()).toMatchObject({ email: admin.email, role: 'admin' });
 
     expect((await unlink(administrator)).statusCode).toBe(200);
     expect(await methods(administrator)).toMatchObject({ oidc: { accountId: null } });
@@ -326,7 +328,7 @@ describe('link with an existing account', () => {
     server.database.db.update(schema.user).set({ twoFactorEnabled: true }).run();
     const phone = server.browser();
     await signIn(camille, phone);
-    expect(await statusOf(phone)).toMatchObject({ status: 'signed-in' });
+    expect(await phone.user()).toMatchObject({ email: admin.email });
   });
 
   it('refuses an identity linked to someone else', async () => {
@@ -361,11 +363,8 @@ describe('link with an existing account', () => {
     await browser.auth('/reset-password', { token, newPassword });
     await browser.auth('/sign-in/email', { email: 'camille@example.org', password: newPassword });
     expect(await methods(browser)).toMatchObject({ password: true, oidc: linked });
-    const password = server.database.db.select().from(schema.account).all().at(-1);
-    const removal = await browser.auth('/unlink-account', { accountId: password?.id });
-    expect(removal.statusCode).toBe(409);
     expect((await unlink(browser)).statusCode).toBe(200);
-    expect((await statusOf(browser)).status).toBe('signed-in');
+    expect(await browser.isSignedIn()).toBe(true);
   });
 
   it.each([
@@ -414,6 +413,7 @@ describe('state of the provider', () => {
   it('tells visitors how to sign in', async () => {
     const options = await server.browser().send('GET', '/api/sign-in-options');
     expect(options.json()).toEqual({
+      setupRequired: false,
       openRegistration: false,
       oidc: { label: 'Test', providerId: oidcProviderId(provider.config) },
       emailEnabled: false,

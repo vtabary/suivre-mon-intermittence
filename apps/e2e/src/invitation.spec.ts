@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.ts';
 
 test('invites someone, with a link that works only once', async ({ page, browser }, testInfo) => {
   await page.goto('/administration');

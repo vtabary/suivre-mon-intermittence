@@ -4,15 +4,19 @@ import { Field, FormError, readField } from '@/components/form';
 import { OidcButton } from '@/components/oidc-button';
 import { PasskeyButton } from '@/components/passkey-button';
 import { Button } from '@/components/ui/button';
+import { Loading } from '@/layout/loading';
 import { WelcomeLayout } from '@/layout/welcome-layout';
 import { describeError } from '@/lib/api';
 import { canUsePasskeys } from '@/lib/passkeys';
 import { forgottenPasswordPath } from '@/lib/password-resets';
 import { registrationPath, setSession, signIn, signInOptionsQuery } from '@/lib/session';
+import { SetupPage } from '@/pages/setup-page';
 
 export function SignInPage() {
   const options = useQuery(signInOptionsQuery);
   const oidc = options.data?.oidc;
+  if (options.isPending) return <Loading />;
+  if (options.data?.setupRequired) return <SetupPage />;
 
   return (
     <WelcomeLayout title="Connexion">

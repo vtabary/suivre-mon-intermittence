@@ -12,6 +12,8 @@ export type InstanceSettings = z.infer<typeof instanceSettingsSchema>;
 
 /** Response of `GET /api/sign-in-options`: what a visitor can do without a session. */
 export const signInOptionsSchema = z.object({
+  /** No account exists yet: the first one becomes the administrator. */
+  setupRequired: z.boolean(),
   openRegistration: z.boolean(),
   /** Provider with which people can sign in, as Better Auth names it. */
   oidc: z.object({ label: z.string(), providerId: z.string() }).nullable(),

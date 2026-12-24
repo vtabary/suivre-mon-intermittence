@@ -18,14 +18,3 @@ export const accountSchema = z.object({
   emailConfirmed: z.boolean(),
 });
 export type Account = z.infer<typeof accountSchema>;
-
-/** Response of `GET /api/auth/session-state`. */
-export const sessionStateSchema = z.discriminatedUnion('status', [
-  /** No account exists yet: the first one becomes the administrator. */
-  z.object({ status: z.literal('setup-required') }),
-  z.object({ status: z.literal('signed-out') }),
-  /** The password was right, but the account also requires a code. */
-  z.object({ status: z.literal('two-factor-required') }),
-  z.object({ status: z.literal('signed-in'), account: accountSchema }),
-]);
-export type SessionState = z.infer<typeof sessionStateSchema>;

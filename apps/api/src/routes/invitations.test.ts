@@ -86,10 +86,7 @@ describe('sign-up with an invitation', () => {
 
     const phone = server.browser();
     await signUp(token, { ...guest, email: 'Guest@Example.org' }, phone);
-    expect(await phone.state()).toMatchObject({
-      status: 'signed-in',
-      account: { email: guest.email, role: 'member' },
-    });
+    expect(await phone.user()).toMatchObject({ email: guest.email, role: 'member' });
   });
 
   it('works only once, even with simultaneous requests', async () => {
@@ -132,15 +129,5 @@ describe('sign-up with an invitation', () => {
     expect(taken.json()).toMatchObject({ code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' });
     expect((await signUp(token, { ...guest, password: 'short' })).statusCode).toBe(400);
     expect((await signUp(token)).statusCode).toBe(200);
-  });
-
-  it('limits the number of addresses tried with a link', async () => {
-    const { token } = await invite();
-    const codes = [];
-    // The administrator already signed up from the same network.
-    for (let index = 0; index < 10; index += 1) {
-      codes.push((await signUp(token, { ...guest, email: admin.email })).statusCode);
-    }
-    expect(codes).toEqual([...Array<number>(9).fill(422), 429]);
   });
 });

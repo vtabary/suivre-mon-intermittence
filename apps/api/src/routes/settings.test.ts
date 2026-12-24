@@ -1,6 +1,6 @@
 import { schema } from '@smi/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { admin, createTestServer, type TestBrowser, type TestServer } from '../test-server.ts';
+import { createTestServer, type TestBrowser, type TestServer } from '../test-server.ts';
 
 const guest = { email: 'guest@example.org', password: 'another password' };
 let server: TestServer;
@@ -51,8 +51,10 @@ describe('open registration', () => {
     const forged = { ...guest, name: 'Camille', role: 'admin' };
     expect((await phone.auth('/sign-up/email', forged)).statusCode).toBe(400);
     await signUp({ ...guest, emailVerified: true } as typeof guest, phone);
-    expect(await phone.state()).toMatchObject({
-      account: { email: guest.email, role: 'member', emailConfirmed: false },
+    expect(await phone.user()).toMatchObject({
+      email: guest.email,
+      role: 'member',
+      emailVerified: false,
     });
   });
 
@@ -67,14 +69,6 @@ describe('open registration', () => {
   it('does not make an invalid invitation acceptable', async () => {
     await setOpen(true);
     expect((await signUp(guest, server.browser(), 'unknown')).statusCode).toBe(404);
-  });
-
-  it('limits the number of addresses tried from a network', async () => {
-    await setOpen(true);
-    const codes = [];
-    // The administrator already signed up from the same network.
-    for (let index = 0; index < 10; index += 1) codes.push((await signUp(admin)).statusCode);
-    expect(codes).toEqual([...Array<number>(9).fill(422), 429]);
   });
 
   it('refuses a malformed setting', async () => {

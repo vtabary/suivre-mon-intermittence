@@ -1,8 +1,7 @@
-import { schema } from '@smi/db';
 import { managedAccountsSchema } from '@smi/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestPasskey } from '../test-authenticators.ts';
-import { admin, createTestServer, type TestBrowser, type TestServer } from '../test-server.ts';
+import { createTestServer, type TestBrowser, type TestServer } from '../test-server.ts';
 
 const passkeys = { domain: 'smi.example.org', origin: 'https://smi.example.org' };
 const member = { email: 'member@example.org', password: 'another password' };
@@ -22,13 +21,9 @@ afterEach(async () => {
 
 const isSignedIn = (from: TestBrowser) => from.isSignedIn();
 
-const confirm = (from = browser, password = member.password) =>
-  from.auth('/confirm-password', { password });
-
 const askCreation = (from = browser) => from.auth('/passkey/generate-register-options');
 
-async function startCreation(from = browser, password = member.password): Promise<string> {
-  await confirm(from, password);
+async function startCreation(from = browser): Promise<string> {
   const response = await askCreation(from);
   expect(response.statusCode).toBe(200);
   return response.json<{ challenge: string }>().challenge;
@@ -37,9 +32,9 @@ async function startCreation(from = browser, password = member.password): Promis
 const finishCreation = (credential: object, from = browser) =>
   from.auth('/passkey/verify-registration', { response: credential, name: 'Phone' });
 
-async function add(from = browser, password = member.password): Promise<TestPasskey> {
+async function add(from = browser): Promise<TestPasskey> {
   const passkey = new TestPasskey(passkeys);
-  const challenge = await startCreation(from, password);
+  const challenge = await startCreation(from);
   expect((await finishCreation(passkey.create(challenge), from)).statusCode).toBe(200);
   return passkey;
 }
@@ -60,10 +55,7 @@ describe('sign-in', () => {
     const passkey = await add();
     const phone = server.browser();
     await finishSignIn(phone, passkey.signIn(await startSignIn(phone)));
-    expect(await phone.state()).toMatchObject({
-      status: 'signed-in',
-      account: { email: member.email },
-    });
+    expect(await phone.user()).toMatchObject({ email: member.email });
   });
 
   it('does not accept the same answer twice', async () => {
@@ -109,35 +101,20 @@ describe('sign-in', () => {
     expect(response.json()).toMatchObject({ code: 'BANNED_USER' });
     expect(await isSignedIn(phone)).toBe(false);
   });
-
-  it('is limited per network', async () => {
-    const phone = server.browser();
-    for (let index = 0; index < 30; index += 1) await startSignIn(phone);
-    expect((await askSignIn(phone)).statusCode).toBe(429);
-  });
 });
 
 describe('creation', () => {
-  it('requires the password, with a limited number of attempts', async () => {
-    expect((await askCreation()).statusCode).toBe(403);
-    for (let index = 0; index < 5; index += 1) {
-      expect((await confirm(browser, 'wrong')).statusCode).toBe(400);
-    }
-    expect((await confirm()).statusCode).toBe(429);
-    expect((await askCreation()).statusCode).toBe(403);
-  });
-
-  it('requires the password again for each passkey, and after 5 minutes', async () => {
+  it('requires a recent sign-in, unlike the removal', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    await startCreation();
-    expect((await askCreation()).statusCode).toBe(403);
-    await confirm();
-    vi.setSystemTime(Date.now() + 5 * 60 * 1000);
-    expect((await askCreation()).statusCode).toBe(403);
-  });
+    await add();
+    vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+    const refused = await askCreation();
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json()).toMatchObject({ code: 'SESSION_NOT_FRESH' });
+    await browser.auth('/passkey/delete-passkey', { id: (await list())[0]?.id });
+    expect(await list()).toEqual([]);
 
-  it('does not ask for a password to an account that has none', async () => {
-    server.database.db.update(schema.account).set({ providerId: 'oidc', password: null }).run();
+    await browser.auth('/sign-in/email', member);
     expect((await askCreation()).statusCode).toBe(200);
   });
 
@@ -161,7 +138,7 @@ describe('creation', () => {
 describe('management', () => {
   it('lists and removes the passkeys of the account only', async () => {
     const passkey = await add();
-    await add(administrator, admin.password);
+    await add(administrator);
     const [mine, ...others] = await list();
     expect(mine?.name).toBe('Phone');
     expect(others).toEqual([]);
@@ -181,7 +158,6 @@ describe('management', () => {
     const stranger = server.browser();
     for (const response of [
       await stranger.auth('/passkey/list-user-passkeys'),
-      await confirm(stranger),
       await askCreation(stranger),
       await finishCreation({}, stranger),
       await stranger.auth('/passkey/delete-passkey', { id: '1' }),

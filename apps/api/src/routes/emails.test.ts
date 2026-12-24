@@ -109,9 +109,7 @@ describe('confirmation of an address', () => {
     expect(isConfirmed(admin.email)).toBe(false);
     const token = tokenIn(message);
     expect((await confirm(administrator, token)).statusCode).toBe(200);
-    expect(await administrator.state()).toMatchObject({
-      account: { emailConfirmed: true },
-    });
+    expect(await administrator.user()).toMatchObject({ emailVerified: true });
   });
 
   it('is refused to anyone who is not signed in to the account', async () => {
@@ -124,18 +122,16 @@ describe('confirmation of an address', () => {
     expect(isConfirmed(admin.email)).toBe(false);
   });
 
-  it('expires, and can be asked for again a few times', async () => {
+  it('expires, and can be asked for again', async () => {
     const token = tokenIn(await received(confirmation, admin.email));
     vi.setSystemTime(Date.now() + emailConfirmationLifetime + 1000);
     expect((await confirm(administrator, token)).json()).toMatchObject({ code: 'TOKEN_EXPIRED' });
 
     const ask = () => administrator.auth('/send-verification-email', { email: admin.email });
-    const codes = [];
-    for (let index = 0; index < 4; index += 1) codes.push((await ask()).statusCode);
-    expect(codes).toEqual([200, 200, 200, 429]);
-    const newer = tokenIn(await received(confirmation, admin.email, 4));
+    expect((await ask()).statusCode).toBe(200);
+    const newer = tokenIn(await received(confirmation, admin.email, 2));
     expect((await confirm(administrator, newer)).statusCode).toBe(200);
-    await expectNothingElse(4);
+    await expectNothingElse(2);
   });
 });
 
@@ -234,12 +230,12 @@ describe('forgotten password', () => {
     expect((await choose(second)).statusCode).toBe(400);
   });
 
-  it('limits the messages per account and the requests per network', async () => {
+  it('limits the messages per account, without saying it', async () => {
     await signUp();
     await received(confirmation, admin.email);
     const codes = [];
-    for (let index = 0; index < 11; index += 1) codes.push((await forget(guest.email)).statusCode);
-    expect(codes).toEqual([...Array<number>(10).fill(200), 429]);
+    for (let index = 0; index < 5; index += 1) codes.push((await forget(guest.email)).statusCode);
+    expect(codes).toEqual([200, 200, 200, 200, 200]);
     await received(reset, guest.email, 3);
     // With the invitation and the confirmation of the administrator.
     await expectNothingElse(5);
@@ -329,9 +325,7 @@ it('refuses to send without a mail server, and still confirms nothing by itself'
       expect((await browser.auth(path, { email: admin.email })).statusCode).toBe(400);
     }
     expect((await browser.send('GET', '/api/admin/invitations')).json()).toEqual([]);
-    expect(await browser.state()).toMatchObject({
-      account: { emailConfirmed: false },
-    });
+    expect(await browser.user()).toMatchObject({ emailVerified: false });
   } finally {
     await plain.close();
   }

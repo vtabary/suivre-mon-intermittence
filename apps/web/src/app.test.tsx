@@ -22,19 +22,26 @@ const settings = {
   openOidcRegistration: false,
 };
 const signInOptions = {
+  setupRequired: false,
   openRegistration: false,
   oidc: null,
   emailEnabled: false,
   passkeyOrigin: null,
 };
 const localMethods = { password: true, oidc: null, twoFactor: null };
-const signedIn = {
-  status: 'signed-in',
-  account: { id: '1', email: 'camille@example.org', role: 'admin', emailConfirmed: false },
-};
 const success = () => Response.json({ status: true });
 const date = '2026-12-23T10:00:00.000Z';
 const ownSession = { id: 'a', token: 'token-a', userAgent: null, updatedAt: date };
+const account = {
+  id: '1',
+  email: 'camille@example.org',
+  role: 'admin',
+  emailConfirmed: false,
+};
+const signedIn = {
+  session: ownSession,
+  user: { id: '1', email: account.email, role: 'admin', emailVerified: false },
+};
 const healthy = { status: 'ok', database: 'ok' };
 const broken = { status: 'error', database: 'error' };
 
@@ -68,10 +75,9 @@ function sentBody(request: string): unknown {
 
 beforeEach(() => {
   answers = {
-    'GET /api/auth/session-state': () => Response.json(signedIn),
+    'GET /api/auth/get-session': () => Response.json(signedIn),
     'GET /api/health': () => Response.json(healthy),
     'GET /api/auth/list-sessions': () => Response.json([ownSession]),
-    'GET /api/auth/get-session': () => Response.json({ session: ownSession, user: {} }),
     'GET /api/account/sign-in-methods': () => Response.json(localMethods),
     'GET /api/sign-in-options': () => Response.json(signInOptions),
     'GET /api/admin/settings': () => Response.json(settings),
@@ -93,7 +99,7 @@ beforeEach(() => {
 
 describe('session', () => {
   it('asks to sign in, then opens the page asked for', async () => {
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
     answers['POST /api/auth/sign-in/email'] = refuse(401, 'INVALID_EMAIL_OR_PASSWORD');
     renderApp('/reglages');
     await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'camille@example.org');
@@ -106,16 +112,18 @@ describe('session', () => {
     });
 
     answers['POST /api/auth/sign-in/email'] = () => Response.json(signedIn);
-    answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
+    answers['GET /api/auth/get-session'] = () => Response.json(signedIn);
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Réglages' })).toBeDefined();
     expect(screen.getByText('camille@example.org (administrateur)')).toBeDefined();
   });
 
   it('creates the administrator on first launch', async () => {
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'setup-required' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
+    answers['GET /api/sign-in-options'] = () =>
+      Response.json({ ...signInOptions, setupRequired: true });
     answers['POST /api/auth/sign-up/email'] = () => {
-      answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
+      answers['GET /api/auth/get-session'] = () => Response.json(signedIn);
       return Response.json(signedIn, { status: 201 });
     };
     renderApp();
@@ -137,6 +145,18 @@ describe('session', () => {
     });
   });
 
+  it('explains that there were too many attempts', async () => {
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
+    // The library gives no code with this refusal.
+    answers['POST /api/auth/sign-in/email'] = () =>
+      Response.json({ message: 'Too many requests.' }, { status: 429 });
+    renderApp();
+    await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'camille@example.org');
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'wrong');
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Trop de tentatives');
+  });
+
   it('returns to the sign-in form when the server ends the session', async () => {
     answers['GET /api/auth/list-sessions'] = refuse(401, 'UNAUTHORIZED');
     renderApp('/reglages');
@@ -151,10 +171,10 @@ describe('session', () => {
   });
 
   it('offers to retry when the server does not answer', async () => {
-    answers['GET /api/auth/session-state'] = () => new Response('Bad gateway', { status: 502 });
+    answers['GET /api/auth/get-session'] = () => new Response('Bad gateway', { status: 502 });
     renderApp();
     const retry = await screen.findByRole('button', { name: 'Réessayer' });
-    answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
+    answers['GET /api/auth/get-session'] = () => Response.json(signedIn);
     await userEvent.click(retry);
     expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
   });
@@ -174,6 +194,7 @@ describe('account', () => {
     expect(sentBody('POST /api/auth/change-password')).toEqual({
       currentPassword: 'a long password',
       newPassword: 'a new password',
+      revokeOtherSessions: true,
     });
   });
 
@@ -238,7 +259,7 @@ describe('account', () => {
 
 describe('invitations', () => {
   const pending = { id: 'a', label: 'Camille', email: null, createdAt: date, expiresAt: date };
-  const member = { status: 'signed-in', account: { ...signedIn.account, role: 'member' } };
+  const member = { ...signedIn, user: { ...signedIn.user, role: 'member' } };
 
   it('creates a link, copies it, then revokes it', async () => {
     let list: object[] = [];
@@ -287,14 +308,14 @@ describe('invitations', () => {
   });
 
   it('hides the administration from other accounts', async () => {
-    answers['GET /api/auth/session-state'] = () => Response.json(member);
+    answers['GET /api/auth/get-session'] = () => Response.json(member);
     renderApp('/administration');
     expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Administration' })).toBeNull();
   });
 
   it('creates an account from a link', async () => {
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
     answers['POST /api/invitations/check'] = () => Response.json({ email: null, expiresAt: date });
     answers['POST /api/auth/sign-up/email'] = refuse(409, 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL');
     renderApp('/invitation#secret');
@@ -311,14 +332,14 @@ describe('invitations', () => {
       password: 'a long password',
     });
 
-    answers['GET /api/auth/session-state'] = () => Response.json(member);
+    answers['GET /api/auth/get-session'] = () => Response.json(member);
     answers['POST /api/auth/sign-up/email'] = () => Response.json(member, { status: 201 });
     await userEvent.click(screen.getByRole('button', { name: 'Créer le compte' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
   });
 
   it('explains that a link no longer works', async () => {
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
     answers['POST /api/invitations/check'] = refuse(404, 'INVALID_INVITATION');
     renderApp('/invitation#used');
     expect(await screen.findByText(/n’est plus valable/)).toBeDefined();
@@ -337,7 +358,7 @@ describe('invitations', () => {
 });
 
 describe('administration', () => {
-  const own = { ...signedIn.account, disabled: false, hasSecondFactor: false, createdAt: date };
+  const own = { ...account, disabled: false, hasSecondFactor: false, createdAt: date };
   const other = { ...own, id: '2', email: 'other@example.org', role: 'member' };
 
   it('opens and closes registration', async () => {
@@ -409,14 +430,14 @@ describe('administration', () => {
 
 describe('open registration', () => {
   beforeEach(() => {
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
   });
 
   it('creates an account from the sign-in form', async () => {
     answers['GET /api/sign-in-options'] = () =>
       Response.json({ ...signInOptions, openRegistration: true });
     answers['POST /api/auth/sign-up/email'] = () => {
-      answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
+      answers['GET /api/auth/get-session'] = () => Response.json(signedIn);
       return Response.json(signedIn, { status: 201 });
     };
     renderApp();
@@ -454,7 +475,7 @@ describe('OpenID Connect', () => {
   const button = { name: 'Continuer avec Authentik' };
 
   it('signs in with the provider, next to the password', async () => {
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
     answers['GET /api/sign-in-options'] = () => Response.json({ ...signInOptions, oidc });
     answers['POST /api/auth/sign-in/social'] = refuse(502, 'PROVIDER_NOT_FOUND');
     renderApp();
@@ -472,14 +493,14 @@ describe('OpenID Connect', () => {
   });
 
   it('still offers the password when the options are unknown', async () => {
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
     answers['GET /api/sign-in-options'] = () => new Response(null, { status: 500 });
     renderApp();
     expect(await screen.findByLabelText('Mot de passe')).toBeDefined();
   });
 
   it('creates an account from an invitation', async () => {
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
     answers['GET /api/sign-in-options'] = () => Response.json({ ...signInOptions, oidc });
     answers['POST /api/invitations/check'] = () =>
       Response.json({ email: null, expiresAt: '2026-12-23T10:00:00.000Z' });
@@ -574,7 +595,7 @@ describe('OpenID Connect', () => {
     ['account_not_linked', /puis liez-le depuis les réglages/],
     ['anything', /a échoué/],
   ])('explains the failure "%s"', async (code, message) => {
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
     renderApp(`/connexion-externe?error=${code}`);
     expect(await screen.findByText(message)).toBeDefined();
     await userEvent.click(await screen.findByRole('link', { name: 'Revenir à la connexion' }));
@@ -584,12 +605,12 @@ describe('OpenID Connect', () => {
 
 describe('password reset', () => {
   it('chooses a new password from a link', async () => {
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
     answers['POST /api/password-resets/check'] = () =>
       Response.json({ email: 'camille@example.org', expiresAt: date });
     answers['POST /api/auth/reset-password'] = success;
     answers['POST /api/auth/sign-in/email'] = () => {
-      answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
+      answers['GET /api/auth/get-session'] = () => Response.json(signedIn);
       return Response.json({ redirect: false });
     };
     renderApp('/nouveau-mot-de-passe#secret');
@@ -616,7 +637,7 @@ describe('password reset', () => {
   });
 
   it('explains that a link no longer works', async () => {
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
     answers['POST /api/password-resets/check'] = refuse(404, 'INVALID_TOKEN');
     renderApp('/nouveau-mot-de-passe#used');
     expect(await screen.findByText(/n’est plus valable/)).toBeDefined();
@@ -632,7 +653,7 @@ describe('e-mails', () => {
   const done = () => new Response(null, { status: 204 });
   const confirmed = {
     ...signedIn,
-    account: { ...signedIn.account, emailConfirmed: true },
+    user: { ...signedIn.user, emailVerified: true },
   };
   const status = {
     host: 'smtp.example.org',
@@ -650,7 +671,7 @@ describe('e-mails', () => {
   });
 
   it('asks for a link when the password is forgotten', async () => {
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
     answers['POST /api/auth/request-password-reset'] = success;
     renderApp();
     await userEvent.click(await screen.findByRole('link', { name: 'Mot de passe oublié ?' }));
@@ -663,7 +684,7 @@ describe('e-mails', () => {
   });
 
   it('sends back to the administrator when no e-mail can be sent', async () => {
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
     answers['GET /api/sign-in-options'] = () => Response.json(signInOptions);
     renderApp();
     expect(await screen.findByText(/Demandez un lien de réinitialisation/)).toBeDefined();
@@ -684,13 +705,13 @@ describe('e-mails', () => {
     expect(await screen.findByText(/Lien envoyé/)).toBeDefined();
     cleanup();
 
-    answers['GET /api/auth/session-state'] = () => Response.json(confirmed);
+    answers['GET /api/auth/get-session'] = () => Response.json(confirmed);
     renderApp();
     expect(await screen.findByText('En service')).toBeDefined();
     expect(screen.queryByRole('button', { name })).toBeNull();
     cleanup();
 
-    answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
+    answers['GET /api/auth/get-session'] = () => Response.json(signedIn);
     answers['GET /api/sign-in-options'] = () => Response.json(signInOptions);
     renderApp();
     expect(await screen.findByText('En service')).toBeDefined();
@@ -698,9 +719,9 @@ describe('e-mails', () => {
   });
 
   it('confirms the address from the link, once signed in', async () => {
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
     answers['POST /api/auth/sign-in/email'] = () => {
-      answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
+      answers['GET /api/auth/get-session'] = () => Response.json(signedIn);
       return Response.json(signedIn);
     };
     renderApp('/confirmation#secret');
@@ -713,7 +734,7 @@ describe('e-mails', () => {
     await userEvent.click(await screen.findByRole('button', button));
     expect((await screen.findByRole('alert')).textContent).toContain('n’est plus valable');
     answers['GET /api/auth/verify-email'] = () => {
-      answers['GET /api/auth/session-state'] = () => Response.json(confirmed);
+      answers['GET /api/auth/get-session'] = () => Response.json(confirmed);
       return success();
     };
     await userEvent.click(screen.getByRole('button', button));
@@ -755,7 +776,7 @@ describe('e-mails', () => {
   });
 
   it('suggests the address that received the invitation', async () => {
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
     answers['POST /api/invitations/check'] = () =>
       Response.json({ email: 'dominique@example.org', expiresAt: date });
     renderApp('/invitation#secret');
@@ -766,15 +787,12 @@ describe('e-mails', () => {
 
 describe('second factor', () => {
   const done = () => new Response(null, { status: 204 });
-  const signedOut = () => Response.json({ status: 'signed-out' });
-  const waiting = () => Response.json({ status: 'two-factor-required' });
+  const signedOut = () => Response.json(null);
+  const waiting = () => Response.json({ twoFactorRedirect: true });
 
   it('asks for the code after the password', async () => {
-    answers['GET /api/auth/session-state'] = signedOut;
-    answers['POST /api/auth/sign-in/email'] = () => {
-      answers['GET /api/auth/session-state'] = waiting;
-      return Response.json({ twoFactorRedirect: true });
-    };
+    answers['GET /api/auth/get-session'] = signedOut;
+    answers['POST /api/auth/sign-in/email'] = waiting;
     renderApp();
     await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'camille@example.org');
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'a long password');
@@ -787,7 +805,7 @@ describe('second factor', () => {
     expect(sentBody('POST /api/auth/two-factor/verify-totp')).toEqual({ code: '123456' });
 
     answers['POST /api/auth/two-factor/verify-backup-code'] = () => {
-      answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
+      answers['GET /api/auth/get-session'] = () => Response.json(signedIn);
       return Response.json(signedIn);
     };
     fetchMock.mockClear();
@@ -802,28 +820,27 @@ describe('second factor', () => {
   });
 
   it('goes back to the password when the sign-in has expired', async () => {
-    answers['GET /api/auth/session-state'] = waiting;
+    answers['GET /api/auth/get-session'] = signedOut;
+    answers['POST /api/auth/sign-in/email'] = waiting;
     answers['POST /api/auth/two-factor/verify-totp'] = refuse(401, 'INVALID_TWO_FACTOR_COOKIE');
-    answers['POST /api/auth/sign-out'] = success;
     renderApp();
+    await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'camille@example.org');
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'a long password');
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
     await userEvent.type(await screen.findByLabelText('Code'), '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Recommencez');
     expect(screen.queryByRole('button', { name: 'Continuer' })).toBeNull();
-    answers['GET /api/auth/session-state'] = signedOut;
     await userEvent.click(screen.getByRole('button', { name: 'Revenir à la connexion' }));
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeDefined();
   });
 
   it('asks for the code after a password reset', async () => {
-    answers['GET /api/auth/session-state'] = signedOut;
+    answers['GET /api/auth/get-session'] = signedOut;
     answers['POST /api/password-resets/check'] = () =>
       Response.json({ email: 'camille@example.org', expiresAt: '2026-12-23T10:00:00.000Z' });
     answers['POST /api/auth/reset-password'] = success;
-    answers['POST /api/auth/sign-in/email'] = () => {
-      answers['GET /api/auth/session-state'] = waiting;
-      return Response.json({ twoFactorRedirect: true });
-    };
+    answers['POST /api/auth/sign-in/email'] = waiting;
     renderApp('/nouveau-mot-de-passe#secret');
     await userEvent.type(await screen.findByLabelText('Nouveau mot de passe'), 'a new password');
     await userEvent.type(screen.getByLabelText('Confirmer le mot de passe'), 'a new password');
@@ -883,8 +900,8 @@ describe('second factor', () => {
   });
 
   it('is reset by the administrator', async () => {
-    const account = {
-      ...signedIn.account,
+    const other = {
+      ...account,
       id: '2',
       email: 'dominique@example.org',
       role: 'member',
@@ -892,7 +909,7 @@ describe('second factor', () => {
       createdAt: '2026-12-23T10:00:00.000Z',
     };
     let hasSecondFactor = true;
-    answers['GET /api/admin/accounts'] = () => Response.json([{ ...account, hasSecondFactor }]);
+    answers['GET /api/admin/accounts'] = () => Response.json([{ ...other, hasSecondFactor }]);
     answers['DELETE /api/admin/accounts/2/second-factors'] = () => {
       hasSecondFactor = false;
       return done();
@@ -937,7 +954,7 @@ describe('passkeys', () => {
   });
 
   it('signs in without a password', async () => {
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
     answers['GET /api/auth/passkey/generate-authenticate-options'] = () => Response.json(request);
     credentials.get.mockRejectedValueOnce(refusal());
     renderApp();
@@ -946,7 +963,7 @@ describe('passkeys', () => {
 
     credentials.get.mockResolvedValueOnce(answer({ authenticatorData: bytes, signature: bytes }));
     answers['POST /api/auth/passkey/verify-authentication'] = () => {
-      answers['GET /api/auth/session-state'] = () => Response.json(signedIn);
+      answers['GET /api/auth/get-session'] = () => Response.json(signedIn);
       return Response.json({ session: {}, user: {} });
     };
     await userEvent.click(screen.getByRole('button', button));
@@ -964,21 +981,20 @@ describe('passkeys', () => {
     if (!supported) Reflect.deleteProperty(window, 'PublicKeyCredential');
     answers['GET /api/sign-in-options'] = () =>
       Response.json({ ...signInOptions, emailEnabled: true, passkeyOrigin });
-    answers['GET /api/auth/session-state'] = () => Response.json({ status: 'signed-out' });
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
     renderApp();
     // Displayed once the options are known.
     expect(await screen.findByRole('link', { name: 'Mot de passe oublié ?' })).toBeDefined();
     expect(screen.queryByRole('button', button)).toBeNull();
   });
 
-  it('are added with the password, then removed', async () => {
+  it('are added, then removed', async () => {
     credentials.create.mockRejectedValueOnce(refusal());
     credentials.create.mockResolvedValueOnce(answer({ attestationObject: bytes }));
     const passkey = { id: 'a', name: 'Firefox sur Linux', createdAt: date };
     const list = (passkeys: object[]) => {
       answers['GET /api/auth/passkey/list-user-passkeys'] = () => Response.json(passkeys);
     };
-    answers['POST /api/auth/confirm-password'] = success;
     answers['GET /api/auth/passkey/generate-register-options'] = () => Response.json(creation);
     answers['POST /api/auth/passkey/verify-registration'] = () => {
       list([passkey]);
@@ -990,32 +1006,24 @@ describe('passkeys', () => {
     };
     renderApp('/reglages');
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une passkey' }));
-    await userEvent.type(screen.getByLabelText('Votre mot de passe'), 'a long password');
-    await userEvent.click(screen.getByRole('button', { name: 'Créer la passkey' }));
     expect((await screen.findByRole('alert')).textContent).toContain('annulée');
-    await userEvent.click(screen.getByRole('button', { name: 'Créer la passkey' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter une passkey' }));
     const remove = { name: 'Supprimer la passkey ajoutée depuis Firefox sur Linux' };
     await userEvent.click(await screen.findByRole('button', remove));
     await waitFor(() => {
       expect(screen.queryByRole('button', remove)).toBeNull();
     });
-    expect(sentBody('POST /api/auth/confirm-password')).toEqual({ password: 'a long password' });
     expect(sentBody('POST /api/auth/passkey/verify-registration')).toMatchObject({
       response: { id: 'credential' },
     });
     expect(sentBody('POST /api/auth/passkey/delete-passkey')).toEqual({ id: 'a' });
   });
 
-  it('do not ask for a password to an account that has none', async () => {
-    answers['GET /api/account/sign-in-methods'] = () =>
-      Response.json({ ...localMethods, password: false });
-    answers['GET /api/auth/passkey/generate-register-options'] = refuse(429, 'TOO_MANY_ATTEMPTS');
+  it('explain that they require a recent sign-in', async () => {
+    answers['GET /api/auth/passkey/generate-register-options'] = refuse(403, 'SESSION_NOT_FRESH');
     renderApp('/reglages');
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une passkey' }));
-    expect(screen.queryByLabelText('Votre mot de passe')).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Double authentification' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Créer la passkey' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('Trop de tentatives');
+    expect((await screen.findByRole('alert')).textContent).toContain('moins de 24 heures');
   });
 });
 

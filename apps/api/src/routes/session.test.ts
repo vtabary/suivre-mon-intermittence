@@ -13,20 +13,21 @@ afterEach(async () => {
   await server.close();
 });
 
-const statusOf = async (browser: TestBrowser) => (await browser.state()).status;
+const isSetupRequired = async () =>
+  (await server.browser().send('GET', '/api/sign-in-options')).json<{ setupRequired: boolean }>()
+    .setupRequired;
 const signIn = (browser: TestBrowser, account = admin) => browser.auth('/sign-in/email', account);
 
 describe('first launch', () => {
   it('creates the administrator and signs them in', async () => {
     const browser = server.browser();
-    expect(await statusOf(browser)).toBe('setup-required');
+    expect(await isSetupRequired()).toBe(true);
+    expect(await browser.user()).toBeUndefined();
 
     await browser.signUp({ ...admin, email: 'Admin@Example.org' });
-    expect(await browser.state()).toMatchObject({
-      status: 'signed-in',
-      account: { email: admin.email, role: 'admin' },
-    });
-    expect(await statusOf(server.browser())).toBe('signed-out');
+    expect(await browser.user()).toMatchObject({ email: admin.email, role: 'admin' });
+    expect(await isSetupRequired()).toBe(false);
+    expect(await server.browser().user()).toBeUndefined();
   });
 
   it('works only once, even with simultaneous requests', async () => {
@@ -75,7 +76,7 @@ describe('first launch', () => {
     const forged = server.browser();
     forged.cookie = server.database.db.select().from(schema.session).get()?.token;
     expect(forged.cookie).toBeDefined();
-    expect(await statusOf(forged)).toBe('signed-out');
+    expect(await forged.user()).toBeUndefined();
     expect(browser.cookie).not.toBe(forged.cookie);
   });
 });
@@ -95,7 +96,7 @@ describe('sign-in', () => {
       maxAge: (30 * day) / 1000,
     });
     expect(response.cookies[0]).not.toHaveProperty('secure');
-    expect(await statusOf(browser)).toBe('signed-in');
+    expect(await browser.isSignedIn()).toBe(true);
   });
 
   it('gives the same answer for an unknown account and a wrong password', async () => {
@@ -107,36 +108,40 @@ describe('sign-in', () => {
     expect(wrong.cookies).toEqual([]);
   });
 
-  it('blocks an account after 5 failures, for 15 minutes and only from that network', async () => {
+  it('limits the attempts of a network', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    const attempt = (password: string, remoteAddress = '192.0.2.1') =>
+    const attempt = (password: string, remoteAddress = '2001:db8::1') =>
       server.browser().auth('/sign-in/email', { ...admin, password }, { remoteAddress });
 
     // Sent together: each one must be counted before the slow password check.
-    const failures = await Promise.all(Array.from({ length: 6 }, () => attempt('wrong')));
-    expect(failures.map(({ statusCode }) => statusCode).sort()).toEqual([
-      401, 401, 401, 401, 401, 429,
-    ]);
+    const failures = await Promise.all(Array.from({ length: 4 }, () => attempt('wrong')));
+    expect(failures.map(({ statusCode }) => statusCode).sort()).toEqual([401, 401, 401, 429]);
 
-    const blocked = await attempt(admin.password);
-    expect(blocked.statusCode).toBe(429);
-    expect(blocked.json()).toMatchObject({ code: 'TOO_MANY_ATTEMPTS' });
-    expect((await attempt(admin.password, '192.0.2.2')).statusCode).toBe(200);
-
-    vi.setSystemTime(Date.now() + 15 * 60 * 1000);
+    // One device can use many addresses of its network.
+    expect((await attempt(admin.password, '2001:db8::2')).statusCode).toBe(429);
+    expect((await attempt(admin.password, '2001:db8:1::1')).statusCode).toBe(200);
+    vi.setSystemTime(Date.now() + 10 * 1000);
     expect((await attempt(admin.password)).statusCode).toBe(200);
   });
 
-  it('blocks a network that tries many accounts', async () => {
+  it('does not believe an address given by the visitor', async () => {
     const codes = [];
-    for (let index = 0; index < 31; index += 1) {
-      const email = `user${String(index)}@example.org`;
-      const response = await signIn(server.browser(), { ...admin, email });
-      codes.push(response.statusCode);
+    for (let index = 0; index < 4; index += 1) {
+      const headers = { 'x-forwarded-for': `203.0.113.${String(index)}` };
+      const options = { headers, remoteAddress: '192.0.2.10' };
+      codes.push((await server.browser().auth('/sign-in/email', admin, options)).statusCode);
     }
-    expect(codes.slice(0, 30).every((code) => code === 401)).toBe(true);
-    expect(codes[30]).toBe(429);
+    expect(codes).toEqual([200, 200, 200, 429]);
   });
+
+  it.each(['/sign-up/email', '/request-password-reset', '/two-factor/verify-totp'])(
+    'limits the requests to %s',
+    async (path) => {
+      const send = () => server.browser().auth(path, admin, { remoteAddress: '192.0.2.20' });
+      for (let index = 0; index < 3; index += 1) expect((await send()).statusCode).not.toBe(429);
+      expect((await send()).statusCode).toBe(429);
+    },
+  );
 });
 
 describe('end of a session', () => {
@@ -146,7 +151,7 @@ describe('end of a session', () => {
     copy.cookie = browser.cookie;
     expect((await browser.auth('/sign-out', {})).statusCode).toBe(200);
     expect(browser.cookie).toBeUndefined();
-    expect(await statusOf(copy)).toBe('signed-out');
+    expect(await copy.user()).toBeUndefined();
     expect((await browser.auth('/sign-out', {})).statusCode).toBe(200);
   });
 
@@ -155,13 +160,13 @@ describe('end of a session', () => {
     const browser = await server.setup();
 
     vi.setSystemTime(Date.now() + 29 * day);
-    const renewed = await browser.auth('/session-state');
+    const renewed = await browser.auth('/get-session');
     expect(renewed.cookies[0]).toMatchObject({ maxAge: (30 * day) / 1000 });
     vi.setSystemTime(Date.now() + 29 * day);
-    expect(await statusOf(browser)).toBe('signed-in');
+    expect(await browser.isSignedIn()).toBe(true);
 
     vi.setSystemTime(Date.now() + 30 * day + 1);
-    expect(await statusOf(browser)).toBe('signed-out');
+    expect(await browser.user()).toBeUndefined();
     expect(await browser.isSignedIn()).toBe(false);
   });
 });
@@ -176,7 +181,7 @@ describe('behind a reverse proxy', () => {
     const proxied = createTestServer({ trustedProxies });
     const response = await proxied
       .browser()
-      .auth('/sign-up/email', { name: '', ...admin }, { headers });
+      .auth('/sign-up/email', { name: '', ...admin }, { headers, remoteAddress: '127.0.0.1' });
     expect(response.statusCode).toBe(200);
     expect(response.cookies[0]?.secure).toBe(secure);
     await proxied.close();

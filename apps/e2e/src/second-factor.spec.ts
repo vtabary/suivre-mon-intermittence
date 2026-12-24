@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './test.ts';
 
 const password = 'a long password';
 
@@ -75,8 +76,6 @@ test('protects an account with an application, until the administrator resets it
     await signIn(guest, email);
     await expect(guest.getByRole('heading', { name: 'Double authentification' })).toBeVisible();
     expect((await guest.request.get('/api/auth/list-sessions')).status()).toBe(401);
-    // Coming back from the application must not lose the step.
-    await guest.reload();
     await guest.getByLabel('Code').fill(readCode(key, activatedAt));
     await guest.getByRole('button', { name: 'Continuer' }).click();
     await expect(guest.getByRole('alert')).toContainText('déjà utilisé');
@@ -127,8 +126,6 @@ test('signs in with a passkey', async ({ page, browser }, testInfo) => {
 
   await guest.goto('/reglages');
   await guest.getByRole('button', { name: 'Ajouter une passkey' }).click();
-  await guest.getByLabel('Votre mot de passe').fill(password);
-  await guest.getByRole('button', { name: 'Créer la passkey' }).click();
   const removal = guest.getByRole('button', { name: /Supprimer la passkey/ });
   await expect(removal).toBeVisible();
 

@@ -1,7 +1,6 @@
 import type { SignInOptions } from '@smi/schemas';
 import { queryOptions } from '@tanstack/react-query';
 import { ask, authClient } from '@/lib/auth-client';
-import { send } from '@/lib/api';
 import { describeDevice } from '@/lib/device';
 import { readSession } from '@/lib/session';
 
@@ -24,13 +23,8 @@ export async function signInWithPasskey() {
   return readSession();
 }
 
-/** An account without a password has none to give. */
-export async function addPasskey(password: string | undefined): Promise<void> {
-  if (password !== undefined) {
-    await send('/api/auth/confirm-password', { method: 'POST', body: { password } });
-  }
-  await ask(authClient.passkey.addPasskey({ name: describeDevice(navigator.userAgent) }));
-}
+export const addPasskey = () =>
+  ask(authClient.passkey.addPasskey({ name: describeDevice(navigator.userAgent) }));
 
 export const deletePasskey = (id: string) =>
   ask(authClient.$fetch('/passkey/delete-passkey', { method: 'POST', body: { id } }));

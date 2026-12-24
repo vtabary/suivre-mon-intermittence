@@ -95,8 +95,6 @@ export function createAuth(options: AuthOptions) {
       expiresIn: sessionLifetime / 1000,
       // Avoids writing to the database on every request.
       updateAge: 60 * 60,
-      // Listing the devices does not require a recent sign-in.
-      freshAge: 0,
     },
     verification: { storeIdentifier: 'hashed' },
     account: {
@@ -114,6 +112,8 @@ export function createAuth(options: AuthOptions) {
       account: { create: { before: forgetTokens }, update: { before: forgetTokens } },
       session: {
         create: {
+          // Only used to limit the attempts, and not worth keeping.
+          before: (session) => Promise.resolve({ data: { ...session, ipAddress: null } }),
           // The library only removes an expired session when its own device comes back.
           after: () => {
             db.delete(schema.session).where(lte(schema.session.expiresAt, new Date())).run();
@@ -124,9 +124,8 @@ export function createAuth(options: AuthOptions) {
     },
     // Page of the interface that explains a failed exchange with the provider.
     onAPIError: { errorURL: oidcFailurePath },
-    // Its counter is shared by all the instances, and starts again at each accepted request. See
-    // `routes/auth.ts` for the networks, and `rules.ts` for the accounts.
-    rateLimit: { enabled: false },
+    // Limits of the library, per network. By default, they only apply in production.
+    rateLimit: { enabled: true },
     advanced: {
       // The guard does it for the whole API. The library would compare with its own address.
       disableCSRFCheck: true,
@@ -140,7 +139,6 @@ export function createAuth(options: AuthOptions) {
       defaultCookieAttributes: { path: '/api', httpOnly: true, sameSite: 'strict' },
       // Needed when the provider sends the browser back, which is a navigation between websites.
       cookies: { oauth_state: { attributes: { sameSite: 'lax' } } },
-      ipAddress: { disableIpTracking: true },
       database: { generateId: 'uuid' },
     },
     plugins: [
