@@ -175,7 +175,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 
 32. [ ] **Consultation hors ligne** : cache local effacé à la déconnexion, date de dernière mise à jour affichée, saisie désactivée.
 33. [ ] **Préparation native** : choix de l'adresse du serveur, connexion par jeton, OIDC via le navigateur du système et retour vers l'app, stockage sécurisé, cache chiffré. Pour les jetons, activer `requireSignature: true` dans le module `bearer` de Better Auth : par défaut, il accepte un jeton sans signature, tel qu'il est écrit dans la base.
-34. [ ] **Android** : Capacitor, APK signé, essai sur un appareil réel.
+34. [ ] **Android** : Capacitor, APK signé, essai sur un appareil réel. Le bouton retour ferme d'abord la boîte de dialogue ouverte.
 35. [ ] **Desktop** : Tauri, Linux d'abord, puis Windows et macOS via la CI.
 36. [ ] **iOS** : Capacitor. Exige un Mac et un compte Apple Developer ; peut être reportée sans bloquer la suite.
 

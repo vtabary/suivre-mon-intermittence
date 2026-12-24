@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { DeletionButton } from '@/components/deletion-button';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,23 +14,21 @@ export function PasskeysCard() {
   return canUsePasskeys(options) && <Passkeys />;
 }
 
+async function remove(id: string): Promise<void> {
+  try {
+    await deletePasskey(id);
+  } catch (error) {
+    // Removed from another device in the meantime: the result is the one expected.
+    if (!(error instanceof ApiError && error.code === 'PASSKEY_NOT_FOUND')) throw error;
+  }
+}
+
 function Passkeys() {
   const client = useQueryClient();
   const passkeys = useQuery(passkeysQuery);
   const refresh = () => client.invalidateQueries({ queryKey: passkeysQuery.queryKey });
   const addition = useMutation({ mutationFn: addPasskey, onSettled: refresh });
-  const removal = useMutation({
-    mutationFn: async (id: string) => {
-      try {
-        await deletePasskey(id);
-      } catch (error) {
-        // Removed from another device in the meantime: the result is the one expected.
-        if (!(error instanceof ApiError && error.code === 'PASSKEY_NOT_FOUND')) throw error;
-      }
-    },
-    onSettled: refresh,
-  });
-  const error = addition.error ?? removal.error ?? passkeys.error;
+  const error = addition.error ?? passkeys.error;
 
   return (
     <Card>
@@ -51,18 +50,13 @@ function Passkeys() {
                   <p className="font-medium">Ajoutée depuis {name}</p>
                   <p className="text-sm text-muted-foreground">Le {formatDateTime(createdAt)}</p>
                 </div>
-                <Button
-                  variant="outline"
-                  size="lg"
-                  aria-label={`Supprimer la passkey ajoutée depuis ${name}`}
-                  disabled={removal.isPending}
-                  onClick={() => {
-                    addition.reset();
-                    removal.mutate(id);
-                  }}
-                >
-                  Supprimer
-                </Button>
+                <DeletionButton
+                  label={`Supprimer la passkey ajoutée depuis ${name}`}
+                  shortLabel="Supprimer"
+                  description="Elle ne permettra plus de se connecter à ce compte."
+                  onDelete={() => remove(id)}
+                  onDeleted={refresh}
+                />
               </li>
             ))}
           </ul>
@@ -73,7 +67,6 @@ function Passkeys() {
           size="lg"
           disabled={addition.isPending}
           onClick={() => {
-            removal.reset();
             addition.mutate();
           }}
         >

@@ -1,9 +1,8 @@
 import type { Contract } from '@smi/schemas';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { ContractForm } from '@/components/contract-form';
-import { DeletionConfirmation } from '@/components/deletion-confirmation';
+import { DeletionButton } from '@/components/deletion-button';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -70,39 +69,16 @@ function ContractDeletion({ contract }: { contract: Contract }) {
   const client = useQueryClient();
   const listAddress = useListAddress();
   const navigate = useNavigate();
-  const [confirming, setConfirming] = useState(false);
-  const { mutate, isPending, error } = useMutation({
-    mutationFn: () => deleteContract(contract.id),
-    onSuccess: async () => {
-      // Leaves first: this page no longer exists once the list is up to date.
-      await navigate(listAddress);
-      await client.invalidateQueries({ queryKey: contractsQuery.queryKey });
-    },
-  });
-  if (!confirming) {
-    return (
-      <Button
-        variant="outline"
-        size="lg"
-        className="justify-self-start"
-        onClick={() => {
-          setConfirming(true);
-        }}
-      >
-        Supprimer le contrat
-      </Button>
-    );
-  }
   return (
-    <DeletionConfirmation
-      error={error}
-      isPending={isPending}
-      onConfirm={mutate}
-      onCancel={() => {
-        setConfirming(false);
+    <DeletionButton
+      label="Supprimer le contrat"
+      description="Le contrat et toutes ses dates seront supprimés définitivement."
+      onDelete={() => deleteContract(contract.id)}
+      onDeleted={async () => {
+        // Leaves first: this page no longer exists once the list is up to date.
+        await navigate(listAddress);
+        await client.invalidateQueries({ queryKey: contractsQuery.queryKey });
       }}
-    >
-      Le contrat et toutes ses dates seront supprimés définitivement.
-    </DeletionConfirmation>
+    />
   );
 }

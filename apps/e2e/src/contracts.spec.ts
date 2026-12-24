@@ -26,13 +26,17 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await expect(item).toContainText('1 cachet · 150,50 € brut');
 
   // An employer that is used cannot be deleted.
+  const dialog = page.getByRole('alertdialog');
   const removeEmployer = async () => {
     await page.getByRole('link', { name: 'Employeurs' }).click();
     await page.getByRole('button', { name: `Supprimer ${employer}` }).click();
-    await page.getByRole('button', { name: 'Supprimer définitivement' }).click();
+    await dialog.getByRole('button', { name: 'Supprimer' }).click();
   };
   await removeEmployer();
-  await expect(page.getByRole('alert')).toContainText('Au moins un contrat utilise cet employeur.');
+  await expect(dialog.getByRole('alert')).toContainText('Au moins un contrat utilise');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: `Supprimer ${employer}` })).toBeFocused();
   await page.getByRole('link', { name: 'Contrats' }).click();
 
   await item.getByRole('link', { name: 'Modifier' }).click();
@@ -67,11 +71,11 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
 
   await item.getByRole('link', { name: 'Modifier' }).click();
   await page.getByRole('button', { name: 'Supprimer le contrat' }).click();
-  await page.getByRole('button', { name: 'Supprimer définitivement' }).click();
+  await dialog.getByRole('button', { name: 'Supprimer' }).click();
   await expect(page).toHaveURL('/contrats');
   await expect(item).toHaveCount(0);
 
   await removeEmployer();
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole('button', { name: `Supprimer ${employer}` })).toHaveCount(0);
-  await expect(page.getByText(`${employer} sera supprimé définitivement.`)).toHaveCount(0);
 });

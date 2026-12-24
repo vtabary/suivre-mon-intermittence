@@ -135,6 +135,9 @@ test('signs in with a passkey', async ({ page, browser }, testInfo) => {
   await expect(guest.getByText(email).first()).toBeVisible();
 
   await removal.click();
+  const dialog = guest.getByRole('alertdialog');
+  await dialog.getByRole('button', { name: 'Supprimer' }).click();
+  await expect(dialog).toBeHidden();
   await expect(removal).toBeHidden();
   await signOut(guest);
   await button.click();

@@ -78,6 +78,12 @@ function sentBody(request: string): unknown {
   return JSON.parse(call?.[1]?.body as string);
 }
 
+/** Answers the dialog that a deletion opens. */
+const confirmDeletion = () =>
+  userEvent.click(
+    within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }),
+  );
+
 beforeEach(() => {
   answers = {
     'GET /api/auth/get-session': () => Response.json(signedIn),
@@ -361,12 +367,14 @@ describe('employers', () => {
     renderApp('/employeurs');
     const start = async () =>
       userEvent.click(await screen.findByRole('button', { name: 'Supprimer Théâtre' }));
-    const confirm = () =>
-      userEvent.click(screen.getByRole('button', { name: 'Supprimer définitivement' }));
     await start();
-    await confirm();
-    expect((await screen.findByRole('alert')).textContent).toContain('contrat utilise');
+    const dialog = screen.getByRole('alertdialog', { name: 'Supprimer Théâtre ?' });
+    expect(document.activeElement?.textContent).toBe('Annuler');
+    await confirmDeletion();
+    expect((await within(dialog).findByRole('alert')).textContent).toContain('contrat utilise');
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Supprimer Théâtre');
 
     answers['DELETE /api/employers/a'] = () => {
       employers = [];
@@ -374,7 +382,7 @@ describe('employers', () => {
     };
     await start();
     expect(screen.queryByRole('alert')).toBeNull();
-    await confirm();
+    await confirmDeletion();
     expect(await screen.findByText('Aucun employeur pour le moment.')).toBeDefined();
   });
 });
@@ -506,7 +514,7 @@ describe('contracts', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le contrat' }));
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer le contrat' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Supprimer définitivement' }));
+    await confirmDeletion();
     expect(await screen.findByText('Aucun contrat pour le moment.')).toBeDefined();
   });
 
@@ -1331,6 +1339,7 @@ describe('passkeys', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter une passkey' }));
     const remove = { name: 'Supprimer la passkey ajoutée depuis Firefox sur Linux' };
     await userEvent.click(await screen.findByRole('button', remove));
+    await confirmDeletion();
     await waitFor(() => {
       expect(screen.queryByRole('button', remove)).toBeNull();
     });

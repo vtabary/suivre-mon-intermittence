@@ -1,7 +1,7 @@
 import type { Employer } from '@smi/schemas';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { DeletionConfirmation } from '@/components/deletion-confirmation';
+import { DeletionButton } from '@/components/deletion-button';
 import { EmployerForm } from '@/components/employer-form';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
@@ -51,22 +51,16 @@ export function EmployersPage() {
 }
 
 function EmployerItem({ employer }: { employer: Employer }) {
-  const [action, setAction] = useState<'change' | 'delete'>();
+  const client = useQueryClient();
+  const [editing, setEditing] = useState(false);
   const { id, name, siret } = employer;
-  const close = () => {
-    setAction(undefined);
-  };
-  if (action === 'change') {
+  if (editing) {
+    const close = () => {
+      setEditing(false);
+    };
     return (
       <li className="py-4">
         <EmployerForm employer={employer} onSaved={close} onCancel={close} />
-      </li>
-    );
-  }
-  if (action === 'delete') {
-    return (
-      <li className="py-4">
-        <EmployerDeletion id={id} name={name} onCancel={close} />
       </li>
     );
   }
@@ -82,46 +76,19 @@ function EmployerItem({ employer }: { employer: Employer }) {
           size="lg"
           aria-label={`Modifier ${name}`}
           onClick={() => {
-            setAction('change');
+            setEditing(true);
           }}
         >
           Modifier
         </Button>
-        <Button
-          variant="outline"
-          size="lg"
-          aria-label={`Supprimer ${name}`}
-          onClick={() => {
-            setAction('delete');
-          }}
-        >
-          Supprimer
-        </Button>
+        <DeletionButton
+          label={`Supprimer ${name}`}
+          shortLabel="Supprimer"
+          description="Cet employeur sera supprimé définitivement."
+          onDelete={() => deleteEmployer(id)}
+          onDeleted={() => client.invalidateQueries({ queryKey: employersQuery.queryKey })}
+        />
       </div>
     </li>
-  );
-}
-
-interface EmployerDeletionProps {
-  id: string;
-  name: string;
-  onCancel: () => void;
-}
-
-function EmployerDeletion({ id, name, onCancel }: EmployerDeletionProps) {
-  const client = useQueryClient();
-  const { mutate, isPending, error } = useMutation({
-    mutationFn: () => deleteEmployer(id),
-    onSuccess: () => client.invalidateQueries({ queryKey: employersQuery.queryKey }),
-  });
-  return (
-    <DeletionConfirmation
-      error={error}
-      isPending={isPending}
-      onConfirm={mutate}
-      onCancel={onCancel}
-    >
-      {name} sera supprimé définitivement.
-    </DeletionConfirmation>
   );
 }

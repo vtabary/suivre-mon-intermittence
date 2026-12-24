@@ -187,7 +187,7 @@ Un employeur ne peut être supprimé que si aucun contrat ne l'utilise : supprim
 
 **Le filtre**, à déplier au-dessus de la liste, combine l'employeur, le libellé, l'annexe, le statut et une période, bornes incluses. Une partie du libellé suffit, sans tenir compte des majuscules ni des accents. Un contrat est gardé dès qu'un de ses jours, du début à la fin, tombe dans la période. Le filtre fait partie de l'adresse de la page : il reste en place après la modification d'un contrat, et peut se garder en favori.
 
-Supprimer un contrat supprime aussi ses dates, définitivement.
+Supprimer un contrat supprime aussi ses dates, définitivement. Comme pour un employeur ou une passkey, une boîte de dialogue demande de confirmer.
 
 ### Confidentialité
 

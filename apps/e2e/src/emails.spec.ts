@@ -35,6 +35,8 @@ test('invites by e-mail, then replaces a forgotten password', async ({
     await context.clearCookies();
     await guest.goto('/');
     await guest.getByRole('link', { name: 'Mot de passe oublié ?' }).click();
+    // The sign-in page also has a field with this label.
+    await expect(guest.getByRole('heading', { name: 'Mot de passe oublié' })).toBeVisible();
     await guest.getByLabel('Adresse e-mail').fill(email);
     await guest.getByRole('button', { name: 'Recevoir un lien' }).click();
     await expect(guest.getByText('Si un compte utilise cette adresse')).toBeVisible();
