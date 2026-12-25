@@ -88,6 +88,10 @@ Source : [guide France Travail](https://www.francetravail.fr/files/live/sites/PE
 - Un cachet est un engagement, pas une unité de temps. Annexe 10 : 12 h s'il est à la journée, ou son nombre d'heures si l'employeur a déclaré des heures (une période attestée en cachets compte toujours 12 h par cachet).
 - Annexe 8 : toujours en heures réelles, même quand la rémunération est appelée « cachet ». La saisie demande donc un nombre d'heures.
 - Plafonds mensuels : 28 cachets (artistes), 208 h ou 250 h si plusieurs employeurs (techniciens), avec prorata sur les mois partiels.
+  - Annexe 10 : cachets et heures d'un même mois partagent le plafond de 28 cachets, soit 336 h.
+  - Mois partiel : plafond / 20,8 × jours calendaires couverts. Dès 21 jours, le résultat dépasse le plafond du mois complet. En annexe 8, l'Unédic l'applique ainsi (25 jours → 250 h au lieu de 208 h). En annexe 10, il est limité à 28 cachets, par prudence : les sources ne prévoient pas ce maximum. Le nombre de cachets est arrondi au plus proche, ses exemples ne s'accordant pas tous.
+  - Annexes 8 et 10 mêlées : les heures s'additionnent, sous le plafond de l'annexe retenue. Source : [circulaire Unédic 2018-04](https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf), fiche 1, points 2.1.2 et 2.3.1.
+- Un contrat encore en cours à la fin de la période ne compte pas.
 - Enseignement : 70 h, 120 h dès 50 ans. Formation : 338 h, enseignement compris.
 - Maternité, adoption, accident du travail, ALD : 5 h/jour. Maladie indemnisée entre contrats : allonge la période.
 - Annexe retenue : celle qui totalise le plus d'heures.
@@ -154,10 +158,10 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 
 **D. 507 heures**
 
-19. [ ] **Moteur de base** : fenêtre de 365 jours, cachets, plafonds mensuels, prorata. *Fini quand* les cas limites passent.
+19. [x] **Moteur de base** : fenêtre de 365 jours, cachets, plafonds mensuels, prorata. *Fini quand* les cas limites passent.
 20. [ ] **Heures particulières** : enseignement, formation, maternité, maladie, accident du travail, ALD ; saisie de ces périodes.
 21. [ ] **Droits et date anniversaire** : saisie du droit en cours, historique, réadmission allongée, rattrapage.
-22. [ ] **Tableau de bord** : heures faites, prévues, manquantes, repère de la date anniversaire dans le calendrier. **→ Première version utile, à essayer avec vos vraies données.**
+22. [ ] **Tableau de bord** : heures faites, prévues, manquantes, repère de la date anniversaire dans le calendrier. Le détail par mois explique le prorata dès qu'un plafond est réduit : pourquoi le mois est partiel, combien de jours sont couverts, le calcul et les heures écartées (ex. « La période s'arrête le 10 novembre : 10 jours couverts, donc 13 cachets au plus au lieu de 28 »). Mention visible à côté du résultat : calcul à titre indicatif, non validé par les services de France Travail. **→ Première version utile, à essayer avec vos vraies données.**
 23. [ ] **Annexe de la prochaine année** : répartition des heures, annexe selon dates faites et selon dates prévues.
 
 **E. Allocation**
@@ -190,7 +194,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 
 Ordre : A → B → C → D, puis E et F sont indépendants l'un de l'autre. G peut commencer dès l'étape 22, et l'étape 38 est à avancer si vous utilisez l'application pour de vrai dès ce moment.
 
-L'interface rappelle partout que les résultats sont des estimations et que seuls France Travail et l'administration fiscale font foi. Chaque calcul montre son détail.
+L'interface rappelle partout où un résultat est affiché que le calcul est donné à titre indicatif, qu'il n'est pas validé par les services de France Travail (ni par l'administration fiscale pour les impôts), et que seuls France Travail et l'administration fiscale font foi. Chaque calcul montre son détail.
 
 ## A faire plus tard
 
