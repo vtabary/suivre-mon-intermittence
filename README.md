@@ -180,7 +180,8 @@ Un employeur ne peut être supprimé que si aucun contrat ne l'utilise : supprim
 
 - Un contrat a un employeur, un libellé facultatif (par exemple le titre du spectacle), une annexe (10, 8, enseignement ou régime général), un statut (prévu, confirmé ou terminé), un début et une fin. L'annexe proposée est celle du dernier contrat saisi, ou l'annexe 10 la première fois.
 - Il réunit une ou plusieurs dates, comprises entre son début et sa fin. Pour un contrat d'un jour, il suffit d'indiquer le début : la fin et la date le suivent.
-- En annexe 10, une date est un cachet à la journée ou un nombre d'heures, selon ce que l'employeur déclare, et peut être une répétition. Pour deux cachets le même jour, ajouter deux fois la date. Dans les autres cas, le nombre d'heures est toujours demandé.
+- **Pour saisir plusieurs dates d'un coup**, remplir la première, puis « Dupliquer » : chaque jour choisi dans le calendrier devient une date avec les mêmes informations, que l'on peut ensuite modifier. Le calendrier se limite aux jours du contrat. Si son début et sa fin sont encore vides, ils sont déduits des jours choisis.
+- En annexe 10, une date est un cachet à la journée ou un nombre d'heures, selon ce que l'employeur déclare, et peut être une répétition. Pour deux cachets le même jour, ajouter deux fois la date, ou la dupliquer sur le même jour. Dans les autres cas, le nombre d'heures est toujours demandé.
 - Des heures peuvent couvrir plusieurs jours : indiquer le premier, et le nombre de jours travaillés.
 - Les heures s'écrivent avec deux décimales au plus : 7,5 pour 7 h 30.
 - Le brut, avant l'abattement pour frais professionnels, est facultatif. La liste indique « brut à compléter » tant qu'il manque pour une date.

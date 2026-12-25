@@ -14,6 +14,7 @@ import {
 } from '@smi/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { DuplicationButton } from '@/components/duplication-button';
 import { Field, FormError, SelectField, SwitchField } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/api';
@@ -48,6 +49,12 @@ const newEntry = (): EntryDraft => ({
   rehearsal: false,
   gross: '',
 });
+
+/** New entry with the same information on another day. */
+const copyTo = (
+  date: string,
+  { basis, hours, daysWorked, rehearsal, gross }: EntryDraft,
+): EntryDraft => ({ ...newEntry(), date, basis, hours, daysWorked, rehearsal, gross });
 
 const toDraft = ({ id, hours, daysWorked, grossCents, ...entry }: WorkEntry): EntryDraft => ({
   ...entry,
@@ -137,6 +144,22 @@ export function ContractForm({
     change({ startDate, endDate: follow(draft.endDate) });
     setEntries(entries.map((entry) => ({ ...entry, date: follow(entry.date) })));
   };
+  /** Adds copies of an entry just after it. Without a date, it takes the first one itself. */
+  const duplicate = (entry: EntryDraft, dates: string[]) => {
+    const [first = '', ...others] = dates;
+    const group =
+      entry.date === ''
+        ? [{ ...entry, date: first }, ...others.map((date) => copyTo(date, entry))]
+        : [entry, ...dates.map((date) => copyTo(date, entry))];
+    const changed = entries.flatMap((one) => (one === entry ? group : [one]));
+    setEntries(changed);
+    // The bounds that are still unknown follow the dates.
+    const known = changed.flatMap(({ date }) => (date === '' ? [] : [date])).sort();
+    change({
+      startDate: draft.startDate || (known[0] ?? ''),
+      endDate: draft.endDate || (known.at(-1) ?? ''),
+    });
+  };
 
   return (
     <form
@@ -218,11 +241,15 @@ export function ContractForm({
           entry={entry}
           title={`Date ${String(index + 1)}`}
           annexe={draft.annexe}
-          startDate={draft.startDate || contractDateMin}
-          endDate={draft.endDate || contractDateMax}
+          startDate={draft.startDate}
+          endDate={draft.endDate}
+          enteredDates={entries.map(({ date }) => date)}
           autoFocus={entry.key === addedKey}
           onChange={(changes) => {
             setEntries(entries.map((one) => (one === entry ? { ...one, ...changes } : one)));
+          }}
+          onDuplicate={(dates) => {
+            duplicate(entry, dates);
           }}
           onRemove={
             entries.length > 1
@@ -260,11 +287,14 @@ interface EntryFieldsProps {
   entry: EntryDraft;
   title: string;
   annexe: Annexe;
-  /** Bounds of the contract. */
+  /** Bounds of the contract. Empty while they are unknown. */
   startDate: string;
   endDate: string;
+  /** Dates of all the entries of the contract. */
+  enteredDates: string[];
   autoFocus: boolean;
   onChange: (changes: Partial<EntryDraft>) => void;
+  onDuplicate: (dates: string[]) => void;
   onRemove: (() => void) | undefined;
 }
 
@@ -274,8 +304,10 @@ function EntryFields({
   annexe,
   startDate,
   endDate,
+  enteredDates,
   autoFocus,
   onChange,
+  onDuplicate,
   onRemove,
 }: EntryFieldsProps) {
   return (
@@ -285,8 +317,8 @@ function EntryFields({
         label="Date"
         type="date"
         autoFocus={autoFocus}
-        min={startDate}
-        max={endDate}
+        min={startDate || contractDateMin}
+        max={endDate || contractDateMax}
         value={entry.date}
         onChange={(event) => {
           onChange({ date: event.target.value });
@@ -351,18 +383,27 @@ function EntryFields({
           }}
         />
       )}
-      {onRemove && (
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          className="justify-self-start"
-          aria-label={`Retirer : ${title}`}
-          onClick={onRemove}
-        >
-          Retirer
-        </Button>
-      )}
+      <div className="flex flex-wrap gap-2">
+        <DuplicationButton
+          title={title}
+          date={entry.date}
+          startDate={startDate}
+          endDate={endDate}
+          enteredDates={enteredDates}
+          onDuplicate={onDuplicate}
+        />
+        {onRemove && (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            aria-label={`Retirer : ${title}`}
+            onClick={onRemove}
+          >
+            Retirer
+          </Button>
+        )}
+      </div>
     </fieldset>
   );
 }

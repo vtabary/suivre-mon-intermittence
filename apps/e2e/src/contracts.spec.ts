@@ -52,6 +52,25 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await page.reload();
   await expect(item).toContainText('1 cachet · 7,5 h · brut à compléter');
 
+  // Several dates at once, in the calendar.
+  await item.getByRole('link', { name: 'Modifier' }).click();
+  await page.getByLabel('Fin du contrat').fill('2026-06-30');
+  await page.getByRole('button', { name: 'Dupliquer : Date 1' }).click();
+  const calendar = page.getByRole('dialog');
+  await calendar.getByRole('button', { name: /12 juin 2026/ }).click();
+  await calendar.getByRole('button', { name: /20 juin 2026/ }).click();
+  // The calendar fits the width of the screen.
+  expect(
+    await page.evaluate(
+      `[...document.querySelectorAll('[role=dialog]')].every((one) => one.scrollWidth <= one.clientWidth)`,
+    ),
+  ).toBe(true);
+  await calendar.getByRole('button', { name: 'Ajouter 2 dates' }).click();
+  await expect(calendar).toBeHidden();
+  await expect(page.getByRole('group', { name: 'Date 4' })).toBeVisible();
+  await page.getByRole('button', { name: 'Enregistrer le contrat' }).click();
+  await expect(item).toContainText('3 cachets · 7,5 h');
+
   await page.getByText('Filtrer', { exact: true }).click();
   await page.getByLabel('Employeur').selectOption(employer);
   await page.getByLabel('Libellé').pressSequentially('ecole');
@@ -59,8 +78,8 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await expect(item).toContainText('L’École des femmes');
   // Typed digit by digit, which the filter must not disturb. The browser follows the language of the
   // system: the day and the month are the same, since either can come first.
-  await page.getByLabel('À partir du').pressSequentially('06062026');
-  await expect(page.getByLabel('À partir du')).toHaveValue('2026-06-06');
+  await page.getByLabel('À partir du').pressSequentially('07072026');
+  await expect(page.getByLabel('À partir du')).toHaveValue('2026-07-07');
   await expect(page.getByText('Aucun contrat ne correspond à ces filtres.')).toBeVisible();
   await page.getByLabel('À partir du').fill('2026-06-02');
   await expect(item).toBeVisible();

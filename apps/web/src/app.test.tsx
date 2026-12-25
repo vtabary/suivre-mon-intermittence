@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { toCivilDate } from '@/lib/date';
 import { openWebsite } from '@/lib/navigation';
 import { createQueryClient } from '@/lib/query-client';
 import { setThemePreference } from '@/lib/theme';
@@ -501,6 +502,58 @@ describe('contracts', () => {
       status: 'finished',
       entries: [{ id: 'e2', hours: 7.25 }, JSON.parse(JSON.stringify(added))],
     });
+  });
+
+  const duplicate = async (title: string, ...days: RegExp[]) => {
+    await userEvent.click(await screen.findByRole('button', { name: `Dupliquer : ${title}` }));
+    for (const day of days) await userEvent.click(screen.getByRole('button', { name: day }));
+    await userEvent.click(screen.getByRole('button', { name: /^Ajouter/ }));
+  };
+  const sentEntries = (request: string) => (sentBody(request) as { entries: object[] }).entries;
+
+  it('enters several dates at once, which give its bounds', async () => {
+    answers['GET /api/contracts'] = () => Response.json([]);
+    answers['POST /api/contracts'] = () => Response.json(contract, { status: 201 });
+    renderApp('/contrats/nouveau');
+    await userEvent.selectOptions(await screen.findByLabelText('Employeur'), 'Théâtre');
+    await userEvent.type(screen.getByLabelText('Brut en euros (facultatif)'), '150,50');
+    // The calendar opens on the current month. The days are chosen in any order.
+    await duplicate('Date 1', / 20 /, / 3 /, / 12 /);
+    await save();
+
+    const month = toCivilDate(new Date()).slice(0, 8);
+    expect(sentBody('POST /api/contracts')).toMatchObject({
+      startDate: `${month}03`,
+      endDate: `${month}20`,
+      entries: ['03', '12', '20'].map((day) => ({
+        date: month + day,
+        basis: 'day',
+        grossCents: 15_050,
+      })),
+    });
+  });
+
+  it('duplicates a date within the contract, even on the same day', async () => {
+    answers['GET /api/contracts'] = () => Response.json([contract]);
+    answers['PUT /api/contracts/c1'] = () => Response.json(contract);
+    renderApp('/contrats/c1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Dupliquer : Date 2' }));
+    expect(screen.getByRole('button', { name: / 3 juin/ })).toHaveProperty('disabled', true);
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await duplicate('Date 2', / 2 juin 2026, déjà saisi/);
+    await save();
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Contrats' })).toBeDefined();
+    const sent = sentEntries('PUT /api/contracts/c1');
+    const { id, ...hours } = {
+      ...cachet,
+      id: 'e2',
+      date: '2026-06-02',
+      basis: 'hours',
+      hours: 7.5,
+    };
+    // The copy is a new entry.
+    expect(sent).toEqual([cachet, { id, ...hours }, hours]);
   });
 
   it('deletes one, once confirmed', async () => {
