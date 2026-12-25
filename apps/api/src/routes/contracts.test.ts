@@ -14,7 +14,7 @@ let administrator: TestBrowser;
 let employerId: string;
 
 beforeEach(async () => {
-  server = createTestServer();
+  server = await createTestServer();
   administrator = await server.setup();
   employerId = await addEmployer(administrator);
 });
@@ -97,7 +97,7 @@ describe('contracts', () => {
     expect((await remove()).statusCode).toBe(204);
     expect((await remove()).statusCode).toBe(404);
     expect(await list(administrator)).toEqual([kept]);
-    expect(server.database.db.select().from(schema.workEntry).all()).toHaveLength(1);
+    expect(await server.database.db.select().from(schema.workEntry)).toHaveLength(1);
   });
 
   it('refuses an invalid contract', async () => {
@@ -138,8 +138,8 @@ describe('contracts', () => {
     const member = await addMember();
     await create(member, build({ employerId: await addEmployer(member) }));
     const { id = '' } = (await member.user()) ?? {};
-    server.database.db.delete(schema.user).where(eq(schema.user.id, id)).run();
-    expect(server.database.db.select().from(schema.workEntry).all()).toEqual([]);
+    await server.database.db.delete(schema.user).where(eq(schema.user.id, id));
+    expect(await server.database.db.select().from(schema.workEntry)).toEqual([]);
   });
 });
 

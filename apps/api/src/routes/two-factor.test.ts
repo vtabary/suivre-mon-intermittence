@@ -19,7 +19,7 @@ const wait = (duration: number) => vi.setSystemTime(Date.now() + duration);
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
-  server = createTestServer();
+  server = await createTestServer();
   administrator = await server.setup();
   browser = await server.addMember(member);
 });
@@ -92,7 +92,7 @@ describe('activation', () => {
 
   it('does not store the secrets in clear', async () => {
     const { key, backupCodes } = await protect();
-    const [stored] = server.database.db.select().from(schema.twoFactor).all();
+    const [stored] = await server.database.db.select().from(schema.twoFactor);
     expect(stored?.verified).toBe(true);
     expect(stored?.backupCodes).not.toContain(backupCodes[0]);
     expect(stored?.secret).not.toContain(key);
@@ -107,7 +107,7 @@ describe('sign-in', () => {
     const first = await phone.auth('/sign-in/email', member);
     expect(first.json()).toMatchObject({ twoFactorRedirect: true });
     expect(phone.cookie).toBeUndefined();
-    const sessions = server.database.db.select().from(schema.session).all();
+    const sessions = await server.database.db.select().from(schema.session);
     expect(sessions).toHaveLength(2);
     // Not even with a cookie that the browser would have kept.
     for (const { value } of first.cookies.filter(({ name }) => name === 'smi.session_token')) {

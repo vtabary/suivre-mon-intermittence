@@ -13,8 +13,8 @@ export function registerAccountsRoutes(
   passwordResets: PasswordResets,
 ): void {
   /** The administrator cannot get around their own password, nor their own second factor. */
-  function findManageable(id: string): StoredUser {
-    const user = users.findById(id);
+  async function findManageable(id: string): Promise<StoredUser> {
+    const user = await users.findById(id);
     if (!user) throw new HttpError(404, 'NOT_FOUND', 'Unknown account');
     if (user.role === 'admin') {
       throw new HttpError(409, 'ADMINISTRATOR_ACCOUNT', 'Not possible for an administrator');
@@ -22,9 +22,9 @@ export function registerAccountsRoutes(
     return user;
   }
 
-  app.get('/api/admin/accounts', (): ManagedAccounts => {
-    const passkeyOwners = secondFactors.passkeyOwners();
-    return users.list().map((user) => ({
+  app.get('/api/admin/accounts', async (): Promise<ManagedAccounts> => {
+    const passkeyOwners = await secondFactors.passkeyOwners();
+    return (await users.list()).map((user) => ({
       id: user.id,
       email: user.email,
       role: user.role,
@@ -38,8 +38,9 @@ export function registerAccountsRoutes(
   /** Lets someone who lost their device sign in with their password alone. */
   app.delete<{ Params: { id: string } }>(
     '/api/admin/accounts/:id/second-factors',
-    (request, reply) => {
-      secondFactors.reset(findManageable(request.params.id).id);
+    async (request, reply) => {
+      const { id } = await findManageable(request.params.id);
+      await secondFactors.reset(id);
       return reply.code(204).send();
     },
   );
@@ -47,7 +48,7 @@ export function registerAccountsRoutes(
   app.post<{ Params: { id: string } }>(
     '/api/admin/accounts/:id/password-reset',
     async (request, reply): Promise<CreatedPasswordReset> => {
-      const user = findManageable(request.params.id);
+      const user = await findManageable(request.params.id);
       if (user.banned) throw new HttpError(409, 'BANNED_USER', 'The account is disabled');
       const { token, expiresAt } = await passwordResets.create(user.id);
       reply.code(201);

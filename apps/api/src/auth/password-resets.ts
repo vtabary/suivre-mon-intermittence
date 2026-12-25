@@ -24,7 +24,7 @@ export class PasswordResets {
   /** Creates a link and returns its token, which cannot be read again. */
   async create(userId: string): Promise<{ token: string; expiresAt: Date }> {
     const { internalAdapter } = await this.#auth.$context;
-    this.#users.cancelLinks(userId);
+    await this.#users.cancelLinks(userId);
     const token = createToken();
     const expiresAt = new Date(Date.now() + passwordResetLifetime);
     await internalAdapter.createVerificationValue({
@@ -40,7 +40,7 @@ export class PasswordResets {
     const found = await internalAdapter.findVerificationValue(identifierOf(token));
     // The library accepts a link until the very end of its last millisecond.
     if (!found || found.expiresAt < new Date()) return undefined;
-    const user = this.#users.findById(found.value);
+    const user = await this.#users.findById(found.value);
     return user && { user, expiresAt: found.expiresAt };
   }
 }

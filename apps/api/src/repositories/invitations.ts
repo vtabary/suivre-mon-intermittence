@@ -20,50 +20,53 @@ export class InvitationRepository {
   }
 
   /** Creates an invitation and returns its token, which cannot be read again afterwards. */
-  create(label: string): { invitation: Invitation; token: string } {
+  async create(label: string): Promise<{ invitation: Invitation; token: string }> {
     const now = new Date();
-    this.#db.delete(invitation).where(lte(invitation.expiresAt, now)).run();
+    await this.#db.delete(invitation).where(lte(invitation.expiresAt, now));
     const token = createToken();
-    const created = this.#db
-      .insert(invitation)
-      .values({
-        id: randomUUID(),
-        tokenHash: hashToken(token),
-        label,
-        createdAt: now,
-        expiresAt: new Date(now.getTime() + invitationLifetime),
-      })
-      .returning()
-      .get();
+    const created = {
+      id: randomUUID(),
+      tokenHash: hashToken(token),
+      label,
+      email: null,
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + invitationLifetime),
+    };
+    await this.#db.insert(invitation).values(created);
     return { invitation: created, token };
   }
 
   /** Lists the invitations that can still be used. */
-  list(): Invitation[] {
+  async list(): Promise<Invitation[]> {
     return this.#db
       .select()
       .from(invitation)
       .where(gt(invitation.expiresAt, new Date()))
-      .orderBy(desc(invitation.createdAt))
-      .all();
+      .orderBy(desc(invitation.createdAt));
   }
 
-  find(token: string): Invitation | undefined {
-    return this.#db.select().from(invitation).where(isValid(token)).get();
+  async find(token: string): Promise<Invitation | undefined> {
+    const [found] = await this.#db.select().from(invitation).where(isValid(token));
+    return found;
   }
 
   /** Remembers that the link was sent to this address. */
-  recordDelivery(id: string, email: string): void {
-    this.#db.update(invitation).set({ email }).where(eq(invitation.id, id)).run();
+  async recordDelivery(id: string, email: string): Promise<void> {
+    await this.#db.update(invitation).set({ email }).where(eq(invitation.id, id));
   }
 
   /** Returns false when there is no such invitation. */
-  delete(id: string): boolean {
-    return this.#db.delete(invitation).where(eq(invitation.id, id)).run().changes > 0;
+  async delete(id: string): Promise<boolean> {
+    const deleted = await this.#db
+      .delete(invitation)
+      .where(eq(invitation.id, id))
+      .returning({ id: invitation.id });
+    return deleted.length > 0;
   }
 
   /** Uses up an invitation. Returns undefined when it is no longer valid. */
-  consume(token: string): Invitation | undefined {
-    return this.#db.delete(invitation).where(isValid(token)).returning().get();
+  async consume(token: string): Promise<Invitation | undefined> {
+    const [consumed] = await this.#db.delete(invitation).where(isValid(token)).returning();
+    return consumed;
   }
 }

@@ -15,14 +15,14 @@ export function registerAccountRoutes(
 ): void {
   app.get('/api/account/sign-in-methods', async (request): Promise<SignInMethods> => {
     const { user } = requireAuthentication(request);
-    const linked = oidc && users.findIdentity(user.id, oidcProviderId(oidc));
+    const linked = oidc && (await users.findIdentity(user.id, oidcProviderId(oidc)));
     let twoFactor: SignInMethods['twoFactor'] = null;
     if (user.twoFactorEnabled) {
       const { backupCodes } = await auth.api.viewBackupCodes({ body: { userId: user.id } });
       twoFactor = { backupCodesLeft: backupCodes.length };
     }
     return {
-      password: users.findPassword(user.id) !== undefined,
+      password: (await users.findPassword(user.id)) !== undefined,
       oidc: oidc ? { label: oidc.label, accountId: linked?.id ?? null } : null,
       twoFactor,
     };

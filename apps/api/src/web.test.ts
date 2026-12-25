@@ -13,9 +13,9 @@ let folder: string;
 let database: DatabaseConnection;
 let app: FastifyInstance;
 
-beforeEach(() => {
+beforeEach(async () => {
   folder = mkdtempSync(join(tmpdir(), 'smi-web-'));
-  database = openDatabase(join(folder, 'smi.sqlite'));
+  database = await openDatabase(join(folder, 'smi.sqlite'));
   const webFolder = join(folder, 'web');
   mkdirSync(join(webFolder, 'assets'), { recursive: true });
   writeFileSync(join(webFolder, 'index.html'), '<title>Interface</title>');
@@ -25,7 +25,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   await app.close();
-  database.close();
+  await database.close();
   rmSync(folder, { recursive: true, force: true });
 });
 

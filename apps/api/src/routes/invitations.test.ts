@@ -10,7 +10,7 @@ let browser: TestBrowser;
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
-  server = createTestServer();
+  server = await createTestServer();
   browser = await server.setup();
 });
 afterEach(async () => {
@@ -32,14 +32,14 @@ const check = (token: string) => server.browser().send('POST', '/api/invitations
 const signUp = (token: string, account = guest, from = server.browser()) =>
   from.signUp(account, token);
 
-const countUsers = () => server.database.db.select().from(schema.user).all().length;
+const countUsers = async () => (await server.database.db.select().from(schema.user)).length;
 
 async function expectInvalid(token: string) {
   for (const response of [await check(token), await signUp(token)]) {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toMatchObject({ code: 'INVALID_INVITATION' });
   }
-  expect(countUsers()).toBe(1);
+  expect(await countUsers()).toBe(1);
 }
 
 describe('management of invitations', () => {
@@ -50,7 +50,7 @@ describe('management of invitations', () => {
 
     const response = await browser.send('GET', '/api/admin/invitations');
     expect(response.json()).toEqual([invitation]);
-    const stored = server.database.db.select().from(schema.invitation).all();
+    const stored = await server.database.db.select().from(schema.invitation);
     expect(JSON.stringify(stored)).not.toContain(token);
   });
 
@@ -96,7 +96,7 @@ describe('sign-up with an invitation', () => {
     );
     expect(responses.map(({ statusCode }) => statusCode).sort()).toEqual([200, 404, 404]);
     expect((await check(token)).statusCode).toBe(404);
-    expect(countUsers()).toBe(2);
+    expect(await countUsers()).toBe(2);
     expect(await list()).toEqual([]);
   });
 
@@ -118,7 +118,7 @@ describe('sign-up with an invitation', () => {
     await expectInvalid(token);
     expect(await list()).toEqual([]);
     await invite();
-    expect(server.database.db.select().from(schema.invitation).all()).toHaveLength(1);
+    expect(await server.database.db.select().from(schema.invitation)).toHaveLength(1);
   });
 
   it.each(['', 'unknown'])('refuses the token "%s"', (token) => expectInvalid(token));

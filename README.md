@@ -277,6 +277,8 @@ Toute route sous `/api` exige une session, sauf si elle est déclarée avec `con
 
 Les données personnelles portent l'identifiant de leur compte (`user_id`). Les dépôts, dans `apps/api/src/repositories`, l'exigent en paramètre, et l'élément d'un autre compte répond 404, comme s'il n'existait pas. Chaque route de ce type a un test d'isolation entre deux comptes.
 
+Les accès à la base sont asynchrones. Les vérifications suivies d'une écriture se font dans `db.transaction`, dont toutes les requêtes doivent passer par le paramètre `tx` : celles faites avec `db` attendraient sans fin la transaction en cours. Les requêtes des autres personnes attendent leur tour, car SQLite n'a qu'une connexion.
+
 ### Interface
 
 L'interface s'adapte au téléphone et à l'ordinateur. L'accueil affiche l'état du serveur, et les réglages permettent de choisir un thème clair, sombre ou identique à celui de l'appareil.

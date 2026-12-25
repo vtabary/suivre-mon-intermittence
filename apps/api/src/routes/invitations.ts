@@ -24,30 +24,36 @@ export function registerInvitationRoutes(
   invitations: InvitationRepository,
   emails: Emails | undefined,
 ): void {
-  app.post('/api/invitations/check', { config: { public: true } }, (request): InvitationCheck => {
-    const { token } = parseBody(linkCheckRequestSchema, request.body);
-    const invitation = invitations.find(token);
-    if (!invitation) throw invalidInvitation();
-    return { email: invitation.email, expiresAt: invitation.expiresAt.toISOString() };
-  });
+  app.post(
+    '/api/invitations/check',
+    { config: { public: true } },
+    async (request): Promise<InvitationCheck> => {
+      const { token } = parseBody(linkCheckRequestSchema, request.body);
+      const invitation = await invitations.find(token);
+      if (!invitation) throw invalidInvitation();
+      return { email: invitation.email, expiresAt: invitation.expiresAt.toISOString() };
+    },
+  );
 
-  app.get('/api/admin/invitations', (): InvitationView[] => invitations.list().map(toView));
+  app.get('/api/admin/invitations', async (): Promise<InvitationView[]> =>
+    (await invitations.list()).map(toView),
+  );
 
   app.post('/api/admin/invitations', async (request, reply): Promise<CreatedInvitation> => {
     const { label, email } = parseBody(invitationRequestSchema, request.body);
     if (email !== undefined && !emails) throw emailUnavailable();
-    const { invitation, token } = invitations.create(label);
+    const { invitation, token } = await invitations.create(label);
     // The link can also be handed over: a failure does not cancel it, and is seen from the result.
     if (email !== undefined && (await emails?.sendInvitation(email, token, invitation.expiresAt))) {
-      invitations.recordDelivery(invitation.id, email);
+      await invitations.recordDelivery(invitation.id, email);
       invitation.email = email;
     }
     reply.code(201);
     return { invitation: toView(invitation), token };
   });
 
-  app.delete<{ Params: { id: string } }>('/api/admin/invitations/:id', (request, reply) => {
-    if (!invitations.delete(request.params.id)) {
+  app.delete<{ Params: { id: string } }>('/api/admin/invitations/:id', async (request, reply) => {
+    if (!(await invitations.delete(request.params.id))) {
       throw new HttpError(404, 'NOT_FOUND', 'Unknown invitation');
     }
     return reply.code(204).send();

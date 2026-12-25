@@ -23,7 +23,7 @@ beforeEach(async () => {
   mail = await startTestMailServer();
   logs = '';
   const stream = { write: (line: string) => void (logs += line) };
-  server = createTestServer({ email: mail.config, logger: { level: 'trace', stream } });
+  server = await createTestServer({ email: mail.config, logger: { level: 'trace', stream } });
   administrator = await server.setup();
 });
 afterEach(async () => {
@@ -44,12 +44,9 @@ const confirmation = /Confirmez/;
 const reset = /nouveau mot de passe/;
 const alert = /a été changé/;
 
-const isConfirmed = (email: string) =>
-  server.database.db
-    .select()
-    .from(schema.user)
-    .all()
-    .find((user) => user.email === email)?.emailVerified;
+const isConfirmed = async (email: string) =>
+  (await server.database.db.select().from(schema.user)).find((user) => user.email === email)
+    ?.emailVerified;
 
 const confirm = (from: TestBrowser, token: string) =>
   from.auth(`/verify-email?token=${encodeURIComponent(token)}`);
@@ -106,7 +103,7 @@ describe('confirmation of an address', () => {
   it('is asked for when an account is created', async () => {
     const message = await received(confirmation, admin.email);
     expect(message.text).toContain('https://smi.example.org/confirmation#');
-    expect(isConfirmed(admin.email)).toBe(false);
+    expect(await isConfirmed(admin.email)).toBe(false);
     const token = tokenIn(message);
     expect((await confirm(administrator, token)).statusCode).toBe(200);
     expect(await administrator.user()).toMatchObject({ emailVerified: true });
@@ -119,7 +116,7 @@ describe('confirmation of an address', () => {
     expect((await confirm(member, token)).json()).toMatchObject({
       code: 'INVALID_TOKEN',
     });
-    expect(isConfirmed(admin.email)).toBe(false);
+    expect(await isConfirmed(admin.email)).toBe(false);
   });
 
   it('expires, and can be asked for again', async () => {
@@ -145,14 +142,14 @@ describe('invitation by e-mail', () => {
     expect(check.json()).toMatchObject({ email: guest.email });
 
     await server.browser().signUp(guest, token);
-    expect(isConfirmed(guest.email)).toBe(true);
+    expect(await isConfirmed(guest.email)).toBe(true);
     await received(confirmation, admin.email);
     await expectNothingElse(2);
   });
 
   it('confirms nothing when the guest uses another address', async () => {
     await signUp('other@example.org');
-    expect(isConfirmed(guest.email)).toBe(false);
+    expect(await isConfirmed(guest.email)).toBe(false);
     await received(confirmation, guest.email);
   });
 
@@ -161,7 +158,7 @@ describe('invitation by e-mail', () => {
     const { invitation, token } = await invite({ email: guest.email });
     expect(invitation.email).toBeNull();
     expect((await server.browser().signUp(guest, token)).statusCode).toBe(200);
-    expect(isConfirmed(guest.email)).toBe(false);
+    expect(await isConfirmed(guest.email)).toBe(false);
   });
 });
 
@@ -187,11 +184,9 @@ describe('forgotten password', () => {
   it('answers the same for an address that is unknown, not confirmed or disabled', async () => {
     await signUp();
     await received(confirmation, admin.email);
-    const id = server.database.db
-      .select()
-      .from(schema.user)
-      .all()
-      .find(({ email }) => email === guest.email)?.id;
+    const id = (await server.database.db.select().from(schema.user)).find(
+      ({ email }) => email === guest.email,
+    )?.id;
     await administrator.auth('/admin/ban-user', { userId: id });
     const count = mail.messages.length;
     const answers = [];
@@ -255,7 +250,7 @@ describe('alert', () => {
 
   it('is sent when a link of the administrator is used', async () => {
     await signUp();
-    const id = server.database.db.select().from(schema.user).all()[1]?.id ?? '';
+    const id = (await server.database.db.select().from(schema.user))[1]?.id ?? '';
     const response = await administrator.send('POST', `/api/admin/accounts/${id}/password-reset`);
     await choose(createdPasswordResetSchema.parse(response.json()).token);
     await received(alert, guest.email);
@@ -310,7 +305,7 @@ describe('failure of the mail server', () => {
 });
 
 it('refuses to send without a mail server, and still confirms nothing by itself', async () => {
-  const plain = createTestServer();
+  const plain = await createTestServer();
   const browser = await plain.setup();
   try {
     expect((await browser.send('GET', '/api/admin/email')).json()).toBeNull();

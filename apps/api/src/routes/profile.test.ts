@@ -16,7 +16,7 @@ let server: TestServer;
 let administrator: TestBrowser;
 
 beforeEach(async () => {
-  server = createTestServer();
+  server = await createTestServer();
   administrator = await server.setup();
 });
 afterEach(() => server.close());

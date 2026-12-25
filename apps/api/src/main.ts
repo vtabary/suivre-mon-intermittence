@@ -4,7 +4,7 @@ import { loadSecret } from './auth/secret.ts';
 import { loadConfig } from './config.ts';
 
 const config = loadConfig(process.env);
-const database = openDatabase(config.databasePath);
+const database = await openDatabase(config.databasePath);
 const app = buildApp({
   database,
   secret: loadSecret(config.secretPath),
@@ -15,9 +15,7 @@ const app = buildApp({
   email: config.email,
   logger: { level: config.logLevel },
 });
-app.addHook('onClose', () => {
-  database.close();
-});
+app.addHook('onClose', () => database.close());
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   // Finish pending requests and close the database before exiting.

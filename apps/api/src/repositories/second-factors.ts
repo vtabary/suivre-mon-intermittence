@@ -11,8 +11,8 @@ export class SecondFactorRepository {
   }
 
   /** Lists the accounts that have at least one passkey. */
-  passkeyOwners(): Set<string> {
-    const rows = this.#db.selectDistinct({ userId: passkey.userId }).from(passkey).all();
+  async passkeyOwners(): Promise<Set<string>> {
+    const rows = await this.#db.selectDistinct({ userId: passkey.userId }).from(passkey);
     return new Set(rows.map(({ userId }) => userId));
   }
 
@@ -20,20 +20,17 @@ export class SecondFactorRepository {
    * Removes everything, for someone who lost their device. That device is signed out with the
    * others.
    */
-  reset(userId: string): void {
-    this.#db.transaction(
-      (tx) => {
-        tx.delete(twoFactor).where(eq(twoFactor.userId, userId)).run();
-        tx.delete(passkey).where(eq(passkey.userId, userId)).run();
-        tx.delete(session).where(eq(session.userId, userId)).run();
-        // Sign-ins that wait for a code.
-        tx.delete(verification).where(eq(verification.value, userId)).run();
-        tx.update(user)
-          .set({ twoFactorEnabled: false, updatedAt: new Date() })
-          .where(eq(user.id, userId))
-          .run();
-      },
-      { behavior: 'immediate' },
-    );
+  reset(userId: string): Promise<void> {
+    return this.#db.transaction(async (tx) => {
+      await tx.delete(twoFactor).where(eq(twoFactor.userId, userId));
+      await tx.delete(passkey).where(eq(passkey.userId, userId));
+      await tx.delete(session).where(eq(session.userId, userId));
+      // Sign-ins that wait for a code.
+      await tx.delete(verification).where(eq(verification.value, userId));
+      await tx
+        .update(user)
+        .set({ twoFactorEnabled: false, updatedAt: new Date() })
+        .where(eq(user.id, userId));
+    });
   }
 }

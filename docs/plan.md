@@ -7,7 +7,7 @@ Le dépôt ne contient que `README.md` (aucun commit). Objectif : une applicatio
 - estimer son allocation ;
 - préparer sa déclaration de revenus.
 
-Imposé par le README : React + shadcn, Node + Fastify, SQLite, Nx.
+Imposé par le README : React + shadcn, Node + Fastify, SQLite, Nx. PostgreSQL sera proposé en option (étape 16 bis).
 Vos choix : Capacitor (mobile) + Tauri (desktop), consultation hors ligne, comptes sur invitation (inscription libre activable par l'administrateur), connexion locale ou OIDC, impôts jusqu'à l'estimation du montant.
 
 **Principe directeur :** les règles vivent dans une bibliothèque pure et testée, avec des paramètres datés. L'interface et l'API ne font que l'appeler.
@@ -146,6 +146,9 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 14. [x] **Suppression d'un employeur** : possible seulement si aucun contrat ne l'utilise. *Fini quand* le serveur refuse de supprimer un employeur utilisé.
 15. [x] **Saisie rapide** : plusieurs dates d'un coup, duplication d'une date.
 16. [x] **Suivi des paiements** : payée le / à payer, marquage groupé, impayés et total dû par employeur.
+16 bis. Choix de la base de données, SQLite par défaut ou PostgreSQL, avant que d'autres tables ne s'ajoutent :
+    - [x] **A. Accès asynchrone** : dépôts, routes et transactions asynchrones, toujours sur SQLite, sans changement visible. *Fini quand* une transaction n'est pas mêlée aux requêtes simultanées.
+    - [ ] **B. PostgreSQL** : variable `DATABASE_URL` facultative, second schéma Drizzle et ses migrations, erreurs de contrainte traduites (SIRET, employeur utilisé), exemple `compose.yml`. *Fini quand* les tests de l'API et de bout en bout passent sur les deux bases dans la CI, et qu'un test vérifie que les deux schémas concordent.
 17. [ ] **Calendrier** : vues mois et année, dates passées et à venir, création par clic.
 18. [ ] **Export des cachets** : intervalle de dates, filtres, CSV puis PDF.
 
@@ -182,7 +185,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 **H. Publication**
 
 37. [ ] **Données personnelles** : export complet et suppression de son compte.
-38. [ ] **Sauvegarde** : sauvegarde et restauration de SQLite et de la clé `auth-secret`, essayées sur une base réelle.
+38. [ ] **Sauvegarde** : sauvegarde et restauration de SQLite, de PostgreSQL et de la clé `auth-secret`, essayées sur une base réelle.
 39. [ ] **Documentation** : installation, mise à jour, HTTPS derrière un proxy, configuration OIDC (exemples Authentik, Authelia, Keycloak), configuration SMTP, limites de confidentialité, sections « A faire » et « IA disclosure » du README.
 
 Ordre : A → B → C → D, puis E et F sont indépendants l'un de l'autre. G peut commencer dès l'étape 22, et l'étape 38 est à avancer si vous utilisez l'application pour de vrai dès ce moment.
@@ -217,6 +220,7 @@ L'interface rappelle partout que les résultats sont des estimations et que seul
 - Ajouter un avertissement si les artistes dépassent 28 cachets par mois, et les techniciens 208h
 - Ajouter une page mentions légales, à propos, confidentialité/rgpb
 - Afficher le coût employeur estimé après saisie du brut
+- Ajouter des écrans de configuration lors du premier accès (identifiants bdd, smtp, compte administrateur)
 
 ## Fichiers clés à créer
 

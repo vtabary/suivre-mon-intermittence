@@ -12,8 +12,11 @@ export class SettingsRepository {
     this.#db = db;
   }
 
-  read(): InstanceSettings {
-    const row = this.#db.select().from(instanceSetting).where(eq(instanceSetting.id, rowId)).get();
+  async read(): Promise<InstanceSettings> {
+    const [row] = await this.#db
+      .select()
+      .from(instanceSetting)
+      .where(eq(instanceSetting.id, rowId));
     // Everything that opens the instance to strangers is off until the administrator decides.
     return {
       openRegistration: row?.openRegistration ?? false,
@@ -21,11 +24,10 @@ export class SettingsRepository {
     };
   }
 
-  update(settings: InstanceSettings): void {
-    this.#db
+  async update(settings: InstanceSettings): Promise<void> {
+    await this.#db
       .insert(instanceSetting)
       .values({ id: rowId, ...settings })
-      .onConflictDoUpdate({ target: instanceSetting.id, set: settings })
-      .run();
+      .onConflictDoUpdate({ target: instanceSetting.id, set: settings });
   }
 }

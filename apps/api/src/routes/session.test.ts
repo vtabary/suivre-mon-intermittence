@@ -5,8 +5,8 @@ import { admin, createTestServer, type TestBrowser, type TestServer } from '../t
 const day = 24 * 60 * 60 * 1000;
 let server: TestServer;
 
-beforeEach(() => {
-  server = createTestServer();
+beforeEach(async () => {
+  server = await createTestServer();
 });
 afterEach(async () => {
   vi.useRealTimers();
@@ -37,7 +37,7 @@ describe('first launch', () => {
     expect((await server.browser().signUp(admin)).json()).toMatchObject({
       code: 'REGISTRATION_CLOSED',
     });
-    expect(server.database.db.select().from(schema.user).all()).toHaveLength(1);
+    expect(await server.database.db.select().from(schema.user)).toHaveLength(1);
   });
 
   it('refuses a short password without repeating it', async () => {
@@ -68,13 +68,13 @@ describe('first launch', () => {
   it('does not store the password, nor what is needed to forge a cookie', async () => {
     const browser = await server.setup();
     const stored = JSON.stringify([
-      server.database.db.select().from(schema.user).all(),
-      server.database.db.select().from(schema.session).all(),
+      await server.database.db.select().from(schema.user),
+      await server.database.db.select().from(schema.session),
     ]);
     expect(stored).not.toContain(admin.password);
     // Only the signed cookie opens a session: a copy of the database is not enough.
     const forged = server.browser();
-    forged.cookie = server.database.db.select().from(schema.session).get()?.token;
+    forged.cookie = (await server.database.db.select().from(schema.session))[0]?.token;
     expect(forged.cookie).toBeDefined();
     expect(await forged.user()).toBeUndefined();
     expect(browser.cookie).not.toBe(forged.cookie);
@@ -178,7 +178,7 @@ describe('behind a reverse proxy', () => {
     [['127.0.0.1'], true],
     [[], undefined],
   ])('trusting %o sends a secure cookie: %s', async (trustedProxies, secure) => {
-    const proxied = createTestServer({ trustedProxies });
+    const proxied = await createTestServer({ trustedProxies });
     const response = await proxied
       .browser()
       .auth('/sign-up/email', { name: '', ...admin }, { headers, remoteAddress: '127.0.0.1' });

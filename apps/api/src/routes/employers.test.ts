@@ -7,7 +7,7 @@ let server: TestServer;
 let administrator: TestBrowser;
 
 beforeEach(async () => {
-  server = createTestServer();
+  server = await createTestServer();
   administrator = await server.setup();
 });
 afterEach(() => server.close());
@@ -61,6 +61,13 @@ describe('employers', () => {
       expect(response.json()).toMatchObject({ code: 'SIRET_ALREADY_USED' });
     }
     expect(await list(administrator)).toEqual([second, first]);
+  });
+
+  it('cannot share a SIRET, even with simultaneous requests', async () => {
+    const responses = await Promise.all(
+      ['a', 'b', 'c'].map((name) => administrator.send('POST', '/api/employers', { name, siret })),
+    );
+    expect(responses.map(({ statusCode }) => statusCode).sort()).toEqual([201, 409, 409]);
   });
 
   it('are deleted, and free their SIRET', async () => {

@@ -25,21 +25,25 @@ export function registerSettingsRoutes(
   users: UserRepository,
   { oidc, passkeys, hasEmails }: Features,
 ): void {
-  app.get('/api/sign-in-options', { config: { public: true } }, (): SignInOptions => {
-    const { openRegistration } = settings.read();
-    return {
-      setupRequired: users.isEmpty(),
-      openRegistration,
-      oidc: oidc ? { label: oidc.label, providerId: oidcProviderId(oidc) } : null,
-      emailEnabled: hasEmails,
-      passkeyOrigin: passkeys?.origin ?? null,
-    };
-  });
+  app.get(
+    '/api/sign-in-options',
+    { config: { public: true } },
+    async (): Promise<SignInOptions> => {
+      const { openRegistration } = await settings.read();
+      return {
+        setupRequired: await users.isEmpty(),
+        openRegistration,
+        oidc: oidc ? { label: oidc.label, providerId: oidcProviderId(oidc) } : null,
+        emailEnabled: hasEmails,
+        passkeyOrigin: passkeys?.origin ?? null,
+      };
+    },
+  );
 
-  app.get('/api/admin/settings', (): InstanceSettings => settings.read());
+  app.get('/api/admin/settings', (): Promise<InstanceSettings> => settings.read());
 
-  app.put('/api/admin/settings', (request): InstanceSettings => {
-    settings.update(parseBody(instanceSettingsSchema, request.body));
+  app.put('/api/admin/settings', async (request): Promise<InstanceSettings> => {
+    await settings.update(parseBody(instanceSettingsSchema, request.body));
     return settings.read();
   });
 

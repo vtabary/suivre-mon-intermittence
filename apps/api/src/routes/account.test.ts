@@ -6,7 +6,7 @@ let server: TestServer;
 let browser: TestBrowser;
 
 beforeEach(async () => {
-  server = createTestServer();
+  server = await createTestServer();
   browser = await server.setup();
 });
 afterEach(() => server.close());

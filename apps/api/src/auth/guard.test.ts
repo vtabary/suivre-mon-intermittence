@@ -4,8 +4,8 @@ import { admin, createTestServer, type TestServer } from '../test-server.ts';
 
 let server: TestServer;
 
-beforeEach(() => {
-  server = createTestServer();
+beforeEach(async () => {
+  server = await createTestServer();
 });
 afterEach(() => server.close());
 
@@ -25,7 +25,7 @@ describe('protected routes', () => {
     const administrator = await server.setup();
     expect((await administrator.send('GET', '/api/admin/forgotten')).body).toBe('secret');
 
-    server.database.db.update(schema.user).set({ role: 'member' }).run();
+    await server.database.db.update(schema.user).set({ role: 'member' });
     const response = await administrator.send('GET', '/api/admin/forgotten');
     expect(response.statusCode).toBe(403);
     expect(response.json()).toMatchObject({ code: 'FORBIDDEN' });

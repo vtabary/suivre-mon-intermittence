@@ -10,7 +10,7 @@ let administrator: TestBrowser;
 let browser: TestBrowser;
 
 beforeEach(async () => {
-  server = createTestServer({ passkeys });
+  server = await createTestServer({ passkeys });
   administrator = await server.setup();
   browser = await server.addMember(member);
 });
@@ -185,7 +185,7 @@ it('tells visitors where passkeys work, and offers nothing elsewhere', async () 
   const read = async (from: TestServer) =>
     (await from.browser().send('GET', '/api/sign-in-options')).json<{ passkeyOrigin: unknown }>();
   expect((await read(server)).passkeyOrigin).toBe(passkeys.origin);
-  const other = createTestServer();
+  const other = await createTestServer();
   expect((await read(other)).passkeyOrigin).toBeNull();
   const response = await askSignIn(other.browser());
   expect(response.statusCode).toBe(404);

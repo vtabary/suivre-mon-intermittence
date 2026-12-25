@@ -7,7 +7,7 @@ let server: TestServer;
 let browser: TestBrowser;
 
 beforeEach(async () => {
-  server = createTestServer();
+  server = await createTestServer();
   browser = await server.setup();
 });
 afterEach(() => server.close());
@@ -23,13 +23,13 @@ const signUp = (account = guest, from = server.browser(), token?: string) =>
 const options = async (): Promise<unknown> =>
   (await server.browser().send('GET', '/api/sign-in-options')).json();
 
-const countUsers = () => server.database.db.select().from(schema.user).all().length;
+const countUsers = async () => (await server.database.db.select().from(schema.user)).length;
 
 async function expectClosed() {
   const response = await signUp();
   expect(response.statusCode).toBe(403);
   expect(response.json()).toMatchObject({ code: 'REGISTRATION_CLOSED' });
-  expect(countUsers()).toBe(1);
+  expect(await countUsers()).toBe(1);
 }
 
 describe('open registration', () => {
@@ -63,7 +63,7 @@ describe('open registration', () => {
     const pending = signUp();
     await setOpen(false);
     expect((await pending).statusCode).toBe(403);
-    expect(countUsers()).toBe(1);
+    expect(await countUsers()).toBe(1);
   });
 
   it('does not make an invalid invitation acceptable', async () => {

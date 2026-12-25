@@ -13,28 +13,30 @@ export class UserRepository {
     this.#db = db;
   }
 
-  isEmpty(): boolean {
-    return this.#db.select({ id: user.id }).from(user).limit(1).get() === undefined;
+  async isEmpty(): Promise<boolean> {
+    const found = await this.#db.select({ id: user.id }).from(user).limit(1);
+    return found.length === 0;
   }
 
-  findById(id: string): StoredUser | undefined {
-    return this.#db.select().from(user).where(eq(user.id, id)).get();
+  async findById(id: string): Promise<StoredUser | undefined> {
+    const [found] = await this.#db.select().from(user).where(eq(user.id, id));
+    return found;
   }
 
-  list(): StoredUser[] {
-    return this.#db.select().from(user).orderBy(asc(user.createdAt)).all();
+  async list(): Promise<StoredUser[]> {
+    return this.#db.select().from(user).orderBy(asc(user.createdAt));
   }
 
   /** Finds how an account signs in with a provider. */
-  findIdentity(userId: string, providerId: string): Identity | undefined {
-    return this.#db
+  async findIdentity(userId: string, providerId: string): Promise<Identity | undefined> {
+    const [found] = await this.#db
       .select()
       .from(account)
-      .where(and(eq(account.userId, userId), eq(account.providerId, providerId)))
-      .get();
+      .where(and(eq(account.userId, userId), eq(account.providerId, providerId)));
+    return found;
   }
 
-  findPassword(userId: string): Identity | undefined {
+  findPassword(userId: string): Promise<Identity | undefined> {
     return this.findIdentity(userId, 'credential');
   }
 
@@ -42,7 +44,7 @@ export class UserRepository {
    * Cancels the links that reset the password, and the sign-ins that wait for a code. The library
    * hashes their identifiers, but their value is the identifier of the user.
    */
-  cancelLinks(userId: string): void {
-    this.#db.delete(verification).where(eq(verification.value, userId)).run();
+  async cancelLinks(userId: string): Promise<void> {
+    await this.#db.delete(verification).where(eq(verification.value, userId));
   }
 }

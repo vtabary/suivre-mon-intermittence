@@ -19,16 +19,16 @@ afterEach(() => {
 
 describe('GET /api/health', () => {
   it('reports a working database', async () => {
-    const database = openDatabase(join(folder, 'smi.sqlite'));
+    const database = await openDatabase(join(folder, 'smi.sqlite'));
     const response = await buildApp({ secret, database }).inject('/api/health');
     expect(response.statusCode).toBe(200);
     expect(healthSchema.parse(response.json())).toEqual({ status: 'ok', database: 'ok' });
-    database.close();
+    await database.close();
   });
 
   it('answers 503 when the database is unavailable', async () => {
-    const database = openDatabase(join(folder, 'smi.sqlite'));
-    database.close();
+    const database = await openDatabase(join(folder, 'smi.sqlite'));
+    await database.close();
     const response = await buildApp({ secret, database }).inject('/api/health');
     expect(response.statusCode).toBe(503);
     expect(healthSchema.parse(response.json())).toEqual({ status: 'error', database: 'error' });

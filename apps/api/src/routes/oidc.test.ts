@@ -15,7 +15,7 @@ let administrator: TestBrowser;
 
 beforeEach(async () => {
   provider = await startTestProvider();
-  server = createTestServer({ oidc: provider.config });
+  server = await createTestServer({ oidc: provider.config });
   administrator = await server.setup();
 });
 afterEach(async () => {
@@ -36,13 +36,11 @@ const invite = async () =>
     invitation: { id: string };
   }>();
 
-const users = () => server.database.db.select().from(schema.user).all();
-const identities = () =>
-  server.database.db
-    .select()
-    .from(schema.account)
-    .all()
-    .filter(({ providerId }) => providerId !== 'credential');
+const users = async () => server.database.db.select().from(schema.user);
+const identities = async () =>
+  (await server.database.db.select().from(schema.account)).filter(
+    ({ providerId }) => providerId !== 'credential',
+  );
 
 const startBody = {
   callbackURL: '/',
@@ -96,7 +94,7 @@ describe('registration with OpenID Connect', () => {
   it('refuses a stranger by default, even when local registration is open', async () => {
     await change({ openRegistration: true });
     expectFailure(await signIn(camille), 'REGISTRATION_CLOSED');
-    expect(users()).toHaveLength(1);
+    expect(await users()).toHaveLength(1);
   });
 
   it('creates an ordinary account when it is open, then finds it again', async () => {
@@ -106,20 +104,20 @@ describe('registration with OpenID Connect', () => {
     expect(response.headers.location).toBe('/');
     expect(await browser.user()).toMatchObject({ email: 'camille@example.org', role: 'member' });
     expect((await browser.send('GET', '/api/admin/accounts')).statusCode).toBe(403);
-    expect(users()[1]).toMatchObject({ name: '', image: null, emailVerified: true });
+    expect((await users())[1]).toMatchObject({ name: '', image: null, emailVerified: true });
 
     // Closing registration does not concern existing accounts, whose address can have changed.
     await change({});
     const phone = server.browser();
     await signIn({ ...camille, email: 'new@example.org' }, phone);
     expect((await phone.user())?.id).toBe((await browser.user())?.id);
-    expect(users()).toHaveLength(2);
+    expect(await users()).toHaveLength(2);
   });
 
   it('does not keep the tokens of the provider', async () => {
     await change({ openOidcRegistration: true });
     await signIn(camille);
-    expect(identities()).toMatchObject([
+    expect(await identities()).toMatchObject([
       { accountId: '42', accessToken: null, refreshToken: null, idToken: null, scope: null },
     ]);
   });
@@ -145,7 +143,7 @@ describe('registration with OpenID Connect', () => {
     await administrator.send('DELETE', `/api/admin/invitations/${invitation.id}`);
     const response = await comeBack(browser, started, provider.authorize(started.url, camille));
     expectFailure(response, 'INVALID_INVITATION');
-    expect(users()).toHaveLength(1);
+    expect(await users()).toHaveLength(1);
   });
 
   it('does not use up the invitation of someone who already has an account', async () => {
@@ -160,7 +158,7 @@ describe('registration with OpenID Connect', () => {
     await change({ openOidcRegistration: true });
     const response = await signIn({ ...camille, email: admin.email });
     expectFailure(response, 'account_not_linked');
-    expect(identities()).toEqual([]);
+    expect(await identities()).toEqual([]);
   });
 
   it.each([
@@ -170,16 +168,16 @@ describe('registration with OpenID Connect', () => {
     await change({ openOidcRegistration: true });
     const person: Person = { sub: '42', ...(email !== undefined && { email }) };
     expectFailure(await signIn(person), code);
-    expect(users()).toHaveLength(1);
+    expect(await users()).toHaveLength(1);
   });
 
   it('does not create the administrator', async () => {
-    const empty = createTestServer({ oidc: provider.config });
+    const empty = await createTestServer({ oidc: provider.config });
     const browser = empty.browser();
     const started = await start(browser);
     const response = await comeBack(browser, started, provider.authorize(started.url, camille));
     expectFailure(response, 'REGISTRATION_CLOSED');
-    expect(empty.database.db.select().from(schema.user).all()).toEqual([]);
+    expect(await empty.database.db.select().from(schema.user)).toEqual([]);
     await empty.close();
   });
 });
@@ -211,7 +209,7 @@ describe('protection of the exchange', () => {
     expectFailure(await comeBack(server.browser(), other, path), 'state_mismatch');
     const none = { ...started, state: undefined };
     expectFailure(await comeBack(server.browser(), none, path), 'state_mismatch');
-    expect(users()).toHaveLength(1);
+    expect(await users()).toHaveLength(1);
   });
 
   it.each([
@@ -225,7 +223,7 @@ describe('protection of the exchange', () => {
   ])('refuses an invalid token: %s', async (_name, faults) => {
     Object.assign(provider.faults, faults);
     expectFailure(await signIn(camille), 'unable_to_get_user_info');
-    expect(users()).toHaveLength(1);
+    expect(await users()).toHaveLength(1);
   });
 
   it('reports that the person gave up', async () => {
@@ -238,7 +236,7 @@ describe('protection of the exchange', () => {
   it('refuses a disabled account', async () => {
     const browser = server.browser();
     await signIn(camille, browser);
-    const id = users()[1]?.id ?? '';
+    const id = (await users())[1]?.id ?? '';
     await administrator.auth('/admin/ban-user', { userId: id });
     expect(await browser.isSignedIn()).toBe(false);
     expectFailure(await signIn(camille), 'BANNED_USER');
@@ -246,8 +244,8 @@ describe('protection of the exchange', () => {
 
   it('does not recognize the same subject of another provider', async () => {
     await signIn(camille);
-    const [identity] = identities();
-    server.database.db.update(schema.account).set({ providerId: 'oidc-another' }).run();
+    const [identity] = await identities();
+    await server.database.db.update(schema.account).set({ providerId: 'oidc-another' });
     expect(identity?.providerId).not.toBe('oidc-another');
     expectFailure(await signIn(camille), 'account_not_linked');
   });
@@ -255,7 +253,10 @@ describe('protection of the exchange', () => {
   it('keeps the codes and the secret out of the logs', async () => {
     let logs = '';
     const stream = { write: (line: string) => (logs += line) };
-    const logged = createTestServer({ oidc: provider.config, logger: { level: 'info', stream } });
+    const logged = await createTestServer({
+      oidc: provider.config,
+      logger: { level: 'info', stream },
+    });
     const browser = logged.browser();
     const started = await start(browser);
     const path = provider.authorize(started.url, camille);
@@ -283,7 +284,10 @@ describe('protection of the exchange', () => {
   });
 
   it('reserves the cookies for HTTPS behind a proxy', async () => {
-    const proxied = createTestServer({ oidc: provider.config, trustedProxies: ['127.0.0.1'] });
+    const proxied = await createTestServer({
+      oidc: provider.config,
+      trustedProxies: ['127.0.0.1'],
+    });
     const headers = { 'x-forwarded-proto': 'https' };
     const response = await startSignIn(
       proxied.browser(),
@@ -325,7 +329,7 @@ describe('link with an existing account', () => {
 
   it('leaves the second factor to the provider', async () => {
     await link(camille, administrator);
-    server.database.db.update(schema.user).set({ twoFactorEnabled: true }).run();
+    await server.database.db.update(schema.user).set({ twoFactorEnabled: true });
     const phone = server.browser();
     await signIn(camille, phone);
     expect(await phone.user()).toMatchObject({ email: admin.email });
@@ -343,7 +347,7 @@ describe('link with an existing account', () => {
     await administrator.auth('/sign-out', {});
     const path = provider.authorize(started.url, camille);
     expectFailure(await comeBack(administrator, started, path), 'unable_to_link_account');
-    expect(identities()).toEqual([]);
+    expect(await identities()).toEqual([]);
   });
 
   it('keeps the only way to sign in, until a password is chosen', async () => {
@@ -356,7 +360,7 @@ describe('link with an existing account', () => {
     const changed = await browser.auth('/change-password', passwords);
     expect(changed.json()).toMatchObject({ code: 'CREDENTIAL_ACCOUNT_NOT_FOUND' });
 
-    const id = users()[1]?.id ?? '';
+    const id = (await users())[1]?.id ?? '';
     const reset = await administrator.send('POST', `/api/admin/accounts/${id}/password-reset`);
     const { token } = reset.json<{ token: string }>();
     const newPassword = 'a long password';
@@ -388,7 +392,7 @@ describe('state of the provider', () => {
     const status = await administrator.send('GET', '/api/admin/oidc');
     expect(status.json()).toMatchObject({ reachable: false });
     // As after a restart: the provider was never reached.
-    const restarted = createTestServer({ oidc: provider.config });
+    const restarted = await createTestServer({ oidc: provider.config });
     await restarted.setup();
     const response = await startSignIn(restarted.browser());
     await restarted.close();
@@ -401,7 +405,7 @@ describe('state of the provider', () => {
     await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
     const { port } = silent.address() as AddressInfo;
     const issuer = `http://127.0.0.1:${String(port)}`;
-    const waiting = createTestServer({ oidc: { ...provider.config, issuer } });
+    const waiting = await createTestServer({ oidc: { ...provider.config, issuer } });
     await waiting.setup();
     const response = await waiting.browser().auth('/sign-in/email', admin);
     expect(response.statusCode).toBe(200);
@@ -422,7 +426,7 @@ describe('state of the provider', () => {
   });
 
   it('is empty when no provider is configured', async () => {
-    const local = createTestServer();
+    const local = await createTestServer();
     const browser = await local.setup();
     expect((await browser.send('GET', '/api/sign-in-options')).json()).toMatchObject({
       oidc: null,

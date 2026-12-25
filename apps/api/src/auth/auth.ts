@@ -62,7 +62,8 @@ export function createAuth(options: AuthOptions) {
     logger: {
       level: 'error',
       log: (_level, message) => {
-        logError?.(message);
+        // Drizzle adds the values of the query that failed, which can be personal or secret.
+        logError?.(message.split('\nparams: ')[0] ?? '');
       },
     },
     emailAndPassword: {
@@ -115,9 +116,8 @@ export function createAuth(options: AuthOptions) {
           // Only used to limit the attempts, and not worth keeping.
           before: (session) => Promise.resolve({ data: { ...session, ipAddress: null } }),
           // The library only removes an expired session when its own device comes back.
-          after: () => {
-            db.delete(schema.session).where(lte(schema.session.expiresAt, new Date())).run();
-            return Promise.resolve();
+          after: async () => {
+            await db.delete(schema.session).where(lte(schema.session.expiresAt, new Date()));
           },
         },
       },

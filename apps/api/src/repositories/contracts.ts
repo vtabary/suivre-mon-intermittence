@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, schema, type Database } from '@smi/db';
+import { and, asc, desc, eq, schema, type Database, type Transaction } from '@smi/db';
 import {
   type Contract,
   type ContractRequest,
@@ -39,6 +39,41 @@ const toContract = (row: ContractRow, entries: WorkEntry[]): Contract => ({
   entries,
 });
 
+const listEntries = (tx: Transaction, contractId: string): Promise<WorkEntry[]> =>
+  tx
+    .select(entryColumns)
+    .from(workEntry)
+    .where(eq(workEntry.contractId, contractId))
+    .orderBy(asc(workEntry.date), asc(workEntry.id));
+
+/** Makes the entries of a contract match the request. Those that remain keep their identifier. */
+async function saveEntries(
+  tx: Transaction,
+  userId: string,
+  contractId: string,
+  entries: RequestedEntries,
+): Promise<void> {
+  const removed = new Set((await listEntries(tx, contractId)).map(({ id }) => id));
+  for (const { id, ...values } of entries) {
+    if (id === undefined) {
+      await tx.insert(workEntry).values({ id: randomUUID(), userId, contractId, ...values });
+    } else if (removed.delete(id)) {
+      await tx.update(workEntry).set(values).where(eq(workEntry.id, id));
+    } else {
+      throw unknownEntry();
+    }
+  }
+  for (const id of removed) await tx.delete(workEntry).where(eq(workEntry.id, id));
+}
+
+async function checkEmployer(tx: Transaction, userId: string, id: string): Promise<void> {
+  const found = await tx
+    .select({ id: employer.id })
+    .from(employer)
+    .where(and(eq(employer.userId, userId), eq(employer.id, id)));
+  if (found.length === 0) throw new HttpError(404, 'NOT_FOUND', 'Unknown employer');
+}
+
 /** Contracts of each account, with their entries. Those of the others are treated as unknown. */
 export class ContractRepository {
   readonly #db: Database;
@@ -47,19 +82,17 @@ export class ContractRepository {
     this.#db = db;
   }
 
-  list(userId: string): Contract[] {
-    const rows = this.#db
+  async list(userId: string): Promise<Contract[]> {
+    const rows = await this.#db
       .select()
       .from(contract)
       .where(eq(contract.userId, userId))
-      .orderBy(desc(contract.startDate), desc(contract.createdAt))
-      .all();
-    const found = this.#db
+      .orderBy(desc(contract.startDate), desc(contract.createdAt));
+    const found = await this.#db
       .select({ contractId: workEntry.contractId, entry: entryColumns })
       .from(workEntry)
       .where(eq(workEntry.userId, userId))
-      .orderBy(asc(workEntry.date), asc(workEntry.id))
-      .all();
+      .orderBy(asc(workEntry.date), asc(workEntry.id));
     const entries = Map.groupBy(found, ({ contractId }) => contractId);
     return rows.map((row) =>
       toContract(
@@ -69,16 +102,13 @@ export class ContractRepository {
     );
   }
 
-  create(userId: string, { entries, ...values }: ContractRequest): Contract {
-    return this.#db.transaction(() => {
-      this.#checkEmployer(userId, values.employerId);
-      const row = this.#db
-        .insert(contract)
-        .values({ id: randomUUID(), userId, createdAt: new Date(), ...values })
-        .returning()
-        .get();
-      this.#saveEntries(userId, row.id, entries);
-      return toContract(row, this.#listEntries(row.id));
+  create(userId: string, { entries, ...values }: ContractRequest): Promise<Contract> {
+    return this.#db.transaction(async (tx) => {
+      await checkEmployer(tx, userId, values.employerId);
+      const row = { id: randomUUID(), userId, createdAt: new Date(), ...values };
+      await tx.insert(contract).values(row);
+      await saveEntries(tx, userId, row.id, entries);
+      return toContract(row, await listEntries(tx, row.id));
     });
   }
 
@@ -87,65 +117,37 @@ export class ContractRepository {
     userId: string,
     id: string,
     { entries, ...values }: ContractRequest,
-  ): Contract | undefined {
-    return this.#db.transaction(() => {
-      if (!this.#db.select().from(contract).where(isOwn(userId, id)).get()) return undefined;
-      this.#checkEmployer(userId, values.employerId);
-      const row = this.#db.update(contract).set(values).where(isOwn(userId, id)).returning().get();
-      this.#saveEntries(userId, id, entries);
-      return toContract(row, this.#listEntries(id));
+  ): Promise<Contract | undefined> {
+    return this.#db.transaction(async (tx) => {
+      const [row] = await tx.select().from(contract).where(isOwn(userId, id));
+      if (!row) return undefined;
+      await checkEmployer(tx, userId, values.employerId);
+      await tx.update(contract).set(values).where(isOwn(userId, id));
+      await saveEntries(tx, userId, id, entries);
+      return toContract({ ...row, ...values }, await listEntries(tx, id));
     });
   }
 
   /** Deletes a contract and its entries. Returns false when the account has no such contract. */
-  delete(userId: string, id: string): boolean {
-    return this.#db.delete(contract).where(isOwn(userId, id)).run().changes > 0;
+  async delete(userId: string, id: string): Promise<boolean> {
+    const deleted = await this.#db
+      .delete(contract)
+      .where(isOwn(userId, id))
+      .returning({ id: contract.id });
+    return deleted.length > 0;
   }
 
   /** Records the payment of entries, whatever their contracts. Changes all of them or none. */
-  setPayment(userId: string, { entryIds, paidOn }: PaymentRequest): void {
-    this.#db.transaction(() => {
+  setPayment(userId: string, { entryIds, paidOn }: PaymentRequest): Promise<void> {
+    return this.#db.transaction(async (tx) => {
       for (const id of entryIds) {
-        const isOwnEntry = and(eq(workEntry.userId, userId), eq(workEntry.id, id));
-        const { changes } = this.#db.update(workEntry).set({ paidOn }).where(isOwnEntry).run();
-        if (changes === 0) throw unknownEntry();
+        const updated = await tx
+          .update(workEntry)
+          .set({ paidOn })
+          .where(and(eq(workEntry.userId, userId), eq(workEntry.id, id)))
+          .returning({ id: workEntry.id });
+        if (updated.length === 0) throw unknownEntry();
       }
     });
-  }
-
-  #listEntries(contractId: string): WorkEntry[] {
-    return this.#db
-      .select(entryColumns)
-      .from(workEntry)
-      .where(eq(workEntry.contractId, contractId))
-      .orderBy(asc(workEntry.date), asc(workEntry.id))
-      .all();
-  }
-
-  /** Makes the entries of a contract match the request. Those that remain keep their identifier. */
-  #saveEntries(userId: string, contractId: string, entries: RequestedEntries): void {
-    const removed = new Set(this.#listEntries(contractId).map(({ id }) => id));
-    for (const { id, ...values } of entries) {
-      if (id === undefined) {
-        this.#db
-          .insert(workEntry)
-          .values({ id: randomUUID(), userId, contractId, ...values })
-          .run();
-      } else if (removed.delete(id)) {
-        this.#db.update(workEntry).set(values).where(eq(workEntry.id, id)).run();
-      } else {
-        throw unknownEntry();
-      }
-    }
-    for (const id of removed) this.#db.delete(workEntry).where(eq(workEntry.id, id)).run();
-  }
-
-  #checkEmployer(userId: string, id: string): void {
-    const found = this.#db
-      .select({ id: employer.id })
-      .from(employer)
-      .where(and(eq(employer.userId, userId), eq(employer.id, id)))
-      .get();
-    if (!found) throw new HttpError(404, 'NOT_FOUND', 'Unknown employer');
   }
 }

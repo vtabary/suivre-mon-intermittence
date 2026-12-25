@@ -17,7 +17,7 @@ const list = async () =>
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
-  server = createTestServer();
+  server = await createTestServer();
   browser = await server.setup();
   vi.setSystemTime(Date.now() + 1000);
   member = await server.addMember(guest);
@@ -73,8 +73,8 @@ it('refuses every action of the administrator to visitors and other accounts', a
     }
   }
   expect(await isSignedIn(member)).toBe(true);
-  expect(server.database.db.select().from(schema.verification).all()).toEqual([]);
-  expect(server.database.db.select().from(schema.instanceSetting).all()).toEqual([]);
+  expect(await server.database.db.select().from(schema.verification)).toEqual([]);
+  expect(await server.database.db.select().from(schema.instanceSetting)).toEqual([]);
 });
 
 it('lists the accounts without anything secret', async () => {
@@ -115,7 +115,7 @@ describe('disabled account', () => {
   });
 
   it('cannot use a session that would remain', async () => {
-    server.database.db.update(schema.user).set({ banned: true }).run();
+    await server.database.db.update(schema.user).set({ banned: true });
     expect(await isSignedIn(member)).toBe(false);
   });
 
@@ -149,7 +149,7 @@ describe('password reset', () => {
     const token = await createLink();
     expect((await check(token)).json()).toMatchObject({ email: guest.email });
     expect(await isSignedIn(member)).toBe(true);
-    const stored = server.database.db.select().from(schema.verification).all();
+    const stored = await server.database.db.select().from(schema.verification);
     expect(JSON.stringify(stored)).not.toContain(token);
 
     expect((await reset(token)).statusCode).toBe(200);

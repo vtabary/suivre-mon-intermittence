@@ -92,11 +92,11 @@ export interface TestServer {
 }
 
 /** Builds a server on an empty database of its own. */
-export function createTestServer(
+export async function createTestServer(
   options: Omit<AppOptions, 'database' | 'secret'> = {},
-): TestServer {
+): Promise<TestServer> {
   const folder = mkdtempSync(join(tmpdir(), 'smi-api-'));
-  const database = openDatabase(join(folder, 'smi.sqlite'));
+  const database = await openDatabase(join(folder, 'smi.sqlite'));
   const app = buildApp({ database, secret, ...options });
   const browser = () => new TestBrowser(app);
   return {
@@ -109,7 +109,7 @@ export function createTestServer(
       return created;
     },
     addMember: async (account) => {
-      const { token } = new InvitationRepository(database.db).create('');
+      const { token } = await new InvitationRepository(database.db).create('');
       const created = browser();
       const response = await created.signUp(account, token);
       if (response.statusCode !== 200) throw new Error(response.body);
@@ -117,7 +117,7 @@ export function createTestServer(
     },
     close: async () => {
       await app.close();
-      database.close();
+      await database.close();
       rmSync(folder, { recursive: true, force: true });
     },
   };

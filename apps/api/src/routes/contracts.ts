@@ -9,39 +9,39 @@ const unknownContract = () => new HttpError(404, 'NOT_FOUND', 'Unknown contract'
 
 /** Registers the contracts of the person who is signed in. */
 export function registerContractRoutes(app: FastifyInstance, contracts: ContractRepository): void {
-  app.get('/api/contracts', (request): Contract[] => {
+  app.get('/api/contracts', async (request): Promise<Contract[]> => {
     const { user } = requireAuthentication(request);
     return contracts.list(user.id);
   });
 
-  app.post('/api/contracts', (request, reply): Contract => {
+  app.post('/api/contracts', async (request, reply): Promise<Contract> => {
     const { user } = requireAuthentication(request);
-    const created = contracts.create(user.id, parseBody(contractRequestSchema, request.body));
+    const created = await contracts.create(user.id, parseBody(contractRequestSchema, request.body));
     reply.code(201);
     return created;
   });
 
-  app.put<{ Params: { id: string } }>('/api/contracts/:id', (request): Contract => {
+  app.put<{ Params: { id: string } }>('/api/contracts/:id', async (request): Promise<Contract> => {
     const { user } = requireAuthentication(request);
     const values = parseBody(contractRequestSchema, request.body);
-    const updated = contracts.update(user.id, request.params.id, values);
+    const updated = await contracts.update(user.id, request.params.id, values);
     if (!updated) throw unknownContract();
     return updated;
   });
 
-  app.delete<{ Params: { id: string } }>('/api/contracts/:id', (request, reply) => {
+  app.delete<{ Params: { id: string } }>('/api/contracts/:id', async (request, reply) => {
     const { user } = requireAuthentication(request);
-    if (!contracts.delete(user.id, request.params.id)) throw unknownContract();
+    if (!(await contracts.delete(user.id, request.params.id))) throw unknownContract();
     return reply.code(204).send();
   });
 
-  app.put('/api/payments', (request, reply) => {
+  app.put('/api/payments', async (request, reply) => {
     const { user } = requireAuthentication(request);
     const payment = parseBody(paymentRequestSchema, request.body);
     if (payment.paidOn !== null && payment.paidOn > latestToday()) {
       throw new HttpError(400, 'INVALID_REQUEST', 'Invalid request: paidOn');
     }
-    contracts.setPayment(user.id, payment);
+    await contracts.setPayment(user.id, payment);
     return reply.code(204).send();
   });
 }

@@ -8,7 +8,7 @@ import {
   isAPIError,
 } from 'better-auth/api';
 import type { Emails } from '../email/emails.ts';
-import type { InvitationRepository } from '../repositories/invitations.ts';
+import type { Invitation, InvitationRepository } from '../repositories/invitations.ts';
 import type { SettingsRepository } from '../repositories/settings.ts';
 import type { UserRepository } from '../repositories/users.ts';
 import { AttemptLimiter } from './attempt-limiter.ts';
@@ -55,21 +55,25 @@ export function instanceRules({ users, invitations, settings, emails }: RuleOpti
 
   async function onPasswordReset({ user }: { user: User }): Promise<void> {
     // Several links can be pending: none of them must outlive the change.
-    users.cancelLinks(user.id);
+    await users.cancelLinks(user.id);
     emails?.alertPasswordChange(user);
-    return Promise.resolve();
   }
 
-  /** Throws unless this instance accepts a new account. */
-  function requireAdmission(
+  /**
+   * Throws unless this instance accepts a new account. Returns the invitation, if there is one,
+   * after having read it or used it up.
+   */
+  async function requireAdmission(
     token: unknown,
     setting: 'openRegistration' | 'openOidcRegistration',
-  ): void {
+    action: 'find' | 'consume',
+  ): Promise<Invitation | undefined> {
     if (typeof token === 'string') {
-      if (invitations.find(token)) return;
+      const invitation = await invitations[action](token);
+      if (invitation) return invitation;
       throw refuse('NOT_FOUND', 'INVALID_INVITATION', 'The invitation is no longer valid');
     }
-    if (settings.read()[setting]) return;
+    if ((await settings.read())[setting]) return undefined;
     throw refuse('FORBIDDEN', 'REGISTRATION_CLOSED', 'An invitation is required');
   }
 
@@ -84,13 +88,15 @@ export function instanceRules({ users, invitations, settings, emails }: RuleOpti
     const data = { name: '', image: null, role: 'member' };
     const isLocal = ctx?.path === '/sign-up/email';
     // A unique index refuses the second of two simultaneous administrators.
-    if (isLocal && users.isEmpty()) return { data: { ...data, role: 'admin' } };
+    if (isLocal && (await users.isEmpty())) return { data: { ...data, role: 'admin' } };
 
     const source = (isLocal ? ctx.body : await getOAuthState()) as Record<string, unknown> | null;
     const token = source?.['invitationToken'];
-    requireAdmission(token, isLocal ? 'openRegistration' : 'openOidcRegistration');
+    const setting = isLocal ? 'openRegistration' : 'openOidcRegistration';
+    // Reading it first would let two simultaneous requests use the same link.
+    const invitation = await requireAdmission(token, setting, 'consume');
     // The link was in the mailbox of this address: it needs no other confirmation.
-    const isProven = typeof token === 'string' && invitations.consume(token)?.email === email;
+    const isProven = invitation?.email === email;
     return { data: { ...data, emailVerified: user.emailVerified || isProven } };
   }
 
@@ -100,7 +106,9 @@ export function instanceRules({ users, invitations, settings, emails }: RuleOpti
     switch (ctx.path) {
       case '/sign-up/email':
         // Checked again later, but strangers must not make the server compute slow hashes.
-        if (!users.isEmpty()) requireAdmission(body['invitationToken'], 'openRegistration');
+        if (!(await users.isEmpty())) {
+          await requireAdmission(body['invitationToken'], 'openRegistration', 'find');
+        }
         return;
       case '/sign-in/social':
       case '/link-social':
@@ -126,17 +134,16 @@ export function instanceRules({ users, invitations, settings, emails }: RuleOpti
     }
   });
 
-  const after = createAuthMiddleware((ctx) => {
+  const after = createAuthMiddleware(async (ctx) => {
     const { returned, session } = ctx.context;
-    if (isAPIError(returned)) return Promise.resolve();
+    if (isAPIError(returned)) return;
     if (ctx.path === '/change-password' && session) {
-      users.cancelLinks(session.user.id);
+      await users.cancelLinks(session.user.id);
       emails?.alertPasswordChange(session.user);
     }
     if (ctx.path === '/admin/ban-user') {
-      users.cancelLinks(String((ctx.body as { userId?: unknown }).userId));
+      await users.cancelLinks(String((ctx.body as { userId?: unknown }).userId));
     }
-    return Promise.resolve();
   });
 
   return {

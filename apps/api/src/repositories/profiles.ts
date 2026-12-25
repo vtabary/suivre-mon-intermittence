@@ -10,8 +10,8 @@ export class ProfileRepository {
     this.#db = db;
   }
 
-  read(userId: string): Profile {
-    const row = this.#db.select().from(profile).where(eq(profile.userId, userId)).get();
+  async read(userId: string): Promise<Profile> {
+    const [row] = await this.#db.select().from(profile).where(eq(profile.userId, userId));
     return {
       birthDate: row?.birthDate ?? null,
       alsaceMoselle: row?.alsaceMoselle ?? false,
@@ -19,11 +19,10 @@ export class ProfileRepository {
     };
   }
 
-  update(userId: string, values: Profile): void {
-    this.#db
+  async update(userId: string, values: Profile): Promise<void> {
+    await this.#db
       .insert(profile)
       .values({ userId, ...values })
-      .onConflictDoUpdate({ target: profile.userId, set: values })
-      .run();
+      .onConflictDoUpdate({ target: profile.userId, set: values });
   }
 }
