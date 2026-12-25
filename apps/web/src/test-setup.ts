@@ -17,5 +17,8 @@ window.ResizeObserver = class {
   disconnect = () => undefined;
 };
 window.scrollTo = () => undefined;
+// Radix also needs these to open a list.
+Element.prototype.scrollIntoView = () => undefined;
+Element.prototype.hasPointerCapture = () => false;
 
 afterEach(cleanup);

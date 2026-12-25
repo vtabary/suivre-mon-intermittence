@@ -1,7 +1,15 @@
+import { cn } from 'cn';
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 
 interface FieldProps extends Omit<ComponentProps<typeof Input>, 'id'> {
@@ -26,29 +34,59 @@ export function Field({ label, hint, ...props }: FieldProps) {
   );
 }
 
-interface SelectFieldProps extends Omit<ComponentProps<'select'>, 'id'> {
+interface SelectFieldProps {
   label: string;
+  /** An empty value stands for the absence of choice, such as "Tous". */
   options: [value: string, label: string][];
+  /** Gives the value to the form under this name. */
+  name?: string;
+  /** Without it, the field keeps its own value. */
+  value?: string;
+  defaultValue?: string | undefined;
+  onValueChange?: (value: string) => void;
+  required?: boolean;
+  /** Shown while nothing is chosen, when no option has an empty value. */
+  placeholder?: string;
 }
 
-/** Choice in the list of the device, which suits a phone. The empty value is a choice only when not required. */
-export function SelectField({ label, options, ...props }: SelectFieldProps) {
+/** Choice in a list, required by default. */
+export function SelectField({
+  label,
+  options,
+  defaultValue = '',
+  required = true,
+  placeholder,
+  value,
+  ...props
+}: SelectFieldProps) {
   const id = useId();
+  const emptyLabel = options.find(([one]) => one === '')?.[1];
   return (
-    <div className="grid gap-2">
+    // The browser gives the focus to a hidden list when a choice is missing: the button shows it.
+    <div className="relative grid gap-2 [&:has(select:focus)>button]:border-ring [&:has(select:focus)>button]:ring-[3px] [&:has(select:focus)>button]:ring-ring/50">
       <Label htmlFor={id}>{label}</Label>
-      <select
-        id={id}
-        required
-        className="h-11 w-full min-w-0 rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"
+      <Select
+        required={required}
+        {...(value === undefined ? { defaultValue } : { value })}
         {...props}
       >
-        {options.map(([value, text]) => (
-          <option key={value} value={value}>
-            {text}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger
+          id={id}
+          className={cn(
+            'h-11 w-full',
+            emptyLabel === undefined && 'data-placeholder:text-muted-foreground',
+          )}
+        >
+          <SelectValue placeholder={emptyLabel ?? placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map(([one, text]) => (
+            <SelectItem key={one} value={one}>
+              {text}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }

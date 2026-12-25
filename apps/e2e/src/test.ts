@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { test as base } from '@playwright/test';
+import { test as base, type Locator, type Page } from '@playwright/test';
 
 export { expect } from '@playwright/test';
 
@@ -13,3 +13,10 @@ export const test = base.extend({
     await use({ 'x-forwarded-for': `198.18.${String(randomInt(256))}.${String(randomInt(256))}` });
   },
 });
+
+/** Chooses an option in a list, which opens outside the part of the page that holds its field. */
+export async function choose(scope: Page | Locator, label: string, option: string) {
+  await scope.getByRole('combobox', { name: label, exact: true }).click();
+  const page = 'page' in scope ? scope.page() : scope;
+  await page.getByRole('option', { name: option, exact: true }).click();
+}

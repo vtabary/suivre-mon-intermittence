@@ -173,8 +173,8 @@ function EntryList({ entries, employers }: { entries: ContractEntry[]; employers
             ['payees', 'Payées'],
             ['toutes', 'Toutes'],
           ]}
-          onChange={(event) => {
-            filter(params.state, event.target.value);
+          onValueChange={(value) => {
+            filter(params.state, value);
           }}
         />
         <SelectField
@@ -182,8 +182,8 @@ function EntryList({ entries, employers }: { entries: ContractEntry[]; employers
           required={false}
           value={employerId ?? ''}
           options={[['', 'Tous'], ...employers.map(({ id, name }): [string, string] => [id, name])]}
-          onChange={(event) => {
-            filter(params.employerId, event.target.value);
+          onValueChange={(value) => {
+            filter(params.employerId, value);
           }}
         />
       </div>

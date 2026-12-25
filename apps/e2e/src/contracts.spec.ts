@@ -1,4 +1,4 @@
-import { expect, test } from './test.ts';
+import { choose, expect, test } from './test.ts';
 
 test('enters a date, changes it, then deletes it', async ({ page }, testInfo) => {
   // Every test project uses the same account.
@@ -10,9 +10,9 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
 
   await page.getByRole('link', { name: 'Contrats' }).click();
   await page.getByRole('link', { name: 'Ajouter un contrat' }).click();
-  await page.getByLabel('Employeur').selectOption(employer);
+  await choose(page, 'Employeur', employer);
   await page.getByLabel('Libellé').fill('L’École des femmes');
-  await page.getByLabel('Annexe').selectOption('Annexe 10 (artistes)');
+  await choose(page, 'Annexe', 'Annexe 10 (artistes)');
   await page.getByRole('textbox', { name: 'Début du contrat' }).fill('2026-06-01');
   await expect(page.getByLabel('Date', { exact: true })).toHaveValue('01/06/2026');
   await page.getByLabel('Brut en euros').fill('150,50');
@@ -43,8 +43,8 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await page.getByRole('textbox', { name: 'Fin du contrat' }).fill('');
   await page.getByRole('button', { name: 'Ouvrir le calendrier : Fin du contrat' }).click();
   const picker = page.getByRole('dialog', { name: 'Calendrier : Fin du contrat' });
-  await picker.getByRole('combobox', { name: "Choisir l'année" }).selectOption('2026');
-  await picker.getByRole('combobox', { name: 'Choisir le mois' }).selectOption('juin');
+  await choose(picker, "Choisir l'année", '2026');
+  await choose(picker, 'Choisir le mois', 'juin');
   await picker
     .getByRole('button', { name: /2 juin 2026/ })
     .first()
@@ -54,7 +54,7 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   const second = page.getByRole('group', { name: 'Date 2' });
   await expect(second.getByLabel('Date', { exact: true })).toBeFocused();
   await second.getByLabel('Date', { exact: true }).fill('2026-06-02');
-  await second.getByLabel('Déclaration').selectOption('Nombre d’heures');
+  await choose(second, 'Déclaration', 'Nombre d’heures');
   await second.getByLabel('Heures').fill('7,5');
   await page.getByRole('button', { name: 'Enregistrer le contrat' }).click();
   await expect(page).toHaveURL('/contrats');
@@ -81,7 +81,7 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await expect(item).toContainText('3 cachets · 7,5 h');
 
   await page.getByText('Filtrer', { exact: true }).click();
-  await page.getByLabel('Employeur').selectOption(employer);
+  await choose(page, 'Employeur', employer);
   await page.getByLabel('Libellé').pressSequentially('ecole');
   await expect(page).toHaveURL(/libelle=ecole/);
   await expect(item).toContainText('L’École des femmes');

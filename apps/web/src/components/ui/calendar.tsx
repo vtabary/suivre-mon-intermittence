@@ -1,14 +1,52 @@
 import { buttonVariants } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { cn } from 'cn';
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import * as React from 'react';
-import { DayPicker } from 'react-day-picker';
+import { DayPicker, type DropdownProps } from 'react-day-picker';
 import { fr } from 'react-day-picker/locale/fr';
 
 const navigationButton = cn(
   buttonVariants({ variant: 'ghost', size: 'icon-lg' }),
   'pointer-events-auto aria-disabled:opacity-50',
 );
+
+/** List of the months, or of the years. */
+function CalendarDropdown({
+  options = [],
+  value,
+  onChange,
+  disabled,
+  'aria-label': label,
+}: DropdownProps) {
+  return (
+    <Select
+      value={String(value)}
+      disabled={disabled}
+      onValueChange={(chosen) => {
+        // The calendar only reads the value of the event that it expects from a native list.
+        onChange?.({ target: { value: chosen } } as React.ChangeEvent<HTMLSelectElement>);
+      }}
+    >
+      <SelectTrigger aria-label={label} className="px-2 text-sm font-medium">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={String(option.value)} disabled={option.disabled}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
 
 /** One month of days to choose from, as wide as what contains it. */
 function Calendar({ classNames, components, ...props }: React.ComponentProps<typeof DayPicker>) {
@@ -25,11 +63,6 @@ function Calendar({ classNames, components, ...props }: React.ComponentProps<typ
         button_next: navigationButton,
         month_caption: 'flex h-10 items-center justify-center',
         dropdowns: 'flex gap-2',
-        dropdown_root:
-          'relative rounded-md border border-input bg-card px-2 py-1.5 has-focus-visible:border-ring has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50',
-        // Invisible above the text, to open the list of the device.
-        dropdown: 'absolute inset-0 w-full cursor-pointer opacity-0',
-        caption_label: 'flex items-center gap-1 text-sm font-medium [&>svg]:size-4',
         month_grid: 'w-full table-fixed border-collapse',
         weekday: 'h-8 text-xs font-normal text-muted-foreground',
         day: 'p-0.5 text-center',
@@ -45,13 +78,8 @@ function Calendar({ classNames, components, ...props }: React.ComponentProps<typ
       }}
       components={{
         Chevron: ({ orientation }) =>
-          orientation === 'left' ? (
-            <ChevronLeftIcon />
-          ) : orientation === 'right' ? (
-            <ChevronRightIcon />
-          ) : (
-            <ChevronDownIcon />
-          ),
+          orientation === 'left' ? <ChevronLeftIcon /> : <ChevronRightIcon />,
+        Dropdown: CalendarDropdown,
         ...components,
       }}
       {...props}

@@ -216,6 +216,7 @@ L'interface rappelle partout que les résultats sont des estimations et que seul
 - Ajouter un dashboard pour afficher les délais de paiements moyens par employeur, le nombre de cachet en retard
 - Ajouter un avertissement si les artistes dépassent 28 cachets par mois, et les techniciens 208h
 - Ajouter une page mentions légales, à propos, confidentialité/rgpb
+- Afficher le coût employeur estimé après saisie du brut
 
 ## Fichiers clés à créer
 

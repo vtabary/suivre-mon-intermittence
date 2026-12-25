@@ -178,12 +178,10 @@ export function ContractForm({
       <SelectField
         label="Employeur"
         value={draft.employerId}
-        options={[
-          ['', 'Choisir…'],
-          ...employers.map(({ id, name }): [string, string] => [id, name]),
-        ]}
-        onChange={(event) => {
-          change({ employerId: event.target.value });
+        placeholder="Choisir…"
+        options={employers.map(({ id, name }) => [id, name])}
+        onValueChange={(employerId) => {
+          change({ employerId });
         }}
       />
       <Field
@@ -201,16 +199,16 @@ export function ContractForm({
         label="Annexe"
         value={draft.annexe}
         options={annexeSchema.options.map((annexe) => [annexe, annexeLabels[annexe]])}
-        onChange={(event) => {
-          change({ annexe: annexeSchema.parse(event.target.value) });
+        onValueChange={(annexe) => {
+          change({ annexe: annexeSchema.parse(annexe) });
         }}
       />
       <SelectField
         label="Statut"
         value={draft.status}
         options={contractStatusSchema.options.map((status) => [status, statusLabels[status]])}
-        onChange={(event) => {
-          change({ status: contractStatusSchema.parse(event.target.value) });
+        onValueChange={(status) => {
+          change({ status: contractStatusSchema.parse(status) });
         }}
       />
       <div className="grid gap-5 sm:grid-cols-2">
@@ -329,8 +327,8 @@ function EntryFields({
             ['day', 'Cachet (forfait de 12 h)'],
             ['hours', 'Nombre d’heures'],
           ]}
-          onChange={(event) => {
-            onChange({ basis: event.target.value === 'day' ? 'day' : 'hours' });
+          onValueChange={(basis) => {
+            onChange({ basis: basis === 'day' ? 'day' : 'hours' });
           }}
         />
       )}

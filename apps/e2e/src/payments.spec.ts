@@ -1,4 +1,4 @@
-import { expect, test } from './test.ts';
+import { choose, expect, test } from './test.ts';
 
 test('marks several dates as paid', async ({ page }, testInfo) => {
   // Every test project uses the same account.
@@ -34,7 +34,7 @@ test('marks several dates as paid', async ({ page }, testInfo) => {
   const due = page.getByLabel('Reste à payer par employeur').getByRole('listitem');
   await expect(due.filter({ hasText: name })).toContainText('2 dates · 301,00 € brut');
 
-  await page.getByLabel('Employeur', { exact: true }).selectOption(name);
+  await choose(page, 'Employeur', name);
   const dates = page.getByRole('list', { name: 'Dates', exact: true }).getByRole('listitem');
   await expect(dates).toHaveCount(2);
   await page.getByLabel('Tout sélectionner').check();
@@ -47,7 +47,7 @@ test('marks several dates as paid', async ({ page }, testInfo) => {
   await expect(page.getByText('2 dates marquées payées le 05/07/2026.')).toBeVisible();
   await expect(due.filter({ hasText: name })).toHaveCount(0);
 
-  await page.getByLabel('Paiement', { exact: true }).selectOption('Payées');
+  await choose(page, 'Paiement', 'Payées');
   await page.reload();
   await expect(dates).toHaveCount(2);
   await dates.first().getByRole('checkbox').check();
