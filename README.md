@@ -257,6 +257,7 @@ Dans la liste des contrats, « Payé » (en vert) signale que toutes les dates l
 - Cliquer sur un jour vide ouvre un nouveau contrat à cette date. Cliquer sur un jour occupé montre ses contrats, à modifier, et permet d'en ajouter un autre. Dans les deux cas, on revient ensuite au même mois du calendrier.
 - Chaque date porte son annexe, un symbole pour son paiement et, sur un grand écran, son employeur. Elle est colorée une fois passée, et en pointillés jusque-là, le jour même compris. Une légende rappelle ces repères sous le mois.
 - Les autres jours d'un contrat, sans date saisie, sont grisés : par exemple quand des heures couvrent plusieurs jours.
+- Les absences sont en jaune orangé et les formations en bleu-vert, sur chacun de leurs jours. Cliquer sur l'un d'eux permet de modifier la période.
 - Dans la vue « Année », un point rouge signale une date d'un contrat passé qui reste à payer. Cliquer sur un mois l'ouvre.
 - Les totaux séparent les dates passées des autres. Ils additionnent ce qui a été saisi, cachets d'un côté et heures de l'autre : ce ne sont pas encore les heures retenues pour les 507 h.
 

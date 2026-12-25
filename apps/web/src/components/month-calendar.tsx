@@ -2,7 +2,7 @@ import type { Contract } from '@smi/schemas';
 import { cn } from 'cn';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { contractDayColor, EntryMark } from '@/components/calendar-marks';
+import { contractDayColor, EntryMark, PeriodMark } from '@/components/calendar-marks';
 import { AnnexeBadge, PaymentBadge } from '@/components/contract-badges';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,15 +20,18 @@ import {
   listWeeks,
   monthOf,
   newContractAddress,
+  periodAddress,
   returnToMonth,
   type CalendarDay,
 } from '@/lib/calendar';
 import { annexeLabels, contractsPath, shownStatus, statusLabels, summarize } from '@/lib/contracts';
+import { periodKindLabels } from '@/lib/credited-periods';
 import { formatDay, formatPeriod, writeDate } from '@/lib/date';
+import { formatDecimal } from '@/lib/number';
 import { plural } from '@/lib/payments';
 
 const weekdays = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-/** The other entries of a day are only counted. */
+/** The other entries and periods of a day are only counted. */
 const maxMarks = 3;
 
 interface CalendarProps {
@@ -88,7 +91,7 @@ const dayClass =
 function Day({ date, ...props }: CalendarProps & { date: string }) {
   const { dayOf, nameOf, today } = props;
   const day = dayOf(date);
-  const { entries, otherContracts } = day;
+  const { entries, otherContracts, periods } = day;
   const isToday = date === today;
   const number = (
     <span
@@ -102,7 +105,7 @@ function Day({ date, ...props }: CalendarProps & { date: string }) {
   );
   const current = isToday ? { 'aria-current': 'date' as const } : {};
 
-  if (entries.length === 0 && otherContracts.length === 0) {
+  if (entries.length + otherContracts.length + periods.length === 0) {
     return (
       <Link
         to={newContractAddress(date)}
@@ -124,28 +127,37 @@ function Day({ date, ...props }: CalendarProps & { date: string }) {
       ].join(', '),
     ),
     ...otherContracts.map(({ employerId }) => `en contrat, ${nameOf(employerId)}`),
+    ...periods.map(({ kind }) => periodKindLabels[kind]),
   ].join(' ; ');
+  const done = isDone(date, today);
+  const marks = [
+    ...entries.map(({ entry, contract, state }) => (
+      <EntryMark
+        key={entry.id}
+        annexe={contract.annexe}
+        done={done}
+        payment={state}
+        name={nameOf(contract.employerId)}
+      />
+    )),
+    ...periods.map(({ id, kind }) => <PeriodMark key={id} kind={kind} done={done} />),
+  ];
   return (
     <Dialog>
       <DialogTrigger asChild>
         <button
           type="button"
           aria-label={description}
-          className={cn(dayClass, entries.length === 0 && contractDayColor)}
+          className={cn(
+            dayClass,
+            entries.length === 0 && otherContracts.length > 0 && contractDayColor,
+          )}
           {...current}
         >
           {number}
-          {entries.slice(0, maxMarks).map(({ entry, contract, state }) => (
-            <EntryMark
-              key={entry.id}
-              annexe={contract.annexe}
-              done={isDone(date, today)}
-              payment={state}
-              name={nameOf(contract.employerId)}
-            />
-          ))}
-          {entries.length > maxMarks && (
-            <span className="text-center text-xs sm:text-left">+{entries.length - maxMarks}</span>
+          {marks.slice(0, maxMarks)}
+          {marks.length > maxMarks && (
+            <span className="text-center text-xs sm:text-left">+{marks.length - maxMarks}</span>
           )}
         </button>
       </DialogTrigger>
@@ -161,7 +173,8 @@ interface DayDetailProps extends Omit<CalendarProps, 'dayOf'> {
   day: CalendarDay;
 }
 
-function DayDetail({ date, day: { entries, otherContracts }, nameOf, today }: DayDetailProps) {
+function DayDetail({ date, day, nameOf, today }: DayDetailProps) {
+  const { entries, otherContracts, periods } = day;
   const item = (key: string, contract: Contract, summary: string, payment?: ReactNode) => (
     <li key={key} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
       <div className="grid min-w-0 gap-1 text-sm">
@@ -192,10 +205,10 @@ function DayDetail({ date, day: { entries, otherContracts }, nameOf, today }: Da
       <DialogTitle className="first-letter:uppercase">{formatDay(date)}</DialogTitle>
       <DialogDescription>
         {entries.length === 0
-          ? 'Aucune date saisie ce jour, compris dans un contrat.'
+          ? `Aucune date saisie ce jour${otherContracts.length > 0 ? ', compris dans un contrat' : ''}.`
           : `${plural(entries.length, 'date saisie', 'dates saisies')} ce jour.`}
       </DialogDescription>
-      <ul aria-label="Contrats du jour" className="divide-y">
+      <ul aria-label="Contrats du jour" className="divide-y empty:hidden">
         {entries.map(({ entry, contract, state }) =>
           item(
             entry.id,
@@ -212,6 +225,32 @@ function DayDetail({ date, day: { entries, otherContracts }, nameOf, today }: Da
           ),
         )}
       </ul>
+      {periods.length > 0 && (
+        <ul aria-label="Absences et formations du jour" className="divide-y">
+          {periods.map(({ id, kind, startDate, endDate, hours }) => (
+            <li
+              key={id}
+              className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+            >
+              <div className="grid min-w-0 gap-1 text-sm">
+                <p className="font-medium">{periodKindLabels[kind]}</p>
+                <p className="text-muted-foreground">
+                  {formatPeriod(startDate, endDate)}
+                  {hours !== null && ` · ${formatDecimal(hours)} h`}
+                </p>
+              </div>
+              <Button asChild variant="outline" size="lg">
+                <Link
+                  to={periodAddress(id, monthOf(date))}
+                  aria-label={`Modifier ${periodKindLabels[kind]}`}
+                >
+                  Modifier
+                </Link>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
       <DialogFooter>
         <DialogClose asChild>
           <Button type="button" variant="outline" size="lg">

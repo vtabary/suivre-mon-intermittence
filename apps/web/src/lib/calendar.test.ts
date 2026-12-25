@@ -1,4 +1,4 @@
-import type { Contract } from '@smi/schemas';
+import type { Contract, CreditedPeriod } from '@smi/schemas';
 import { describe, expect, it } from 'vitest';
 import { listEntries } from '@/lib/payments';
 import { addMonths, addYears, indexDays, listWeeks, readMonth, readYear } from './calendar';
@@ -76,16 +76,28 @@ describe('indexDays', () => {
       },
     ],
   };
-  const dayOf = indexDays([contract], listEntries([contract], '2026-06-11'));
+  const period: CreditedPeriod = {
+    id: 'p',
+    kind: 'sickness',
+    startDate: '2026-06-12',
+    endDate: '2026-06-13',
+    hours: null,
+  };
+  const dayOf = indexDays([contract], listEntries([contract], '2026-06-11'), [period]);
 
   it.each([
-    ['2026-06-09', 0, 0],
-    ['2026-06-10', 1, 0],
-    ['2026-06-11', 0, 1],
-    ['2026-06-12', 0, 1],
-    ['2026-06-13', 0, 0],
-  ])('tells the entries of %s from the contracts in progress', (date, entries, others) => {
+    ['2026-06-09', 0, 0, 0],
+    ['2026-06-10', 1, 0, 0],
+    ['2026-06-11', 0, 1, 0],
+    ['2026-06-12', 0, 1, 1],
+    ['2026-06-13', 0, 0, 1],
+    ['2026-06-14', 0, 0, 0],
+  ])('tells apart what %s contains', (date, entries, others, periods) => {
     const day = dayOf(date);
-    expect([day.entries.length, day.otherContracts.length]).toEqual([entries, others]);
+    expect([day.entries.length, day.otherContracts.length, day.periods.length]).toEqual([
+      entries,
+      others,
+      periods,
+    ]);
   });
 });

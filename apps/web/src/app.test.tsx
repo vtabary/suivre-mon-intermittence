@@ -101,6 +101,7 @@ beforeEach(() => {
     'GET /api/account/sign-in-methods': () => Response.json(localMethods),
     'GET /api/profile': () => Response.json(profile),
     'GET /api/contracts': () => Response.json([]),
+    'GET /api/credited-periods': () => Response.json([]),
     'GET /api/employers': () => Response.json([]),
     'GET /api/sign-in-options': () => Response.json(signInOptions),
     'GET /api/admin/settings': () => Response.json(settings),
@@ -988,6 +989,39 @@ describe('contracts', () => {
       expect(dialog.getByText(/^Aucune date saisie ce jour/)).toBeDefined();
       const link = dialog.getByRole('link', { name: 'Ajouter un contrat' });
       expect(link.getAttribute('href')).toContain('date=2026-06-03');
+    });
+
+    it('shows the absences and the trainings, and comes back once one is changed', async () => {
+      const maternity = {
+        id: 'p',
+        kind: 'maternity',
+        startDate: '2026-06-02',
+        endDate: '2026-07-10',
+        hours: null,
+      };
+      answers['GET /api/credited-periods'] = () => Response.json([maternity]);
+      answers['PUT /api/credited-periods/p'] = () => Response.json(maternity);
+      renderApp('/calendrier?annee=2026');
+      const months = within(await screen.findByRole('list', { name: 'Mois' }));
+      expect(textOf(months.getByRole('link', { name: /juillet 2026/ }))).toContain('Maternité');
+      expect(textOf(months.getByRole('link', { name: /mai 2026/ }))).not.toContain('Maternité');
+      await userEvent.click(months.getByRole('link', { name: /juin 2026/ }));
+      // On the same day as a date, then as a contract.
+      expect(
+        screen.getByRole('button', { name: /^mardi 2 juin 2026.*Théâtre.*; Maternité$/ }),
+      ).toBeDefined();
+      expect(
+        screen.getByRole('button', { name: /^mercredi 3 juin.*en contrat.*; Maternité$/ }),
+      ).toBeDefined();
+      await userEvent.click(
+        screen.getByRole('button', { name: 'vendredi 12 juin 2026 ; Maternité' }),
+      );
+      const dialog = within(screen.getByRole('dialog'));
+      expect(dialog.getByText('Aucune date saisie ce jour.')).toBeDefined();
+      await userEvent.click(dialog.getByRole('link', { name: 'Modifier Maternité' }));
+      expect(await screen.findByRole('link', { name: 'Retour au calendrier' })).toBeDefined();
+      await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+      expect(await screen.findByRole('heading', { name: 'juin 2026' })).toBeDefined();
     });
 
     it('sums up the month, past dates apart from the others', async () => {

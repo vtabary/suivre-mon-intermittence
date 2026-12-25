@@ -16,7 +16,7 @@ Vos choix : Capacitor (mobile) + Tauri (desktop), consultation hors ligne, compt
 
 - **Paiement des dates** : chaque date est « à payer » ou « payée le … ». Marquage possible sur plusieurs dates à la fois, filtre des impayés, total restant dû par employeur. Une date peut être payée avant d'être travaillée. « À payer » est en gris jusqu'à la fin du contrat, puis en rouge ; « payé » est en vert.
 - **Annexe de la prochaine année indemnisée** : affichée sur le tableau de bord avec la répartition des heures (ex. « Annexe 10 : 320 h, annexe 8 : 210 h »). Deux valeurs si elles diffèrent : selon les dates faites, et selon les dates faites + prévues. Mention « provisoire » tant que les 507 h ne sont pas atteintes. L'égalité n'est pas traitée par le guide : signalée, sans trancher.
-- **Calendrier** : vues mois et année, dates passées et à venir distinguées, repères d'annexe, de paiement et de date anniversaire, totaux du mois. Un clic ouvre la date ou en crée une.
+- **Calendrier** : vues mois et année, dates passées et à venir distinguées, absences et formations, repères d'annexe, de paiement et de date anniversaire, totaux du mois. Un clic ouvre la date ou en crée une.
 - **Écran d'administration** : interrupteurs « inscriptions libres » (comptes locaux) et « inscription par OIDC », désactivés par défaut, création, copie et révocation des liens d'invitation, liste et désactivation des comptes. Sans SMTP configuré, le lien est à transmettre soi-même.
 - **Connexion OIDC** : en plus des comptes locaux, pour un fournisseur compatible (Authentik, Authelia, Keycloak…).
   - Un fournisseur par instance, configuré par variables d'environnement (adresse, identifiant client, secret, libellé du bouton). L'écran d'administration affiche son état, jamais le secret.
@@ -228,6 +228,7 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Estimer et afficher le coût employeur estimé après saisie du brut, ainsi que le net
 - Ajouter des écrans de configuration lors du premier accès (identifiants bdd, smtp, compte administrateur)
 - Ajouter un accès rapide aux dates et un rappel avec un calendrier présent dans le menu (ex: https://ui.shadcn.com/blocks/sidebar#sidebar-12)
+- Ajouter la possibilité de créer une absence ou une formation depuis le calendrier au même titre qu'un contrat
 
 ## Fichiers clés à créer
 

@@ -1,8 +1,9 @@
-import type { Annexe } from '@smi/schemas';
+import type { Annexe, CreditedPeriodKind } from '@smi/schemas';
 import { cn } from 'cn';
 import { CircleAlertIcon, CircleCheckIcon, CircleIcon } from 'lucide-react';
 import { annexeColors } from '@/components/contract-badges';
 import { annexeLabels } from '@/lib/contracts';
+import { periodKindLabels } from '@/lib/credited-periods';
 import type { PaymentState } from '@/lib/payments';
 
 const shortAnnexes: Record<Annexe, string> = {
@@ -12,13 +13,33 @@ const shortAnnexes: Record<Annexe, string> = {
   general: 'Gén',
 };
 
-/** Color of an annexe: filled once the work is done, only outlined until then. */
-export const markColors = (annexe: Annexe, done: boolean) =>
+const shortKinds: Record<CreditedPeriodKind, string> = {
+  sickness: 'Mal',
+  contractSickness: 'Mal',
+  maternity: 'Mat',
+  adoption: 'Ado',
+  workAccident: 'AT',
+  longTermIllness: 'ALD',
+  training: 'For',
+};
+
+const absenceColor = 'bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100';
+const trainingColor = 'bg-teal-100 text-teal-900 dark:bg-teal-900 dark:text-teal-100';
+
+/** Filled once the day is over, only outlined until then. */
+const fillColors = (color: string, done: boolean) =>
   cn(
     'border bg-secondary text-secondary-foreground',
-    annexeColors[annexe],
+    color,
     done ? 'border-transparent' : 'border-dashed border-current bg-transparent dark:bg-transparent',
   );
+
+export const markColors = (annexe: Annexe, done: boolean) => fillColors(annexeColors[annexe], done);
+export const periodColors = (kind: CreditedPeriodKind, done: boolean) =>
+  fillColors(kind === 'training' ? trainingColor : absenceColor, done);
+
+const markClass =
+  'flex min-w-0 items-center justify-center gap-0.5 rounded-sm px-0.5 text-[0.6875rem] leading-4 font-medium max-[359px]:gap-px max-[359px]:px-0 max-[359px]:text-[0.625rem] sm:justify-start sm:gap-1 sm:px-1 sm:text-xs';
 
 const paymentIcons = {
   paid: [CircleCheckIcon, 'text-green-700 dark:text-green-300'],
@@ -42,15 +63,20 @@ interface EntryMarkProps {
 /** Entry in a day of the calendar. The day itself describes it to screen readers. */
 export function EntryMark({ annexe, done, payment, name }: EntryMarkProps) {
   return (
-    <span
-      className={cn(
-        'flex min-w-0 items-center justify-center gap-0.5 rounded-sm px-0.5 text-[0.6875rem] leading-4 font-medium max-[359px]:gap-px max-[359px]:px-0 max-[359px]:text-[0.625rem] sm:justify-start sm:gap-1 sm:px-1 sm:text-xs',
-        markColors(annexe, done),
-      )}
-    >
+    <span className={cn(markClass, markColors(annexe, done))}>
       {payment && <PaymentIcon state={payment} />}
       <span className="shrink-0">{shortAnnexes[annexe]}</span>
       {name !== undefined && <span className="hidden truncate font-normal sm:inline">{name}</span>}
+    </span>
+  );
+}
+
+/** Absence or training in a day of the calendar. Its whole name needs more room. */
+export function PeriodMark({ kind, done }: { kind: CreditedPeriodKind; done: boolean }) {
+  return (
+    <span className={cn(markClass, periodColors(kind, done))}>
+      <span className="sm:hidden">{shortKinds[kind]}</span>
+      <span className="hidden truncate sm:inline">{periodKindLabels[kind]}</span>
     </span>
   );
 }
@@ -75,6 +101,12 @@ export function CalendarLegend() {
         <li key={annexe}>
           <EntryMark annexe={annexe} done />
           {annexeLabels[annexe]}
+        </li>
+      ))}
+      {(['maternity', 'training'] as const).map((kind) => (
+        <li key={kind}>
+          <span aria-hidden="true" className={cn('h-4 w-6 rounded-sm', periodColors(kind, true))} />
+          {kind === 'training' ? 'Formation' : 'Absence'}
         </li>
       ))}
       <li>

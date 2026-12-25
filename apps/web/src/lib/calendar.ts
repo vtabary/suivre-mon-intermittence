@@ -4,8 +4,10 @@ import {
   contractDateMin,
   countDays,
   type Contract,
+  type CreditedPeriod,
 } from '@smi/schemas';
 import { newContractPath } from '@/lib/contracts';
+import { creditedPeriodsPath } from '@/lib/credited-periods';
 import type { ContractEntry } from '@/lib/payments';
 
 export const calendarPath = '/calendrier';
@@ -85,26 +87,47 @@ export const readContractParams = (params: URLSearchParams) => ({
   date: readDate(params.get(contractParams.date) ?? ''),
 });
 
+/** In the address of the periods: the one to change. */
+const periodParam = 'periode';
+
+/** Address of a period to change, which then goes back to the calendar. */
+export const periodAddress = (id: string, month: string) => ({
+  pathname: creditedPeriodsPath,
+  search: `?${new URLSearchParams({ [periodParam]: id, [contractParams.month]: month }).toString()}`,
+});
+
+export const readPeriodParams = (params: URLSearchParams) => ({
+  id: params.get(periodParam),
+  month: readMonth(params.get(contractParams.month)),
+});
+
 /** What a day of the calendar shows. */
 export interface CalendarDay {
   entries: ContractEntry[];
   /** Contracts in progress that have no entry on that day. */
   otherContracts: Contract[];
+  /** Absences and trainings. */
+  periods: CreditedPeriod[];
 }
 
 /** Gives access to what each day shows. */
-export function indexDays(contracts: Contract[], entries: ContractEntry[]) {
+export function indexDays(
+  contracts: Contract[],
+  entries: ContractEntry[],
+  periods: CreditedPeriod[],
+) {
   const byDate = Map.groupBy(entries, ({ entry }) => entry.date);
+  const includes = (one: { startDate: string; endDate: string }, date: string) =>
+    one.startDate <= date && one.endDate >= date;
   return (date: string): CalendarDay => {
     const found = byDate.get(date) ?? [];
     return {
       entries: found,
       otherContracts: contracts.filter(
         (contract) =>
-          contract.startDate <= date &&
-          contract.endDate >= date &&
-          !found.some((one) => one.contract.id === contract.id),
+          includes(contract, date) && !found.some((one) => one.contract.id === contract.id),
       ),
+      periods: periods.filter((period) => includes(period, date)),
     };
   };
 }

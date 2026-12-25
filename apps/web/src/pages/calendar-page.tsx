@@ -1,4 +1,4 @@
-import type { Contract, Employer } from '@smi/schemas';
+import type { Contract, CreditedPeriod, Employer } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
@@ -26,6 +26,7 @@ import {
   yearOf,
 } from '@/lib/calendar';
 import { contractsQuery, summarizeWork } from '@/lib/contracts';
+import { creditedPeriodsQuery } from '@/lib/credited-periods';
 import { formatMonth, today } from '@/lib/date';
 import { employersQuery } from '@/lib/employers';
 import { describeGross, listEntries, sumUp, type ContractEntry } from '@/lib/payments';
@@ -34,13 +35,18 @@ import { describeGross, listEntries, sumUp, type ContractEntry } from '@/lib/pay
 export function CalendarPage() {
   const contracts = useQuery(contractsQuery);
   const employers = useQuery(employersQuery);
-  const error = contracts.error ?? employers.error;
+  const periods = useQuery(creditedPeriodsQuery);
+  const error = contracts.error ?? employers.error ?? periods.error;
   return (
     <Page title="Calendrier">
       <div className="grid gap-6">
         {error && <FormError>{describeError(error)}</FormError>}
-        {contracts.data && employers.data ? (
-          <CalendarViews contracts={contracts.data} employers={employers.data} />
+        {contracts.data && employers.data && periods.data ? (
+          <CalendarViews
+            contracts={contracts.data}
+            employers={employers.data}
+            periods={periods.data}
+          />
         ) : (
           !error && <Loading />
         )}
@@ -49,7 +55,13 @@ export function CalendarPage() {
   );
 }
 
-function CalendarViews({ contracts, employers }: { contracts: Contract[]; employers: Employer[] }) {
+interface CalendarViewsProps {
+  contracts: Contract[];
+  employers: Employer[];
+  periods: CreditedPeriod[];
+}
+
+function CalendarViews({ contracts, employers, periods }: CalendarViewsProps) {
   const [params] = useSearchParams();
   const titleId = useId();
   const now = today();
@@ -62,7 +74,7 @@ function CalendarViews({ contracts, employers }: { contracts: Contract[]; employ
   const all = listEntries(contracts, now);
   const entries = all.filter(({ entry }) => entry.date.startsWith(`${period}-`));
   const names = new Map(employers.map(({ id, name }) => [id, name]));
-  const dayOf = indexDays(contracts, all);
+  const dayOf = indexDays(contracts, all, periods);
 
   const move = (count: number) => {
     if (year === undefined) {
@@ -125,7 +137,13 @@ function CalendarViews({ contracts, employers }: { contracts: Contract[]; employ
               <CalendarLegend />
             </>
           ) : (
-            <YearCalendar year={year} entries={entries} dayOf={dayOf} today={now} />
+            <YearCalendar
+              year={year}
+              entries={entries}
+              periods={periods}
+              dayOf={dayOf}
+              today={now}
+            />
           )}
         </CardContent>
       </Card>

@@ -26,6 +26,23 @@ test('adds a training, changes it, then deletes it', async ({ page }, testInfo) 
   await page.reload();
   await expect(item).not.toContainText('32,5 h');
 
+  // On the calendar, even on the narrowest screens.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(`/calendrier?mois=${year}-09`);
+  const days = page.getByRole('button', { name: /; Maternité$/ });
+  await expect(days).toHaveCount(5);
+  const marks = `[...document.querySelectorAll('td button > span')]`;
+  expect(await page.evaluate(`${marks}.every((one) => one.scrollWidth <= one.clientWidth)`)).toBe(
+    true,
+  );
+  if (size) await page.setViewportSize(size);
+  await days.first().click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Modifier Maternité' }).click();
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page).toHaveURL(`/calendrier?mois=${year}-09`);
+
+  await page.goto('/contrats/absences');
   await item.getByRole('button', { name: 'Supprimer' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer' }).click();
   await expect(item).toHaveCount(0);

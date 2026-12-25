@@ -1,6 +1,7 @@
+import type { CreditedPeriod } from '@smi/schemas';
 import { cn } from 'cn';
 import { Link } from 'react-router';
-import { contractDayColor, markColors } from '@/components/calendar-marks';
+import { contractDayColor, markColors, periodColors } from '@/components/calendar-marks';
 import {
   isDone,
   listMonths,
@@ -10,23 +11,32 @@ import {
   type CalendarDay,
 } from '@/lib/calendar';
 import { summarizeWork } from '@/lib/contracts';
+import { periodKindLabels } from '@/lib/credited-periods';
 import { formatMonth } from '@/lib/date';
 import { filterEntries, plural, type ContractEntry } from '@/lib/payments';
 
 interface YearCalendarProps {
   year: string;
   entries: ContractEntry[];
+  periods: CreditedPeriod[];
   dayOf: (date: string) => CalendarDay;
   today: string;
 }
 
 /** Overview of the months of a year, which open one by one. */
-export function YearCalendar({ year, entries, dayOf, today }: YearCalendarProps) {
+export function YearCalendar({ year, entries, periods, dayOf, today }: YearCalendarProps) {
   return (
     <ul aria-label="Mois" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
       {listMonths(year).map((month) => {
         const own = entries.filter(({ entry }) => monthOf(entry.date) === month);
         const lateCount = filterEntries(own, { state: 'late' }).length;
+        const kinds = new Set(
+          periods
+            .filter(
+              ({ startDate, endDate }) => monthOf(startDate) <= month && monthOf(endDate) >= month,
+            )
+            .map(({ kind }) => periodKindLabels[kind]),
+        );
         return (
           <li key={month}>
             <Link
@@ -46,6 +56,9 @@ export function YearCalendar({ year, entries, dayOf, today }: YearCalendarProps)
               <span className="mt-auto text-xs text-muted-foreground">
                 {own.length === 0 ? 'Aucune date' : summarizeWork(own.map(({ entry }) => entry))}
               </span>
+              {kinds.size > 0 && (
+                <span className="text-xs text-muted-foreground">{[...kinds].join(' · ')}</span>
+              )}
               {lateCount > 0 && (
                 <span className="text-xs font-medium text-red-700 dark:text-red-300">
                   {plural(lateCount, 'date reste', 'dates restent')} à payer
@@ -65,15 +78,19 @@ interface SmallDayProps extends Pick<YearCalendarProps, 'dayOf' | 'today'> {
 
 function SmallDay({ date, dayOf, today }: SmallDayProps) {
   if (date === undefined) return <span />;
-  const { entries, otherContracts } = dayOf(date);
+  const { entries, otherContracts, periods } = dayOf(date);
   const annexe = entries[0]?.contract.annexe;
+  const kind = periods[0]?.kind;
+  const done = isDone(date, today);
   return (
     <span
       className={cn(
         'relative flex aspect-square items-center justify-center rounded-sm text-[0.625rem] sm:text-xs',
-        annexe === undefined
-          ? otherContracts.length > 0 && contractDayColor
-          : markColors(annexe, isDone(date, today)),
+        annexe !== undefined
+          ? markColors(annexe, done)
+          : kind !== undefined
+            ? periodColors(kind, done)
+            : otherContracts.length > 0 && contractDayColor,
         date === today && 'font-bold underline underline-offset-2',
       )}
     >
