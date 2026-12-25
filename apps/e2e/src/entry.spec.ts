@@ -2,7 +2,7 @@ import { expect, test } from './test.ts';
 
 test('fills in the profile', async ({ page }) => {
   await page.goto('/reglages');
-  await page.getByLabel('Date de naissance').fill('1985-04-12');
+  await page.getByRole('textbox', { name: 'Date de naissance' }).fill('1985-04-12');
   await page.getByRole('radio', { name: 'Taux réduit' }).click();
   const alsaceMoselle = page.getByRole('switch', { name: 'Alsace-Moselle' });
   await alsaceMoselle.setChecked(true);
@@ -14,7 +14,7 @@ test('fills in the profile', async ({ page }) => {
   await expect(page.getByText('Profil enregistré.')).toBeHidden();
 
   await page.reload();
-  await expect(page.getByLabel('Date de naissance')).toHaveValue('1985-04-12');
+  await expect(page.getByRole('textbox', { name: 'Date de naissance' })).toHaveValue('12/04/1985');
   await expect(page.getByRole('radio', { name: 'Taux réduit' })).toBeChecked();
   await expect(alsaceMoselle).toBeChecked();
 });

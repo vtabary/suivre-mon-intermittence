@@ -1,7 +1,8 @@
 import { birthDateMin, profileSchema } from '@smi/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Field, FormError, RadioField, readField, SwitchField } from '@/components/form';
+import { DateField } from '@/components/date-field';
+import { FormError, RadioField, readField, SwitchField } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { describeError } from '@/lib/api';
@@ -54,10 +55,9 @@ export function ProfileCard() {
               if (values.success) mutate(values.data);
             }}
           >
-            <Field
+            <DateField
               label="Date de naissance (facultatif)"
               name="birthDate"
-              type="date"
               required={false}
               autoComplete="bday"
               min={birthDateMin}

@@ -14,6 +14,7 @@ import {
 } from '@smi/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { DateField } from '@/components/date-field';
 import { DuplicationButton } from '@/components/duplication-button';
 import { Field, FormError, SelectField, SwitchField } from '@/components/form';
 import { Button } from '@/components/ui/button';
@@ -214,24 +215,22 @@ export function ContractForm({
         }}
       />
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field
+        <DateField
           label="Début du contrat"
-          type="date"
           min={contractDateMin}
           max={contractDateMax}
           value={draft.startDate}
-          onChange={(event) => {
-            changeStart(event.target.value);
+          onChange={(date) => {
+            changeStart(date);
           }}
         />
-        <Field
+        <DateField
           label="Fin du contrat"
-          type="date"
           min={draft.startDate || contractDateMin}
           max={contractDateMax}
           value={draft.endDate}
-          onChange={(event) => {
-            change({ endDate: event.target.value });
+          onChange={(date) => {
+            change({ endDate: date });
           }}
         />
       </div>
@@ -313,15 +312,14 @@ function EntryFields({
   return (
     <fieldset className="grid min-w-0 gap-5 rounded-lg border p-4">
       <legend className="px-1 font-medium">{title}</legend>
-      <Field
+      <DateField
         label="Date"
-        type="date"
         autoFocus={autoFocus}
         min={startDate || contractDateMin}
         max={endDate || contractDateMax}
         value={entry.date}
-        onChange={(event) => {
-          onChange({ date: event.target.value });
+        onChange={(date) => {
+          onChange({ date });
         }}
       />
       {annexe === '10' && (

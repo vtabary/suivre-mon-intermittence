@@ -1,3 +1,5 @@
+import { civilDateSchema } from '@smi/schemas';
+
 const dateTimeFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
 
 /** Writes an instant sent by the server in the time zone of the device. */
@@ -25,3 +27,23 @@ export const toCivilDate = (date: Date) =>
     String(date.getMonth() + 1).padStart(2, '0'),
     String(date.getDate()).padStart(2, '0'),
   ].join('-');
+
+/** Writes a civil date as it is typed: DD/MM/YYYY. An empty text stays empty. */
+export const writeDate = (civilDate: string) => civilDate.split('-').reverse().join('/');
+
+/** Reads a date typed as DD/MM/YYYY. Returns an empty text when it is incomplete or impossible. */
+export function readTypedDate(text: string): string {
+  const [, day = '', month = '', year = ''] = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text) ?? [];
+  const date = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  return civilDateSchema.safeParse(date).data ?? '';
+}
+
+/** Adds the slashes to a date being typed. Also understands a pasted civil date. */
+export function completeTypedDate(text: string): string {
+  const compact = text.trim();
+  if (civilDateSchema.safeParse(compact).success) return writeDate(compact);
+  return compact
+    .replace(/[\s./-]+/g, '/')
+    .replace(/^(\d{2})(\d)/, '$1/$2')
+    .replace(/^(\d{2}\/\d{2})(\d)/, '$1/$2');
+}

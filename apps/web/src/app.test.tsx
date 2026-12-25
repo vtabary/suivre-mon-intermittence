@@ -441,7 +441,7 @@ describe('contracts', () => {
     await userEvent.selectOptions(await screen.findByLabelText('Employeur'), 'Théâtre');
     await userEvent.type(screen.getByLabelText('Libellé (facultatif)'), 'L’Avare');
     setDate('Début du contrat', '2026-06-01');
-    expect(screen.getByLabelText<HTMLInputElement>('Date').value).toBe('2026-06-01');
+    expect(screen.getByLabelText<HTMLInputElement>('Date').value).toBe('01/06/2026');
     await userEvent.type(screen.getByLabelText('Brut en euros (facultatif)'), '150,50');
     await save();
 
@@ -533,6 +533,15 @@ describe('contracts', () => {
     });
   });
 
+  it('refuses a date outside the contract', async () => {
+    answers['GET /api/contracts'] = () => Response.json([contract]);
+    renderApp('/contrats/c1');
+    await screen.findByLabelText('Début du contrat');
+    setDate('Date', '2026-06-03');
+    const [first] = screen.getAllByLabelText<HTMLInputElement>('Date');
+    expect(first?.validationMessage).toBe('La date doit être le 02/06/2026 ou avant.');
+  });
+
   it('duplicates a date within the contract, even on the same day', async () => {
     answers['GET /api/contracts'] = () => Response.json([contract]);
     answers['PUT /api/contracts/c1'] = () => Response.json(contract);
@@ -622,6 +631,30 @@ describe('contracts', () => {
       expect(field('Libellé').closest('details')?.open).toBe(true);
     });
 
+    it('applies a date chosen in the calendar', async () => {
+      renderApp('/contrats?du=2026-06-02');
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Ouvrir le calendrier : À partir du' }),
+      );
+      await userEvent.click(screen.getByRole('button', { name: / 3 juin 2026/ }));
+      expect(await screen.findByText('Aucun contrat ne correspond à ces filtres.')).toBeDefined();
+      expect(field('À partir du').value).toBe('03/06/2026');
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('waits for a whole date', async () => {
+      renderApp('/contrats?du=2026-06-02');
+      const from = await screen.findByLabelText<HTMLInputElement>('À partir du');
+      await userEvent.clear(from);
+      await userEvent.type(from, '0306202');
+      expect(from.value).toBe('03/06/202');
+      expect(from.validationMessage).toContain('jj/mm/aaaa');
+      expect(screen.getByLabelText('Vos contrats')).toBeDefined();
+      await userEvent.type(from, '6');
+      expect(await screen.findByText('Aucun contrat ne correspond à ces filtres.')).toBeDefined();
+      expect(from.validationMessage).toBe('');
+    });
+
     it('is still there after a change', async () => {
       renderApp('/contrats?employeur=a&du=2026-06-02');
       await userEvent.click(await screen.findByRole('link', { name: /Modifier Théâtre/ }));
@@ -629,7 +662,7 @@ describe('contracts', () => {
       await save();
       expect(await screen.findByText('1 sur 2 contrats')).toBeDefined();
       expect(field('Employeur').value).toBe('a');
-      expect(field('À partir du').value).toBe('2026-06-02');
+      expect(field('À partir du').value).toBe('02/06/2026');
     });
   });
 

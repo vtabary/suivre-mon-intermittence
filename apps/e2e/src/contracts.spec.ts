@@ -13,8 +13,8 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await page.getByLabel('Employeur').selectOption(employer);
   await page.getByLabel('Libellé').fill('L’École des femmes');
   await page.getByLabel('Annexe').selectOption('Annexe 10 (artistes)');
-  await page.getByLabel('Début du contrat').fill('2026-06-01');
-  await expect(page.getByLabel('Date', { exact: true })).toHaveValue('2026-06-01');
+  await page.getByRole('textbox', { name: 'Début du contrat' }).fill('2026-06-01');
+  await expect(page.getByLabel('Date', { exact: true })).toHaveValue('01/06/2026');
   await page.getByLabel('Brut en euros').fill('150,50');
   // The form fits the width of the screen.
   expect(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(
@@ -40,7 +40,16 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await page.getByRole('link', { name: 'Contrats' }).click();
 
   await item.getByRole('link', { name: 'Modifier' }).click();
-  await page.getByLabel('Fin du contrat').fill('2026-06-02');
+  await page.getByRole('textbox', { name: 'Fin du contrat' }).fill('');
+  await page.getByRole('button', { name: 'Ouvrir le calendrier : Fin du contrat' }).click();
+  const picker = page.getByRole('dialog', { name: 'Calendrier : Fin du contrat' });
+  await picker.getByRole('combobox', { name: "Choisir l'année" }).selectOption('2026');
+  await picker.getByRole('combobox', { name: 'Choisir le mois' }).selectOption('juin');
+  await picker
+    .getByRole('button', { name: /2 juin 2026/ })
+    .first()
+    .click();
+  await expect(page.getByRole('textbox', { name: 'Fin du contrat' })).toHaveValue('02/06/2026');
   await page.getByRole('button', { name: 'Ajouter une date' }).click();
   const second = page.getByRole('group', { name: 'Date 2' });
   await expect(second.getByLabel('Date', { exact: true })).toBeFocused();
@@ -54,7 +63,7 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
 
   // Several dates at once, in the calendar.
   await item.getByRole('link', { name: 'Modifier' }).click();
-  await page.getByLabel('Fin du contrat').fill('2026-06-30');
+  await page.getByRole('textbox', { name: 'Fin du contrat' }).fill('2026-06-30');
   await page.getByRole('button', { name: 'Dupliquer : Date 1' }).click();
   const calendar = page.getByRole('dialog');
   await calendar.getByRole('button', { name: /12 juin 2026/ }).click();
@@ -76,15 +85,14 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await page.getByLabel('Libellé').pressSequentially('ecole');
   await expect(page).toHaveURL(/libelle=ecole/);
   await expect(item).toContainText('L’École des femmes');
-  // Typed digit by digit, which the filter must not disturb. The browser follows the language of the
-  // system: the day and the month are the same, since either can come first.
-  await page.getByLabel('À partir du').pressSequentially('07072026');
-  await expect(page.getByLabel('À partir du')).toHaveValue('2026-07-07');
+  // Typed digit by digit, which the filter must not disturb.
+  await page.getByRole('textbox', { name: 'À partir du' }).pressSequentially('07072026');
+  await expect(page.getByRole('textbox', { name: 'À partir du' })).toHaveValue('07/07/2026');
   await expect(page.getByText('Aucun contrat ne correspond à ces filtres.')).toBeVisible();
-  await page.getByLabel('À partir du').fill('2026-06-02');
+  await page.getByRole('textbox', { name: 'À partir du' }).fill('2026-06-02');
   await expect(item).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel('À partir du')).toHaveValue('2026-06-02');
+  await expect(page.getByRole('textbox', { name: 'À partir du' })).toHaveValue('02/06/2026');
   await expect(item).toBeVisible();
   await page.getByRole('link', { name: 'Effacer les filtres' }).click();
   await expect(page).toHaveURL('/contrats');
