@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@better-auth/passkey": "^1.7.31",
+    "@smi/rules": "workspace:*",
     "@smi/schemas": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
     "better-auth": "^1.7.31",

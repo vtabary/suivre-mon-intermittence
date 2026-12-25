@@ -1,6 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import { choose, expect, test } from './test.ts';
 
-test('marks several dates as paid', async ({ page }, testInfo) => {
+test('marks several dates as paid, then exports them', async ({ page }, testInfo) => {
   // Every test project uses the same account.
   const name = `Compagnie ${testInfo.project.name}`;
   const day = { basis: 'day', hours: null, rehearsal: false, grossCents: 15_050 };
@@ -53,6 +54,23 @@ test('marks several dates as paid', async ({ page }, testInfo) => {
   await dates.first().getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Remettre à payer' }).click();
   await expect(due.filter({ hasText: name })).toContainText('1 date · 150,50 € brut');
+
+  await page.goto('/contrats');
+  await page.getByRole('link', { name: 'Exporter les dates' }).click();
+  await page.getByRole('textbox', { name: 'À partir du' }).fill('2026-06-02');
+  await page.getByRole('textbox', { name: 'Jusqu’au' }).fill('2026-06-02');
+  await choose(page, 'Employeur', name);
+  expect(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(
+    true,
+  );
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Télécharger le fichier CSV' }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe('cachets-du-2026-06-02-au-2026-06-02.csv');
+  expect(await readFile(await download.path(), 'utf8')).toBe(
+    '\uFEFFDate;Employeur;Libellé;Base;Répétition;Heures;Annexe;Brut (€);Payé le\r\n' +
+      `02/06/2026;${name};;Cachet;Non;12;Annexe 10 (artistes);150,5;\r\n`,
+  );
 
   await page.request.delete(`/api/contracts/${id}`, { headers });
   await page.request.delete(`/api/employers/${employerId}`, { headers });

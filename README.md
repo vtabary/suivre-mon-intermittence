@@ -10,7 +10,7 @@ Une application Android, iOS et desktop permet également d'accéder aux fonctio
 
 ## Installation
 
-L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité, protéger son compte par une double authentification ou des passkeys, envoyer des e-mails, saisir son profil, ses employeurs et ses contrats, suivre les paiements, et voir ses dates dans un calendrier, mais les calculs ne sont pas encore disponibles.
+L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité, protéger son compte par une double authentification ou des passkeys, envoyer des e-mails, saisir son profil, ses employeurs et ses contrats, suivre les paiements, voir ses dates dans un calendrier et les exporter, mais les calculs ne sont pas encore disponibles.
 
 Depuis une copie du dépôt :
 
@@ -241,6 +241,15 @@ Dans la liste des contrats, « Payé » (en vert) signale que toutes les dates l
 - Les autres jours d'un contrat, sans date saisie, sont grisés : par exemple quand des heures couvrent plusieurs jours.
 - Dans la vue « Année », un point rouge signale une date d'un contrat passé qui reste à payer. Cliquer sur un mois l'ouvre.
 - Les totaux séparent les dates passées des autres. Ils additionnent ce qui a été saisi, cachets d'un côté et heures de l'autre : ce ne sont pas encore les heures retenues pour les 507 h.
+
+### Export des dates
+
+**« Exporter les dates »**, dans la page « Contrats », télécharge un fichier CSV, qui s'ouvre directement avec LibreOffice ou Excel en français.
+
+- La période, bornes incluses, l'employeur, l'annexe et le paiement sont facultatifs : sans eux, toutes les dates sont exportées. Quand des heures couvrent plusieurs jours, c'est le premier qui compte.
+- Le fichier a une ligne par date, de la plus ancienne à la plus récente : date, employeur, libellé du contrat, base (cachet ou heures), répétition (oui ou non), heures, annexe, brut en euros et jour du paiement. Une case vide signale un contrat sans libellé, un brut à compléter ou une date à payer.
+- Un cachet compte pour 12 h. Les heures sont celles saisies, avant les plafonds mensuels : ce ne sont pas encore les heures retenues pour les 507 h.
+- Un nom d'employeur ou un libellé qui commence par `=`, `+`, `-` ou `@` est précédé d'une apostrophe, pour que le tableur ne le prenne pas pour une formule.
 
 ### Confidentialité
 

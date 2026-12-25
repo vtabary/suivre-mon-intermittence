@@ -14,6 +14,7 @@ import {
   filterEntries,
   listLate,
   listEntries,
+  paymentStateLabels,
   savePayment,
   plural,
   sumUp,
@@ -155,9 +156,9 @@ function EntryList({ entries, employers }: { entries: ContractEntry[]; employers
           required={false}
           value={stateValue}
           options={[
-            ['', 'À payer, contrat passé'],
-            ['a-venir', 'À payer, contrat en cours ou à venir'],
-            ['payees', 'Payées'],
+            ['', paymentStateLabels.late],
+            ['a-venir', paymentStateLabels.upcoming],
+            ['payees', paymentStateLabels.paid],
             ['toutes', 'Toutes'],
           ]}
           onValueChange={(value) => {

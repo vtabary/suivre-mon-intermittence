@@ -3,6 +3,7 @@ import type { RouteObject } from 'react-router';
 import { SessionGate } from '@/layout/session-gate';
 import { calendarPath } from '@/lib/calendar';
 import { contractsPath, newContractPath } from '@/lib/contracts';
+import { exportPath } from '@/lib/export';
 import { forgottenPasswordPath } from '@/lib/password-resets';
 import { paymentsPath } from '@/lib/payments';
 import { registrationPath } from '@/lib/session';
@@ -12,6 +13,7 @@ import { ContractPage } from '@/pages/contract-page';
 import { ContractsPage } from '@/pages/contracts-page';
 import { EmailConfirmationPage } from '@/pages/email-confirmation-page';
 import { EmployersPage } from '@/pages/employers-page';
+import { ExportPage } from '@/pages/export-page';
 import { ForgottenPasswordPage } from '@/pages/forgotten-password-page';
 import { HomePage } from '@/pages/home-page';
 import { InvitationPage } from '@/pages/invitation-page';
@@ -36,6 +38,7 @@ export const routes: RouteObject[] = [
       { path: contractsPath, Component: ContractsPage },
       { path: newContractPath, Component: ContractPage },
       { path: paymentsPath, Component: PaymentsPage },
+      { path: exportPath, Component: ExportPage },
       { path: `${contractsPath}/:id`, Component: ContractPage },
       { path: '/employeurs', Component: EmployersPage },
       { path: '/reglages', Component: SettingsPage },

@@ -1,4 +1,4 @@
-import type { Contract, Employer, PaymentRequest, WorkEntry } from '@smi/schemas';
+import type { Annexe, Contract, Employer, PaymentRequest, WorkEntry } from '@smi/schemas';
 import { send } from '@/lib/api';
 import { contractsPath, isPast } from '@/lib/contracts';
 import { formatCents } from '@/lib/number';
@@ -7,6 +7,12 @@ export const paymentsPath = `${contractsPath}/paiements`;
 
 /** What is not paid is late once the contract is over, and upcoming until then. */
 export type PaymentState = 'paid' | 'late' | 'upcoming';
+
+export const paymentStateLabels: Record<PaymentState, string> = {
+  late: 'À payer, contrat passé',
+  upcoming: 'À payer, contrat en cours ou à venir',
+  paid: 'Payées',
+};
 
 export const savePayment = (body: PaymentRequest) => send('/api/payments', { method: 'PUT', body });
 
@@ -36,17 +42,24 @@ export const listEntries = (contracts: Contract[], today: string): ContractEntry
 export const paymentOfContract = (contract: Contract, today: string): PaymentState =>
   contract.entries.every(({ paidOn }) => paidOn !== null) ? 'paid' : unpaidState(contract, today);
 
-export interface PaymentFilter {
+/** What the entries must match. A missing criterion accepts all of them. */
+export interface EntryFilter {
   employerId?: string | undefined;
-  /** Any state when it is missing. */
+  annexe?: Annexe | undefined;
   state?: PaymentState | undefined;
+  /** Bounds of the dates, both included. */
+  from?: string | undefined;
+  to?: string | undefined;
 }
 
-export const filterEntries = (entries: ContractEntry[], filter: PaymentFilter) =>
+export const filterEntries = (entries: ContractEntry[], filter: EntryFilter) =>
   entries.filter(
-    ({ contract, state }) =>
+    ({ entry, contract, state }) =>
       (filter.employerId === undefined || contract.employerId === filter.employerId) &&
-      (filter.state === undefined || state === filter.state),
+      (filter.annexe === undefined || contract.annexe === filter.annexe) &&
+      (filter.state === undefined || state === filter.state) &&
+      (filter.from === undefined || entry.date >= filter.from) &&
+      (filter.to === undefined || entry.date <= filter.to),
   );
 
 export interface Total {

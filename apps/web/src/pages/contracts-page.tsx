@@ -20,6 +20,7 @@ import {
 } from '@/lib/contracts';
 import { formatPeriod, today } from '@/lib/date';
 import { employersQuery } from '@/lib/employers';
+import { exportPath } from '@/lib/export';
 import { paymentOfContract, paymentsPath } from '@/lib/payments';
 
 export function ContractsPage() {
@@ -35,6 +36,9 @@ export function ContractsPage() {
           </Button>
           <Button asChild variant="outline" size="lg">
             <Link to={paymentsPath}>Suivre les paiements</Link>
+          </Button>
+          <Button asChild variant="outline" size="lg">
+            <Link to={exportPath}>Exporter les dates</Link>
           </Button>
         </div>
         <Card>

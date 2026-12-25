@@ -4,11 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toCivilDate } from '@/lib/date';
+import { downloadText } from '@/lib/download';
 import { openWebsite } from '@/lib/navigation';
 import { createQueryClient } from '@/lib/query-client';
 import { setThemePreference } from '@/lib/theme';
 import { routes } from '@/routes';
 
+vi.mock('@/lib/download');
 vi.mock('@/lib/navigation');
 
 // Before the imports: the client of Better Auth keeps the `fetch` that it finds.
@@ -107,6 +109,7 @@ beforeEach(() => {
     'GET /api/admin/accounts': () => Response.json([]),
     'GET /api/admin/invitations': () => Response.json([]),
   };
+  vi.mocked(downloadText).mockReset();
   vi.mocked(openWebsite).mockReset();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
@@ -808,6 +811,40 @@ describe('contracts', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Marquer comme payées' }));
       expect((await screen.findByRole('alert')).textContent).toContain('n’existe plus');
       expect(dates().getAllByRole('checkbox', { checked: true })).toHaveLength(2);
+    });
+  });
+
+  describe('export', () => {
+    const button = () => screen.findByRole('button', { name: 'Télécharger le fichier CSV' });
+
+    beforeEach(() => {
+      const [first] = contract.entries;
+      const other = { ...contract, id: 'c2', annexe: '8', entries: [{ ...first, id: 'e4' }] };
+      answers['GET /api/contracts'] = () => Response.json([contract, other]);
+    });
+
+    it('saves the dates that match the filters', async () => {
+      renderApp('/contrats');
+      await userEvent.click(await screen.findByRole('link', { name: 'Exporter les dates' }));
+      expect((await button()).closest('form')?.textContent).toContain('3 dates');
+      await choose('Annexe', 'Annexe 8 (techniciens)');
+      setDate('À partir du', '2026-06-01');
+      await userEvent.click(await button());
+      expect(downloadText).toHaveBeenCalledOnce();
+      const [name, , text] = vi.mocked(downloadText).mock.calls[0] ?? [];
+      expect(name).toBe('cachets-du-2026-06-01.csv');
+      expect(text?.trim().split('\r\n')).toHaveLength(2);
+
+      setDate('À partir du', '2027-01-01');
+      expect(screen.getByText('Aucune date à exporter.')).toBeDefined();
+      expect(await button()).toHaveProperty('disabled', true);
+    });
+
+    it('refuses an incomplete date', async () => {
+      renderApp('/contrats/export');
+      await userEvent.type(await screen.findByLabelText('Jusqu’au'), '01/06');
+      await userEvent.click(await button());
+      expect(downloadText).not.toHaveBeenCalled();
     });
   });
 

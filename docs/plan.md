@@ -38,7 +38,7 @@ Vos choix : Capacitor (mobile) + Tauri (desktop), consultation hors ligne, compt
   - Passkeys (empreinte, visage, clé de sécurité) : elles exigent HTTPS et un nom de domaine fixe, sauf sur `localhost`. Sans l'adresse publique configurée, l'option est masquée.
   - En cas de perte de l'appareil : codes de secours, ou désactivation par l'administrateur. L'administrateur, lui, dépend de ses codes de secours.
   - Une connexion par OIDC ne redemande pas de code : c'est au fournisseur de l'exiger.
-- **Export des cachets** : intervalle de dates au choix, filtres facultatifs (employeur, annexe, paiement), en CSV (compatible LibreOffice et Excel) et PDF. Colonnes : date, employeur, base (journée ou heures), heures créditées, annexe, brut, payé le ; totaux en bas du PDF.
+- **Export des cachets** : intervalle de dates au choix, filtres facultatifs (employeur, annexe, paiement), en CSV (compatible LibreOffice et Excel). Colonnes : date, employeur, libellé, base (cachet ou heures), répétition, heures (12 h par cachet, avant plafonds), annexe, brut, payé le.
 
 ## Architecture (monorepo Nx, TypeScript strict, pnpm)
 
@@ -150,7 +150,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
     - [x] **A. Accès asynchrone** : dépôts, routes et transactions asynchrones, toujours sur SQLite, sans changement visible. *Fini quand* une transaction n'est pas mêlée aux requêtes simultanées.
     - [x] **B. PostgreSQL** : variable `DATABASE_URL` facultative, second schéma Drizzle et ses migrations, transactions exécutées l'une après l'autre comme avec SQLite, `compose.postgresql.yml`. Pas de transfert des données d'une base à l'autre. *Fini quand* les tests de l'API et de bout en bout passent sur les deux bases dans la CI, et qu'un test vérifie que les deux schémas concordent.
 17. [x] **Calendrier** : vues mois et année, dates passées et à venir, création par clic.
-18. [ ] **Export des cachets** : intervalle de dates, filtres, puis CSV.
+18. [x] **Export des cachets** : intervalle de dates, filtres, puis CSV.
 
 **D. 507 heures**
 
@@ -219,7 +219,7 @@ L'interface rappelle partout que les résultats sont des estimations et que seul
 - Ajouter un dashboard pour afficher les délais de paiements moyens par employeur, le nombre de cachet en retard
 - Ajouter un avertissement si les artistes dépassent 28 cachets par mois, et les techniciens 208h
 - Ajouter une page mentions légales, à propos, confidentialité/rgpb
-- Afficher le coût employeur estimé après saisie du brut
+- Estimer et afficher le coût employeur estimé après saisie du brut, ainsi que le net
 - Ajouter des écrans de configuration lors du premier accès (identifiants bdd, smtp, compte administrateur)
 - Ajouter un accès rapide aux dates et un rappel avec un calendrier présent dans le menu (ex: https://ui.shadcn.com/blocks/sidebar#sidebar-12)
 
