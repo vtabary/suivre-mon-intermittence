@@ -44,7 +44,7 @@ export function OidcLinkCard() {
           </p>
         ) : (
           <Button
-            variant="outline"
+            variant={linked ? 'destructive' : 'outline'}
             size="lg"
             disabled={link.isPending || unlink.isPending}
             onClick={() => {

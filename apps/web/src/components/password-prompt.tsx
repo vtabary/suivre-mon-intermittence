@@ -5,6 +5,8 @@ import { useAccount } from '@/lib/session';
 interface PasswordPromptProps {
   /** What the button does. */
   action: string;
+  /** Whether the action removes something. */
+  isDestructive?: boolean;
   isPending: boolean;
   error: string | null;
   onSubmit: (password: string) => void;
@@ -14,6 +16,7 @@ interface PasswordPromptProps {
 /** Asks for the password again before a sensitive change. */
 export function PasswordPrompt({
   action,
+  isDestructive = false,
   isPending,
   error,
   onSubmit,
@@ -39,7 +42,12 @@ export function PasswordPrompt({
       />
       {error !== null && <FormError>{error}</FormError>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="lg" disabled={isPending}>
+        <Button
+          type="submit"
+          variant={isDestructive ? 'destructive' : 'default'}
+          size="lg"
+          disabled={isPending}
+        >
           {action}
         </Button>
         <Button type="button" variant="outline" size="lg" disabled={isPending} onClick={onCancel}>

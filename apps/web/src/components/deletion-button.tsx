@@ -52,7 +52,7 @@ export function DeletionButton({
       }}
     >
       <AlertDialogTrigger asChild>
-        <Button variant="outline" size="lg" className="justify-self-start" aria-label={label}>
+        <Button variant="destructive" size="lg" className="justify-self-start" aria-label={label}>
           {shortLabel}
         </Button>
       </AlertDialogTrigger>

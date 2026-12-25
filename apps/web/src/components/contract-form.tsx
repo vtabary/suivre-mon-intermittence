@@ -381,7 +381,7 @@ function EntryFields({
         {onRemove && (
           <Button
             type="button"
-            variant="outline"
+            variant="destructive"
             size="lg"
             aria-label={`Retirer : ${title}`}
             onClick={onRemove}

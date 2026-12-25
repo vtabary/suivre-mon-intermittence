@@ -258,7 +258,7 @@ function EntryList({ entries, employers }: { entries: ContractEntry[]; employers
               {selected.some(({ entry }) => entry.paidOn !== null) && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="destructive"
                   size="lg"
                   disabled={isPending}
                   onClick={() => {

@@ -343,6 +343,8 @@ L'interface s'adapte au téléphone et à l'ordinateur. L'accueil affiche l'éta
 
 En développement, elle transmet au serveur les requêtes vers `/api`. Dans l'image Docker, c'est le serveur qui distribue l'interface compilée.
 
+Couleur des boutons : `destructive` (rouge) pour une action qui supprime, retire, révoque ou désactive, y compris le bouton qui ouvre sa confirmation ; `default` (couleur principale) pour valider un formulaire ; `outline` pour le reste, dont « Annuler ».
+
 Les composants de `apps/web/src/components/ui` viennent de [shadcn/ui](https://ui.shadcn.com). Pour en ajouter un, lancer `pnpm dlx shadcn@latest add <composant>` depuis `apps/web`, puis `pnpm format`.
 
 Le logo est dans `apps/web/src/components/logo.tsx`, le favicon et l'icône pour téléphone dans `apps/web/public`. `apps/web/assets/app-icon.svg` est la source de `apple-touch-icon.png` (180 × 180 px), à régénérer si elle change.

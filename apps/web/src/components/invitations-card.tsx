@@ -134,7 +134,7 @@ export function InvitationsCard() {
                     </p>
                   </div>
                   <Button
-                    variant="outline"
+                    variant="destructive"
                     size="lg"
                     aria-label={`Révoquer l’invitation : ${name}`}
                     disabled={revocation.isPending}

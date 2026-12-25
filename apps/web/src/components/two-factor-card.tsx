@@ -125,7 +125,7 @@ export function TwoFactorCard() {
                 Remplacer les codes de secours
               </Button>
               <Button
-                variant="outline"
+                variant="destructive"
                 size="lg"
                 onClick={() => {
                   ask('disable');
@@ -140,6 +140,7 @@ export function TwoFactorCard() {
           <PasswordPrompt
             key={step.purpose}
             action={actions[step.purpose]}
+            isDestructive={step.purpose === 'disable'}
             isPending={confirmation.isPending}
             error={confirmation.error && describeError(confirmation.error)}
             onSubmit={(password) => {

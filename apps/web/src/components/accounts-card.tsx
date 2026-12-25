@@ -72,7 +72,7 @@ export function AccountsCard() {
                     )}
                     {hasSecondFactor && (
                       <Button
-                        variant="outline"
+                        variant="destructive"
                         size="lg"
                         aria-label={`Réinitialiser la double authentification de ${email}`}
                         disabled={isPending}
@@ -84,7 +84,7 @@ export function AccountsCard() {
                       </Button>
                     )}
                     <Button
-                      variant="outline"
+                      variant={disabled ? 'outline' : 'destructive'}
                       size="lg"
                       aria-label={`${disabled ? 'Réactiver' : 'Désactiver'} ${email}`}
                       disabled={isPending}

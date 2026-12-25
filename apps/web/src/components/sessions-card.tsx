@@ -46,7 +46,7 @@ export function SessionsCard() {
                   <Badge variant="secondary">Cet appareil</Badge>
                 ) : (
                   <Button
-                    variant="outline"
+                    variant="destructive"
                     size="lg"
                     aria-label={`Déconnecter ${device}`}
                     disabled={revocation.isPending}
@@ -64,7 +64,7 @@ export function SessionsCard() {
         {error && <FormError>{describeError(error)}</FormError>}
         {sessions.data && sessions.data.length > 1 && (
           <Button
-            variant="outline"
+            variant="destructive"
             size="lg"
             className="justify-self-start"
             disabled={revocation.isPending}
