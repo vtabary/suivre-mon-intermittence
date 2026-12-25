@@ -8,6 +8,7 @@ describe('loadConfig', () => {
       host: '127.0.0.1',
       port: 3000,
       databasePath: resolve('data/smi.sqlite'),
+      databaseUrl: undefined,
       secretPath: resolve('data/auth-secret'),
       webFolder: undefined,
       trustedProxies: [],
@@ -43,6 +44,26 @@ describe('loadConfig', () => {
   it('rejects a trusted proxy that is not an address', () => {
     expect(() => loadConfig({ TRUSTED_PROXIES: 'proxy.local' })).toThrow(/TRUSTED_PROXIES/);
   });
+
+  it.each(['postgresql://smi:secret@database/smi', 'postgres://localhost:5433/smi'])(
+    'uses the PostgreSQL database %s',
+    (DATABASE_URL) => {
+      expect(loadConfig({ DATABASE_URL }).databaseUrl).toBe(DATABASE_URL);
+    },
+  );
+
+  it('uses SQLite when Docker Compose passes an empty address', () => {
+    expect(loadConfig({ DATABASE_URL: '' }).databaseUrl).toBeUndefined();
+  });
+
+  it.each(['mysql://smi:secret@database/smi', 'smi:secret@database'])(
+    'rejects the database %s without repeating it',
+    (DATABASE_URL) => {
+      const load = () => loadConfig({ DATABASE_URL });
+      expect(load).toThrow(/DATABASE_URL/);
+      expect(load).not.toThrow(/secret/);
+    },
+  );
 
   describe('passkeys', () => {
     it.each([

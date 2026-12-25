@@ -1,4 +1,3 @@
-import { schema } from '@smi/db';
 import {
   createdPasswordResetSchema,
   managedAccountsSchema,
@@ -92,7 +91,7 @@ describe('activation', () => {
 
   it('does not store the secrets in clear', async () => {
     const { key, backupCodes } = await protect();
-    const [stored] = await server.database.db.select().from(schema.twoFactor);
+    const [stored] = await server.database.db.select().from(server.tables.twoFactor);
     expect(stored?.verified).toBe(true);
     expect(stored?.backupCodes).not.toContain(backupCodes[0]);
     expect(stored?.secret).not.toContain(key);
@@ -107,7 +106,7 @@ describe('sign-in', () => {
     const first = await phone.auth('/sign-in/email', member);
     expect(first.json()).toMatchObject({ twoFactorRedirect: true });
     expect(phone.cookie).toBeUndefined();
-    const sessions = await server.database.db.select().from(schema.session);
+    const sessions = await server.database.db.select().from(server.tables.session);
     expect(sessions).toHaveLength(2);
     // Not even with a cookie that the browser would have kept.
     for (const { value } of first.cookies.filter(({ name }) => name === 'smi.session_token')) {

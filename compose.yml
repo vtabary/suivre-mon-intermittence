@@ -9,6 +9,7 @@ services:
       # Local access only by default: exposing the application is an explicit choice.
       - '${SMI_HOST:-127.0.0.1}:${SMI_PORT:-3000}:3000'
     environment:
+      DATABASE_URL: ${SMI_DATABASE_URL:-}
       TRUSTED_PROXIES: ${SMI_TRUSTED_PROXIES:-}
       PUBLIC_URL: ${SMI_PUBLIC_URL:-}
       OIDC_ISSUER: ${SMI_OIDC_ISSUER:-}

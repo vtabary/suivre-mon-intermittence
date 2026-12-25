@@ -33,7 +33,7 @@ async function createAccount(administrator: Page, guest: Page, email: string) {
 async function signOut(page: Page) {
   await page.goto('/reglages');
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
-  await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Connexion', exact: true })).toBeVisible();
 }
 
 async function signIn(page: Page, email: string) {

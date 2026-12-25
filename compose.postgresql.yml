@@ -1,0 +1,33 @@
+# Adds a PostgreSQL server to `compose.yml`, in place of SQLite. See `sample.env`.
+services:
+  app:
+    environment:
+      # The password is apart, so that it can contain any character.
+      DATABASE_URL: postgresql://smi@database/smi
+      PGPASSWORD: ${SMI_POSTGRES_PASSWORD:?choose a password in the .env file}
+    depends_on:
+      database:
+        condition: service_healthy
+
+  database:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: smi
+      POSTGRES_DB: smi
+      POSTGRES_PASSWORD: ${SMI_POSTGRES_PASSWORD:?choose a password in the .env file}
+    # Not published: only the application can reach it.
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      # Over the network: the server that prepares a new database only answers locally.
+      test: [CMD, pg_isready, --host=127.0.0.1, --username=smi, --dbname=smi]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  database:

@@ -15,6 +15,8 @@ export const mailURL = `http://127.0.0.1:${mailPort}`;
 /** Lets the browser reach the identity provider by the address that the application uses. */
 export const hostRules = `MAP oidc.test:5556 127.0.0.1:${oidcPort}`;
 
+const hasPostgresql = process.env['E2E_DATABASE'] === 'postgresql';
+
 const environment = {
   ...process.env,
   SMI_HOST: '127.0.0.1',
@@ -23,6 +25,7 @@ const environment = {
   SMI_TRUSTED_PROXIES: '10.0.0.0/8,172.16.0.0/12,192.168.0.0/16',
   OIDC_PORT: oidcPort,
   MAIL_PORT: mailPort,
+  SMI_POSTGRES_PASSWORD: 'p@ss/w#rd % of the tests',
 };
 // A project name of its own keeps the tests away from the containers and data of a real instance.
 const project = [
@@ -31,6 +34,7 @@ const project = [
   'smi-e2e',
   '--file',
   'compose.yml',
+  ...(hasPostgresql ? ['--file', 'compose.postgresql.yml'] : []),
   '--file',
   'apps/e2e/compose.yml',
 ];

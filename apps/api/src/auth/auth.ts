@@ -1,5 +1,5 @@
 import { passkey } from '@better-auth/passkey';
-import { lte, schema, type DatabaseConnection } from '@smi/db';
+import { lte, type DatabaseConnection } from '@smi/db';
 import { oidcFailurePath, passwordMaxLength, passwordMinLength } from '@smi/schemas';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
@@ -52,12 +52,13 @@ export interface AuthOptions extends RuleOptions {
 /** Configures Better Auth. Only the routes listed in `routes/auth.ts` are open. */
 export function createAuth(options: AuthOptions) {
   const { database, secret, oidc, passkeys, emails, logError } = options;
-  const { db } = database;
+  const { db, provider } = database;
+  const { tables } = db;
   return betterAuth({
     appName: 'Suivre mon intermittence',
     baseURL: libraryUrl,
     secret,
-    database: drizzleAdapter(db, { provider: 'sqlite', schema }),
+    database: drizzleAdapter(db, { provider, schema: tables }),
     telemetry: { enabled: false },
     logger: {
       level: 'error',
@@ -117,7 +118,7 @@ export function createAuth(options: AuthOptions) {
           before: (session) => Promise.resolve({ data: { ...session, ipAddress: null } }),
           // The library only removes an expired session when its own device comes back.
           after: async () => {
-            await db.delete(schema.session).where(lte(schema.session.expiresAt, new Date()));
+            await db.delete(tables.session).where(lte(tables.session.expiresAt, new Date()));
           },
         },
       },

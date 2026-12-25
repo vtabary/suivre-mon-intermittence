@@ -17,6 +17,9 @@ const environmentSchema = z.object({
   HOST: z.string().min(1).default('127.0.0.1'),
   PORT: port.default(3000),
   DATA_DIR: z.string().min(1).default('data'),
+  DATABASE_URL: optional(
+    z.url({ protocol: /^postgres(ql)?$/, error: 'Must start with postgresql://' }),
+  ),
   WEB_DIR: z.string().min(1).optional(),
   TRUSTED_PROXIES: z
     .string()
@@ -52,7 +55,10 @@ const environmentSchema = z.object({
 export interface Config {
   host: string;
   port: number;
+  /** File of SQLite, used when there is no address of PostgreSQL. */
   databasePath: string;
+  /** Address of a PostgreSQL database. It can contain a password. */
+  databaseUrl: string | undefined;
   secretPath: string;
   webFolder: string | undefined;
   trustedProxies: string[];
@@ -122,11 +128,12 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
   if (!result.success) {
     throw new Error(`Invalid configuration:\n${z.prettifyError(result.error)}`);
   }
-  const { HOST, PORT, DATA_DIR, WEB_DIR, TRUSTED_PROXIES, LOG_LEVEL } = result.data;
+  const { HOST, PORT, DATA_DIR, DATABASE_URL, WEB_DIR, TRUSTED_PROXIES, LOG_LEVEL } = result.data;
   return {
     host: HOST,
     port: PORT,
     databasePath: resolve(DATA_DIR, 'smi.sqlite'),
+    databaseUrl: DATABASE_URL,
     secretPath: resolve(DATA_DIR, 'auth-secret'),
     webFolder: WEB_DIR === undefined ? undefined : resolve(WEB_DIR),
     trustedProxies: TRUSTED_PROXIES,

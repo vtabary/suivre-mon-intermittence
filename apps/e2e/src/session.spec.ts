@@ -17,6 +17,6 @@ test('signs in, stays signed in after a reload, then signs out', async ({ page }
   await expect(page.getByText('Cet appareil')).toBeVisible();
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
-  await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Connexion', exact: true })).toBeVisible();
   expect((await page.request.get('/api/auth/list-sessions')).status()).toBe(401);
 });

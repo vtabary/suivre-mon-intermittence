@@ -1,4 +1,3 @@
-import { schema } from '@smi/db';
 import { createdInvitationSchema, invitationsSchema } from '@smi/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { invitationLifetime } from '../repositories/invitations.ts';
@@ -32,7 +31,7 @@ const check = (token: string) => server.browser().send('POST', '/api/invitations
 const signUp = (token: string, account = guest, from = server.browser()) =>
   from.signUp(account, token);
 
-const countUsers = async () => (await server.database.db.select().from(schema.user)).length;
+const countUsers = async () => (await server.database.db.select().from(server.tables.user)).length;
 
 async function expectInvalid(token: string) {
   for (const response of [await check(token), await signUp(token)]) {
@@ -50,7 +49,7 @@ describe('management of invitations', () => {
 
     const response = await browser.send('GET', '/api/admin/invitations');
     expect(response.json()).toEqual([invitation]);
-    const stored = await server.database.db.select().from(schema.invitation);
+    const stored = await server.database.db.select().from(server.tables.invitation);
     expect(JSON.stringify(stored)).not.toContain(token);
   });
 
@@ -118,7 +117,7 @@ describe('sign-up with an invitation', () => {
     await expectInvalid(token);
     expect(await list()).toEqual([]);
     await invite();
-    expect(await server.database.db.select().from(schema.invitation)).toHaveLength(1);
+    expect(await server.database.db.select().from(server.tables.invitation)).toHaveLength(1);
   });
 
   it.each(['', 'unknown'])('refuses the token "%s"', (token) => expectInvalid(token));

@@ -30,13 +30,41 @@ Les réglages se placent dans un fichier `.env`, à côté de `compose.yml`. Le 
 | `SMI_PORT` | `3000` | port d'écoute sur la machine |
 | `SMI_TRUSTED_PROXIES` | aucun | adresses du proxy placé devant l'application (voir ci-dessous) |
 | `SMI_PUBLIC_URL` | aucun | adresse à laquelle on ouvre l'application, par exemple `https://smi.example.org`, sans chemin ; obligatoire avec OIDC, SMTP et les [passkeys](#double-authentification-et-passkeys) |
+| `SMI_DATABASE_URL`, `SMI_POSTGRES_PASSWORD` | aucun | utilisation de PostgreSQL à la place de SQLite (voir [plus bas](#choisir-la-base-de-données)) |
 | `SMI_OIDC_…` | aucun | connexion avec un fournisseur d'identité (voir [plus bas](#se-connecter-avec-un-fournisseur-didentité-oidc)) |
 | `SMI_SMTP_…` | aucun | envoi d'e-mails (voir [plus bas](#envoyer-des-e-mails-smtp)) |
 | `LOG_LEVEL` | `info` | détail des journaux, visibles avec `docker compose logs` |
 
-La base de données est dans le volume Docker `suivre-mon-intermittence_data`, avec le fichier `auth-secret`, créé au premier lancement : cette clé signe les cookies de connexion et chiffre les secrets de la double authentification. Ne pas la communiquer, et **la sauvegarder avec la base**. Si elle est perdue, une autre est créée : tout le monde doit se reconnecter, et les codes de double authentification, y compris ceux de secours, ne fonctionnent plus. L'administrateur peut alors la réinitialiser pour les autres comptes, mais pas pour le sien, qui ne s'ouvrirait plus qu'avec une passkey ou le fournisseur d'identité.
+La base de données SQLite est dans le volume Docker `suivre-mon-intermittence_data`, avec le fichier `auth-secret`, créé au premier lancement : cette clé signe les cookies de connexion et chiffre les secrets de la double authentification. Ne pas la communiquer, et **la sauvegarder avec la base**. Si elle est perdue, une autre est créée : tout le monde doit se reconnecter, et les codes de double authentification, y compris ceux de secours, ne fonctionnent plus. L'administrateur peut alors la réinitialiser pour les autres comptes, mais pas pour le sien, qui ne s'ouvrirait plus qu'avec une passkey ou le fournisseur d'identité.
 
 Le volume est conservé quand le conteneur est arrêté, supprimé ou mis à jour. **`docker compose down --volumes` l'efface définitivement.**
+
+### Choisir la base de données
+
+Par défaut, les données sont dans un fichier SQLite : il n'y a rien à installer ni à régler, et cela suffit largement pour quelques dizaines de personnes. PostgreSQL est proposé à ceux qui préfèrent ce serveur, ou qui en ont déjà un avec ses sauvegardes.
+
+**Choisir avant de créer le premier compte :** les données ne sont pas transférées d'une base à l'autre. Changer ce réglage ouvre une application vide, sans effacer l'ancienne base.
+
+Dans le fichier `.env`, choisir l'une de ces possibilités, puis relancer `docker compose up --build --detach` :
+
+- **Installer PostgreSQL avec l'application :**
+
+  ```sh
+  COMPOSE_FILE=compose.yml:compose.postgresql.yml
+  SMI_POSTGRES_PASSWORD='un mot de passe'
+  ```
+
+  Les données sont dans le volume `suivre-mon-intermittence_database`. Le mot de passe est fixé à la création de la base : le changer ensuite dans `.env` empêche l'application de s'y connecter.
+
+- **Utiliser un serveur PostgreSQL existant :**
+
+  ```sh
+  SMI_DATABASE_URL='postgresql://smi:mot-de-passe@postgresql.example.org:5432/smi'
+  ```
+
+  La base doit exister et appartenir à cet utilisateur ; l'application y crée ses tables. Dans le mot de passe, les caractères comme `@`, `/` ou `#` doivent être encodés (`%40`, `%2F`, `%23`). Pour chiffrer la connexion, ajouter `?sslmode=verify-full` à la fin de l'adresse. Depuis le conteneur, `localhost` désigne le conteneur lui-même, pas la machine.
+
+Avec PostgreSQL, le volume `suivre-mon-intermittence_data` reste nécessaire : il contient la clé `auth-secret`, à sauvegarder avec la base. L'application est testée avec PostgreSQL 18.
 
 ### Derrière un proxy HTTPS
 
@@ -206,11 +234,11 @@ Dans la liste des contrats, « Payé » (en vert) signale que toutes les dates l
 
 ### Confidentialité
 
-Dans l'application, chacun ne voit que ses propres données, et l'administrateur ne voit pas celles des autres. En revanche, elles ne sont pas chiffrées dans la base : la personne qui administre le serveur peut techniquement lire le fichier.
+Dans l'application, chacun ne voit que ses propres données, et l'administrateur ne voit pas celles des autres. En revanche, elles ne sont pas chiffrées dans la base : la personne qui administre le serveur peut techniquement les lire.
 
 ## Développement
 
-L'application est basée sur la stack de développement React et shadcn pour l'interface et node et fastify pour le serveur. La base de données est une base sqlite. Nx est utilisé pour gérer le projet
+L'application est basée sur la stack de développement React et shadcn pour l'interface et node et fastify pour le serveur. La base de données est une base sqlite, ou postgresql au choix. Nx est utilisé pour gérer le projet
 
 L'avancement est suivi dans [docs/plan.md](docs/plan.md).
 
@@ -233,7 +261,7 @@ L'avancement est suivi dans [docs/plan.md](docs/plan.md).
 | `pnpm e2e` | lance les tests de bout en bout (voir plus bas) |
 | `pnpm build` | compile le serveur, l'interface et les bibliothèques |
 | `pnpm --filter @smi/api start` | lance le serveur compilé |
-| `pnpm --filter @smi/db generate` | crée une migration après une modification de `libs/db/src/schema.ts` |
+| `pnpm --filter @smi/db generate` | crée les migrations après une modification de `libs/db/src/schema.ts` et de `schema-postgresql.ts` |
 
 ### Configuration du serveur
 
@@ -243,7 +271,8 @@ Hors Docker, le serveur se règle par variables d'environnement, toutes facultat
 |---|---|---|
 | `HOST` | `127.0.0.1` | adresse d'écoute ; `0.0.0.0` rend le serveur accessible depuis le réseau |
 | `PORT` | `3000` | port d'écoute ; en développement, l'interface s'y adapte |
-| `DATA_DIR` | `data` | dossier de la base de données ; un chemin relatif part du dossier de lancement, soit `apps/api/data` avec les commandes ci-dessus |
+| `DATABASE_URL` | aucun | adresse d'une base PostgreSQL existante, qui commence par `postgresql://` ; sans elle, l'application utilise SQLite. Le mot de passe peut être donné à part, dans `PGPASSWORD` |
+| `DATA_DIR` | `data` | dossier de la base SQLite et de la clé `auth-secret` ; un chemin relatif part du dossier de lancement, soit `apps/api/data` avec les commandes ci-dessus |
 | `WEB_DIR` | aucun | dossier de l'interface compilée à distribuer ; sans lui, le serveur ne fournit que l'API |
 | `TRUSTED_PROXIES` | aucun | adresses IP ou plages CIDR des proxys dont les en-têtes `X-Forwarded-*` sont pris en compte, séparées par des virgules |
 | `PUBLIC_URL` | aucun | adresse de l'application dans le navigateur, sans chemin ; obligatoire avec OIDC, SMTP et les passkeys ; en développement, `http://127.0.0.1:5173`, ou `http://localhost:5173` pour essayer les passkeys |
@@ -254,7 +283,7 @@ Hors Docker, le serveur se règle par variables d'environnement, toutes facultat
 | `SMTP_SECURITY`, `SMTP_PORT` | `starttls`, `587` | chiffrement (`starttls`, `tls` ou `none`) et port |
 | `LOG_LEVEL` | `info` | détail des journaux : `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent` |
 
-La base `smi.sqlite` et la clé `auth-secret` sont créées dans `DATA_DIR` au premier lancement, et les migrations en attente sont appliquées à chaque démarrage.
+La clé `auth-secret` et, sans `DATABASE_URL`, la base `smi.sqlite` sont créées dans `DATA_DIR` au premier lancement, et les migrations en attente sont appliquées à chaque démarrage.
 
 `GET /api/health` indique l'état du serveur et de la base : code 200 si tout fonctionne, 503 sinon.
 
@@ -277,7 +306,17 @@ Toute route sous `/api` exige une session, sauf si elle est déclarée avec `con
 
 Les données personnelles portent l'identifiant de leur compte (`user_id`). Les dépôts, dans `apps/api/src/repositories`, l'exigent en paramètre, et l'élément d'un autre compte répond 404, comme s'il n'existait pas. Chaque route de ce type a un test d'isolation entre deux comptes.
 
-Les accès à la base sont asynchrones. Les vérifications suivies d'une écriture se font dans `db.transaction`, dont toutes les requêtes doivent passer par le paramètre `tx` : celles faites avec `db` attendraient sans fin la transaction en cours. Les requêtes des autres personnes attendent leur tour, car SQLite n'a qu'une connexion.
+Les accès à la base sont asynchrones. Les vérifications suivies d'une écriture se font dans `db.transaction`, dont toutes les requêtes doivent passer par le paramètre `tx` : celles faites avec `db` attendraient sans fin la transaction en cours avec SQLite, et n'en feraient pas partie avec PostgreSQL. Les transactions passent l'une après l'autre sur les deux bases : ce que l'une vérifie reste vrai jusqu'à sa fin.
+
+Le même code sert aux deux bases. Il lit donc les tables dans `db.tables`, qui sont celles de la base ouverte. Chaque table est décrite deux fois, dans `libs/db/src/schema.ts` pour SQLite et `libs/db/src/schema-postgresql.ts` pour PostgreSQL, et un test vérifie que les deux fichiers concordent. Sans `orderBy`, PostgreSQL ne garantit aucun ordre.
+
+Les tests utilisent SQLite, ou PostgreSQL si `TEST_DATABASE_URL` désigne un serveur où ils peuvent créer et supprimer leurs propres bases :
+
+```sh
+docker run --rm --detach --name smi-test -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 postgres:18-alpine
+TEST_DATABASE_URL=postgresql://postgres:test@127.0.0.1:55432/postgres pnpm test
+docker stop smi-test
+```
 
 ### Interface
 
@@ -293,9 +332,11 @@ Le logo est dans `apps/web/src/components/logo.tsx`, le favicon et l'icône pour
 
 `pnpm e2e` construit l'image Docker, la lance sur un volume vide, crée le compte administrateur et parcourt l'application avec [Playwright](https://playwright.dev), en tailles ordinateur et téléphone. Il vérifie aussi que les données survivent au remplacement du conteneur, la double authentification, une passkey avec un authentificateur virtuel, la connexion OIDC avec un fournisseur [Dex](https://dexidp.io), et l'envoi d'e-mails avec le serveur de test [Mailpit](https://mailpit.axllent.org), ajoutés par `apps/e2e/compose.yml`. Tout est supprimé à la fin, sans toucher à une instance déjà installée sur la machine.
 
+`E2E_DATABASE=postgresql pnpm e2e` fait la même chose avec PostgreSQL, installé par `compose.postgresql.yml`.
+
 Il faut Docker et, la première fois, le navigateur de test : `pnpm --filter @smi/e2e exec playwright install --only-shell chromium`. Les ports `3100`, `3101` et `3102` sont utilisés, ou ceux des variables `E2E_PORT`, `E2E_OIDC_PORT` et `E2E_MAIL_PORT`.
 
-Sur GitHub, `.github/workflows/ci.yml` lance `pnpm check` et `pnpm e2e` à chaque modification de `main` et à chaque pull request.
+Sur GitHub, `.github/workflows/ci.yml` lance `pnpm check` et `pnpm e2e` à chaque modification de `main` et à chaque pull request, ainsi que les tests du serveur et de bout en bout avec PostgreSQL.
 
 ### Organisation
 
@@ -304,7 +345,7 @@ Sur GitHub, `.github/workflows/ci.yml` lance `pnpm check` et `pnpm e2e` à chaqu
 | `apps/api` | serveur Fastify |
 | `apps/web` | interface React |
 | `apps/e2e` | tests de bout en bout |
-| `libs/db` | schéma de la base, migrations et connexion SQLite |
+| `libs/db` | schémas de la base, migrations et connexion, pour SQLite et PostgreSQL |
 | `libs/rules` | calculs réglementaires, sans aucune dépendance |
 | `libs/schemas` | schémas de validation partagés entre le serveur et l'interface |
 

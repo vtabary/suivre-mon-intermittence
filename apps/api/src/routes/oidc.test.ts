@@ -1,6 +1,5 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { schema } from '@smi/db';
 import { signInMethodsSchema, type InstanceSettings } from '@smi/schemas';
 import type { InjectOptions, LightMyRequestResponse } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -36,9 +35,9 @@ const invite = async () =>
     invitation: { id: string };
   }>();
 
-const users = async () => server.database.db.select().from(schema.user);
+const users = async () => server.database.db.select().from(server.tables.user);
 const identities = async () =>
-  (await server.database.db.select().from(schema.account)).filter(
+  (await server.database.db.select().from(server.tables.account)).filter(
     ({ providerId }) => providerId !== 'credential',
   );
 
@@ -177,7 +176,7 @@ describe('registration with OpenID Connect', () => {
     const started = await start(browser);
     const response = await comeBack(browser, started, provider.authorize(started.url, camille));
     expectFailure(response, 'REGISTRATION_CLOSED');
-    expect(await empty.database.db.select().from(schema.user)).toEqual([]);
+    expect(await empty.database.db.select().from(empty.tables.user)).toEqual([]);
     await empty.close();
   });
 });
@@ -245,7 +244,7 @@ describe('protection of the exchange', () => {
   it('does not recognize the same subject of another provider', async () => {
     await signIn(camille);
     const [identity] = await identities();
-    await server.database.db.update(schema.account).set({ providerId: 'oidc-another' });
+    await server.database.db.update(server.tables.account).set({ providerId: 'oidc-another' });
     expect(identity?.providerId).not.toBe('oidc-another');
     expectFailure(await signIn(camille), 'account_not_linked');
   });
@@ -329,7 +328,7 @@ describe('link with an existing account', () => {
 
   it('leaves the second factor to the provider', async () => {
     await link(camille, administrator);
-    await server.database.db.update(schema.user).set({ twoFactorEnabled: true });
+    await server.database.db.update(server.tables.user).set({ twoFactorEnabled: true });
     const phone = server.browser();
     await signIn(camille, phone);
     expect(await phone.user()).toMatchObject({ email: admin.email });

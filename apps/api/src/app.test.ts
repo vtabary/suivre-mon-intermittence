@@ -1,5 +1,4 @@
 import { PassThrough } from 'node:stream';
-import { schema } from '@smi/db';
 import { expect, it } from 'vitest';
 import { createTestServer } from './test-server.ts';
 
@@ -10,7 +9,7 @@ it('keeps the values of a failed query out of the answer and of the logs', async
   try {
     server.app.get('/api/broken', { config: { public: true } }, async () => {
       const id = 'personal value';
-      await server.database.db.insert(schema.profile).values({
+      await server.database.db.insert(server.tables.profile).values({
         userId: id,
         alsaceMoselle: false,
         csgRate: 'standard',
@@ -18,7 +17,7 @@ it('keeps the values of a failed query out of the answer and of the logs', async
     });
     const response = await server.browser().send('GET', '/api/broken');
     expect(response.statusCode).toBe(500);
-    expect(logs).toContain('FOREIGN KEY constraint failed');
+    expect(logs).toMatch(/foreign key constraint/i);
     expect(response.body + logs).not.toContain('personal value');
   } finally {
     await server.close();

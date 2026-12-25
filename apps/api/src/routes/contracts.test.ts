@@ -5,7 +5,7 @@ import {
   type Contract,
   type ContractRequest,
 } from '@smi/schemas';
-import { eq, schema } from '@smi/db';
+import { eq } from '@smi/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestServer, type TestBrowser, type TestServer } from '../test-server.ts';
 
@@ -97,7 +97,7 @@ describe('contracts', () => {
     expect((await remove()).statusCode).toBe(204);
     expect((await remove()).statusCode).toBe(404);
     expect(await list(administrator)).toEqual([kept]);
-    expect(await server.database.db.select().from(schema.workEntry)).toHaveLength(1);
+    expect(await server.database.db.select().from(server.tables.workEntry)).toHaveLength(1);
   });
 
   it('refuses an invalid contract', async () => {
@@ -138,8 +138,8 @@ describe('contracts', () => {
     const member = await addMember();
     await create(member, build({ employerId: await addEmployer(member) }));
     const { id = '' } = (await member.user()) ?? {};
-    await server.database.db.delete(schema.user).where(eq(schema.user.id, id));
-    expect(await server.database.db.select().from(schema.workEntry)).toEqual([]);
+    await server.database.db.delete(server.tables.user).where(eq(server.tables.user.id, id));
+    expect(await server.database.db.select().from(server.tables.workEntry)).toEqual([]);
   });
 });
 

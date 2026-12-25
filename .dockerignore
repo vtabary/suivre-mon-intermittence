@@ -14,5 +14,6 @@
 **/*.sqlite-*
 Dockerfile
 compose.yml
+compose.postgresql.yml
 docs
 README.md

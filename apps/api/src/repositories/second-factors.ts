@@ -1,17 +1,18 @@
-import { eq, schema, type Database } from '@smi/db';
-
-const { passkey, session, twoFactor, user, verification } = schema;
+import { eq, type Database, type Tables } from '@smi/db';
 
 /** What protects an account besides its password: authenticator application and passkeys. */
 export class SecondFactorRepository {
   readonly #db: Database;
+  readonly #tables: Tables;
 
   constructor(db: Database) {
     this.#db = db;
+    this.#tables = db.tables;
   }
 
   /** Lists the accounts that have at least one passkey. */
   async passkeyOwners(): Promise<Set<string>> {
+    const { passkey } = this.#tables;
     const rows = await this.#db.selectDistinct({ userId: passkey.userId }).from(passkey);
     return new Set(rows.map(({ userId }) => userId));
   }
@@ -21,6 +22,7 @@ export class SecondFactorRepository {
    * others.
    */
   reset(userId: string): Promise<void> {
+    const { passkey, session, twoFactor, user, verification } = this.#tables;
     return this.#db.transaction(async (tx) => {
       await tx.delete(twoFactor).where(eq(twoFactor.userId, userId));
       await tx.delete(passkey).where(eq(passkey.userId, userId));

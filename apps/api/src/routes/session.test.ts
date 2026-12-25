@@ -1,4 +1,3 @@
-import { schema } from '@smi/db';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { admin, createTestServer, type TestBrowser, type TestServer } from '../test-server.ts';
 
@@ -37,7 +36,7 @@ describe('first launch', () => {
     expect((await server.browser().signUp(admin)).json()).toMatchObject({
       code: 'REGISTRATION_CLOSED',
     });
-    expect(await server.database.db.select().from(schema.user)).toHaveLength(1);
+    expect(await server.database.db.select().from(server.tables.user)).toHaveLength(1);
   });
 
   it('refuses a short password without repeating it', async () => {
@@ -68,13 +67,13 @@ describe('first launch', () => {
   it('does not store the password, nor what is needed to forge a cookie', async () => {
     const browser = await server.setup();
     const stored = JSON.stringify([
-      await server.database.db.select().from(schema.user),
-      await server.database.db.select().from(schema.session),
+      await server.database.db.select().from(server.tables.user),
+      await server.database.db.select().from(server.tables.session),
     ]);
     expect(stored).not.toContain(admin.password);
     // Only the signed cookie opens a session: a copy of the database is not enough.
     const forged = server.browser();
-    forged.cookie = (await server.database.db.select().from(schema.session))[0]?.token;
+    forged.cookie = (await server.database.db.select().from(server.tables.session))[0]?.token;
     expect(forged.cookie).toBeDefined();
     expect(await forged.user()).toBeUndefined();
     expect(browser.cookie).not.toBe(forged.cookie);

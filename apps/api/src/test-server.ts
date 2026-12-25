@@ -1,7 +1,5 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { openDatabase, type DatabaseConnection } from '@smi/db';
+import type { DatabaseConnection, Tables } from '@smi/db';
+import { createTestDatabase } from '@smi/db/testing';
 import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from 'fastify';
 import { buildApp, type AppOptions } from './app.ts';
 import { InvitationRepository } from './repositories/invitations.ts';
@@ -83,6 +81,7 @@ export class TestBrowser {
 export interface TestServer {
   app: FastifyInstance;
   database: DatabaseConnection;
+  tables: Tables;
   browser: () => TestBrowser;
   /** Creates the administrator and returns their browser. */
   setup: () => Promise<TestBrowser>;
@@ -95,13 +94,13 @@ export interface TestServer {
 export async function createTestServer(
   options: Omit<AppOptions, 'database' | 'secret'> = {},
 ): Promise<TestServer> {
-  const folder = mkdtempSync(join(tmpdir(), 'smi-api-'));
-  const database = await openDatabase(join(folder, 'smi.sqlite'));
+  const { connection: database, remove } = await createTestDatabase();
   const app = buildApp({ database, secret, ...options });
   const browser = () => new TestBrowser(app);
   return {
     app,
     database,
+    tables: database.db.tables,
     browser,
     setup: async () => {
       const created = browser();
@@ -118,7 +117,7 @@ export async function createTestServer(
     close: async () => {
       await app.close();
       await database.close();
-      rmSync(folder, { recursive: true, force: true });
+      await remove();
     },
   };
 }

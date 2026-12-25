@@ -1,4 +1,4 @@
-import { DrizzleQueryError, type DatabaseConnection } from '@smi/db';
+import { withoutQueryValues, type DatabaseConnection } from '@smi/db';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { createAuth } from './auth/auth.ts';
 import { registerGuard } from './auth/guard.ts';
@@ -78,9 +78,8 @@ export function buildApp({
   const passwordResets = new PasswordResets(auth, users);
 
   app.setErrorHandler((error) => {
-    // Drizzle adds the values of the query that failed, which can be personal or secret. They must
-    // reach neither the logs nor the browser: the default handler gets the original error.
-    throw error instanceof DrizzleQueryError && error.cause ? error.cause : error;
+    // The default handler writes the error to the logs, and sends its message to the browser.
+    throw withoutQueryValues(error);
   });
   if (emails) app.addHook('onClose', () => emails.close());
 

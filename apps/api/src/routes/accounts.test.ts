@@ -1,4 +1,3 @@
-import { schema } from '@smi/db';
 import { createdPasswordResetSchema, managedAccountsSchema } from '@smi/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { passwordResetLifetime } from '../auth/password-resets.ts';
@@ -73,8 +72,8 @@ it('refuses every action of the administrator to visitors and other accounts', a
     }
   }
   expect(await isSignedIn(member)).toBe(true);
-  expect(await server.database.db.select().from(schema.verification)).toEqual([]);
-  expect(await server.database.db.select().from(schema.instanceSetting)).toEqual([]);
+  expect(await server.database.db.select().from(server.tables.verification)).toEqual([]);
+  expect(await server.database.db.select().from(server.tables.instanceSetting)).toEqual([]);
 });
 
 it('lists the accounts without anything secret', async () => {
@@ -115,7 +114,7 @@ describe('disabled account', () => {
   });
 
   it('cannot use a session that would remain', async () => {
-    await server.database.db.update(schema.user).set({ banned: true });
+    await server.database.db.update(server.tables.user).set({ banned: true });
     expect(await isSignedIn(member)).toBe(false);
   });
 
@@ -149,7 +148,7 @@ describe('password reset', () => {
     const token = await createLink();
     expect((await check(token)).json()).toMatchObject({ email: guest.email });
     expect(await isSignedIn(member)).toBe(true);
-    const stored = await server.database.db.select().from(schema.verification);
+    const stored = await server.database.db.select().from(server.tables.verification);
     expect(JSON.stringify(stored)).not.toContain(token);
 
     expect((await reset(token)).statusCode).toBe(200);

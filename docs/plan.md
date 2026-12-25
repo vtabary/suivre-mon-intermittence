@@ -7,7 +7,7 @@ Le dépôt ne contient que `README.md` (aucun commit). Objectif : une applicatio
 - estimer son allocation ;
 - préparer sa déclaration de revenus.
 
-Imposé par le README : React + shadcn, Node + Fastify, SQLite, Nx. PostgreSQL sera proposé en option (étape 16 bis).
+Imposé par le README : React + shadcn, Node + Fastify, SQLite, Nx. PostgreSQL est proposé en option (étape 16 bis).
 Vos choix : Capacitor (mobile) + Tauri (desktop), consultation hors ligne, comptes sur invitation (inscription libre activable par l'administrateur), connexion locale ou OIDC, impôts jusqu'à l'estimation du montant.
 
 **Principe directeur :** les règles vivent dans une bibliothèque pure et testée, avec des paramètres datés. L'interface et l'API ne font que l'appeler.
@@ -52,13 +52,13 @@ apps/
 libs/
   rules/     calculs purs : affiliation, allocation, indemnisation, impôts
   schemas/   schémas Zod partagés API / web
-  db/        schéma Drizzle, migrations, better-sqlite3
+  db/        schémas Drizzle et migrations pour SQLite (better-sqlite3) et PostgreSQL (pg)
 ```
 
 - Comptes et sessions : [Better Auth](https://www.better-auth.com), dont l'interface utilise le client. Seules les routes de la bibliothèque dont l'application a besoin sont ouvertes, par liste d'autorisation. Son fonctionnement par défaut est gardé (limites de requêtes, connexion récente exigée par certaines actions) ; nos règles, pour ce qu'elle ne fait pas (invitations, contrôles supplémentaires), sont dans un plugin.
 - Tests : Vitest (règles, API), Playwright (parcours web). Limites entre modules vérifiées par ESLint Nx : `rules` ne dépend de rien.
 - Montants en centimes entiers, dates civiles en `AAAA-MM-JJ`, pour éviter erreurs d'arrondi et de fuseau.
-- Déploiement : une image Docker, un volume pour SQLite (mode WAL), un `compose.yml`.
+- Déploiement : une image Docker, un volume pour SQLite (mode WAL), un `compose.yml`, et `compose.postgresql.yml` pour ajouter PostgreSQL.
 
 ## Modèle de données
 
@@ -77,7 +77,7 @@ libs/
 | `benefit_payment` | mois, jours, brut, net imposable |
 | `tax_household`, `other_income`, `professional_expense` | par année fiscale |
 
-**Vie privée :** toute donnée métier porte un `user_id`. L'accès passe par des dépôts qui l'exigent en paramètre, et chaque route a un test d'isolation entre deux comptes. L'administrateur gère les comptes sans voir les données dans l'application. En revanche, qui administre le serveur peut techniquement lire le fichier SQLite : à écrire clairement dans le README.
+**Vie privée :** toute donnée métier porte un `user_id`. L'accès passe par des dépôts qui l'exigent en paramètre, et chaque route a un test d'isolation entre deux comptes. L'administrateur gère les comptes sans voir les données dans l'application. En revanche, qui administre le serveur peut techniquement lire la base : à écrire clairement dans le README.
 
 ## Règles à implémenter (`libs/rules`)
 
@@ -148,9 +148,9 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 16. [x] **Suivi des paiements** : payée le / à payer, marquage groupé, impayés et total dû par employeur.
 16 bis. Choix de la base de données, SQLite par défaut ou PostgreSQL, avant que d'autres tables ne s'ajoutent :
     - [x] **A. Accès asynchrone** : dépôts, routes et transactions asynchrones, toujours sur SQLite, sans changement visible. *Fini quand* une transaction n'est pas mêlée aux requêtes simultanées.
-    - [ ] **B. PostgreSQL** : variable `DATABASE_URL` facultative, second schéma Drizzle et ses migrations, erreurs de contrainte traduites (SIRET, employeur utilisé), exemple `compose.yml`. *Fini quand* les tests de l'API et de bout en bout passent sur les deux bases dans la CI, et qu'un test vérifie que les deux schémas concordent.
+    - [x] **B. PostgreSQL** : variable `DATABASE_URL` facultative, second schéma Drizzle et ses migrations, transactions exécutées l'une après l'autre comme avec SQLite, `compose.postgresql.yml`. Pas de transfert des données d'une base à l'autre. *Fini quand* les tests de l'API et de bout en bout passent sur les deux bases dans la CI, et qu'un test vérifie que les deux schémas concordent.
 17. [ ] **Calendrier** : vues mois et année, dates passées et à venir, création par clic.
-18. [ ] **Export des cachets** : intervalle de dates, filtres, CSV puis PDF.
+18. [ ] **Export des cachets** : intervalle de dates, filtres, puis CSV.
 
 **D. 507 heures**
 

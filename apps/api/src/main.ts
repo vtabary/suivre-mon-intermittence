@@ -1,10 +1,12 @@
-import { openDatabase } from '@smi/db';
+import { openPostgresql, openSqlite } from '@smi/db';
 import { buildApp } from './app.ts';
 import { loadSecret } from './auth/secret.ts';
 import { loadConfig } from './config.ts';
 
 const config = loadConfig(process.env);
-const database = await openDatabase(config.databasePath);
+const database = await (config.databaseUrl === undefined
+  ? openSqlite(config.databasePath)
+  : openPostgresql(config.databaseUrl));
 const app = buildApp({
   database,
   secret: loadSecret(config.secretPath),

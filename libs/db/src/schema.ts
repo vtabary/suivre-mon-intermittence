@@ -1,8 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
-// Tables are declared here by the feature that first needs them.
-// After any change, run `pnpm --filter @smi/db generate` and commit the new migration.
+// Tables are declared here by the feature that first needs them, for SQLite, and in
+// `schema-postgresql.ts` for PostgreSQL. A test compares the two files.
+// After any change, run `pnpm --filter @smi/db generate` and commit both migrations.
 
 const timestamp = (name: string) => integer(name, { mode: 'timestamp_ms' });
 

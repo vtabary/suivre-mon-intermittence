@@ -1,4 +1,3 @@
-import { schema } from '@smi/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestServer, type TestBrowser, type TestServer } from '../test-server.ts';
 
@@ -23,7 +22,7 @@ const signUp = (account = guest, from = server.browser(), token?: string) =>
 const options = async (): Promise<unknown> =>
   (await server.browser().send('GET', '/api/sign-in-options')).json();
 
-const countUsers = async () => (await server.database.db.select().from(schema.user)).length;
+const countUsers = async () => (await server.database.db.select().from(server.tables.user)).length;
 
 async function expectClosed() {
   const response = await signUp();

@@ -1,4 +1,3 @@
-import { schema } from '@smi/db';
 import { createdInvitationSchema, createdPasswordResetSchema } from '@smi/schemas';
 import type { InjectOptions, LightMyRequestResponse } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -45,7 +44,7 @@ const reset = /nouveau mot de passe/;
 const alert = /a été changé/;
 
 const isConfirmed = async (email: string) =>
-  (await server.database.db.select().from(schema.user)).find((user) => user.email === email)
+  (await server.database.db.select().from(server.tables.user)).find((user) => user.email === email)
     ?.emailVerified;
 
 const confirm = (from: TestBrowser, token: string) =>
@@ -184,7 +183,7 @@ describe('forgotten password', () => {
   it('answers the same for an address that is unknown, not confirmed or disabled', async () => {
     await signUp();
     await received(confirmation, admin.email);
-    const id = (await server.database.db.select().from(schema.user)).find(
+    const id = (await server.database.db.select().from(server.tables.user)).find(
       ({ email }) => email === guest.email,
     )?.id;
     await administrator.auth('/admin/ban-user', { userId: id });
@@ -250,7 +249,7 @@ describe('alert', () => {
 
   it('is sent when a link of the administrator is used', async () => {
     await signUp();
-    const id = (await server.database.db.select().from(schema.user))[1]?.id ?? '';
+    const id = (await server.database.db.select().from(server.tables.user))[1]?.id ?? '';
     const response = await administrator.send('POST', `/api/admin/accounts/${id}/password-reset`);
     await choose(createdPasswordResetSchema.parse(response.json()).token);
     await received(alert, guest.email);
