@@ -9,15 +9,15 @@ import { describeError } from '@/lib/api';
 import { contractsPath, contractsQuery, summarize } from '@/lib/contracts';
 import { formatDay, today, writeDate } from '@/lib/date';
 import { employersQuery } from '@/lib/employers';
-import { formatCents } from '@/lib/number';
 import {
+  describeTotal,
   filterEntries,
   listLate,
   listEntries,
   savePayment,
+  plural,
   sumUp,
   type PaymentState,
-  type Total,
   type ContractEntry,
 } from '@/lib/payments';
 import { contractDateMin, type Contract, type Employer } from '@smi/schemas';
@@ -45,19 +45,6 @@ export function PaymentsPage() {
       </div>
     </Page>
   );
-}
-
-const plural = (count: number, one: string, many: string) =>
-  `${String(count)} ${count > 1 ? many : one}`;
-
-/** For example "2 dates · 300,00 € brut, sans compter 1 date au brut à compléter". */
-function describeTotal({ count, grossCents, unknownCount }: Total): string {
-  const dates = plural(count, 'date', 'dates');
-  if (unknownCount === count) return `${dates} · brut à compléter`;
-  const known = `${dates} · ${formatCents(grossCents)} brut`;
-  return unknownCount === 0
-    ? known
-    : `${known}, sans compter ${plural(unknownCount, 'date', 'dates')} au brut à compléter`;
 }
 
 function Payments({ contracts, employers }: { contracts: Contract[]; employers: Employer[] }) {

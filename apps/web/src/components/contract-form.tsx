@@ -40,9 +40,9 @@ interface EntryDraft {
   gross: string;
 }
 
-const newEntry = (): EntryDraft => ({
+const newEntry = (date = ''): EntryDraft => ({
   key: String(Math.random()),
-  date: '',
+  date,
   basis: 'day',
   hours: '',
   rehearsal: false,
@@ -51,8 +51,7 @@ const newEntry = (): EntryDraft => ({
 
 /** New entry with the same information on another day. */
 const copyTo = (date: string, { basis, hours, rehearsal, gross }: EntryDraft): EntryDraft => ({
-  ...newEntry(),
-  date,
+  ...newEntry(date),
   basis,
   hours,
   rehearsal,
@@ -105,6 +104,8 @@ interface ContractFormProps {
   contract?: Contract;
   /** Annexe suggested for a new contract. */
   defaultAnnexe?: Annexe | undefined;
+  /** Day suggested for a new contract. */
+  defaultDate?: string | undefined;
   onSaved: () => void;
 }
 
@@ -112,6 +113,7 @@ export function ContractForm({
   employers,
   contract,
   defaultAnnexe = '10',
+  defaultDate = '',
   onSaved,
 }: ContractFormProps) {
   const client = useQueryClient();
@@ -120,10 +122,12 @@ export function ContractForm({
     label: contract?.label ?? '',
     annexe: contract?.annexe ?? defaultAnnexe,
     status: contract?.status ?? 'signed',
-    startDate: contract?.startDate ?? '',
-    endDate: contract?.endDate ?? '',
+    startDate: contract?.startDate ?? defaultDate,
+    endDate: contract?.endDate ?? defaultDate,
   }));
-  const [entries, setEntries] = useState(() => contract?.entries.map(toDraft) ?? [newEntry()]);
+  const [entries, setEntries] = useState(
+    () => contract?.entries.map(toDraft) ?? [newEntry(defaultDate)],
+  );
   const [addedKey, setAddedKey] = useState<string>();
   const [problem, setProblem] = useState<string>();
   const { mutate, isPending, error } = useMutation({

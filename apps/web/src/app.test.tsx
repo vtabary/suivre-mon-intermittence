@@ -811,6 +811,113 @@ describe('contracts', () => {
     });
   });
 
+  describe('calendar', () => {
+    const textOf = (element: Element | null) => element?.textContent.replace(/\s/g, ' ');
+    const totals = (label: string) => textOf(screen.getByText(label).parentElement);
+    const spread = { ...contract, endDate: '2026-06-03' };
+
+    beforeEach(() => {
+      answers['GET /api/contracts'] = () => Response.json([spread]);
+    });
+
+    it('opens on the current month', async () => {
+      renderApp();
+      await userEvent.click(await screen.findByRole('link', { name: 'Calendrier' }));
+      const day = await screen.findByRole('link', { current: 'date' });
+      expect(day.textContent).toBe(String(new Date().getDate()));
+      expect(screen.getByText('Aucune date.')).toBeDefined();
+    });
+
+    it('creates a contract on an empty day, then comes back', async () => {
+      answers['POST /api/contracts'] = () => Response.json(contract, { status: 201 });
+      renderApp('/calendrier?mois=2026-06');
+      await userEvent.click(
+        await screen.findByRole('link', { name: 'Ajouter un contrat le vendredi 12 juin 2026' }),
+      );
+      expect((await screen.findByLabelText<HTMLInputElement>('Date')).value).toBe('12/06/2026');
+      await choose('Employeur', 'Théâtre');
+      await save();
+      expect(await screen.findByRole('heading', { name: 'juin 2026' })).toBeDefined();
+      expect(sentBody('POST /api/contracts')).toMatchObject({
+        startDate: '2026-06-12',
+        endDate: '2026-06-12',
+        entries: [{ date: '2026-06-12' }],
+      });
+    });
+
+    it('opens the contract of a day, then goes back to the month', async () => {
+      renderApp('/calendrier?mois=2026-06');
+      await userEvent.click(
+        await screen.findByRole('button', {
+          name: 'lundi 1 juin 2026 ; Théâtre, Annexe 10 (artistes), à payer',
+        }),
+      );
+      const dialog = within(screen.getByRole('dialog'));
+      expect(dialog.getByText('L’Avare')).toBeDefined();
+      expect(dialog.getByText('Terminé')).toBeDefined();
+      await userEvent.click(dialog.getByRole('link', { name: /^Modifier Théâtre/ }));
+      expect(await screen.findByLabelText('Début du contrat')).toBeDefined();
+      await userEvent.click(screen.getByRole('link', { name: 'Retour au calendrier' }));
+      expect(await screen.findByRole('heading', { name: 'juin 2026' })).toBeDefined();
+    });
+
+    it('shows the days of a contract that have no date', async () => {
+      renderApp('/calendrier?mois=2026-06');
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'mercredi 3 juin 2026 ; en contrat, Théâtre' }),
+      );
+      const dialog = within(screen.getByRole('dialog'));
+      expect(dialog.getByText(/^Aucune date saisie ce jour/)).toBeDefined();
+      const link = dialog.getByRole('link', { name: 'Ajouter un contrat' });
+      expect(link.getAttribute('href')).toContain('date=2026-06-03');
+    });
+
+    it('sums up the month, past dates apart from the others', async () => {
+      const upcoming = {
+        ...contract,
+        id: 'c2',
+        startDate: '2099-12-30',
+        endDate: '2099-12-31',
+        entries: [{ ...cachet, id: 'e9', date: '2099-12-31', paidOn: null }],
+      };
+      const unknownGross = { ...cachet, id: 'e8', grossCents: null, paidOn: null };
+      answers['GET /api/contracts'] = () =>
+        Response.json([upcoming, { ...spread, entries: [...contract.entries, unknownGross] }]);
+      renderApp('/calendrier?mois=2026-06');
+      const expected = '2 cachets · 7,5 h301,00 € brut, sans compter 1 date au brut à compléter';
+      await screen.findByText('Passées');
+      expect(totals('Passées')).toBe(`Passées${expected}`);
+      expect(totals('Total')).toBe(`Total${expected}`);
+      expect(screen.queryByText('Aujourd’hui ou à venir', { selector: 'dt' })).toBeNull();
+
+      cleanup();
+      renderApp('/calendrier?mois=2099-12');
+      await screen.findByText('Total');
+      expect(screen.queryByText('Passées')).toBeNull();
+      expect(totals('Total')).toBe('Total1 cachet150,50 € brut');
+      // No contract can come later.
+      expect(screen.getByRole('button', { name: 'Mois suivant' })).toHaveProperty('disabled', true);
+    });
+
+    it('moves by month and by year, and opens a month of the year', async () => {
+      renderApp('/calendrier?mois=2025-12');
+      await userEvent.click(await screen.findByRole('link', { name: 'Mois suivant' }));
+      expect(screen.getByRole('heading', { name: 'janvier 2026' })).toBeDefined();
+      await userEvent.click(screen.getByRole('link', { name: 'Année' }));
+      const months = within(screen.getByRole('list', { name: 'Mois' }));
+      expect(months.getAllByRole('listitem')).toHaveLength(12);
+      const june = months.getByRole('link', { name: /juin 2026/ });
+      expect(textOf(june)).toContain('1 cachet · 7,5 h2 dates restent à payer');
+
+      await userEvent.click(screen.getByRole('link', { name: 'Année suivante' }));
+      expect(screen.getByRole('heading', { name: '2027' })).toBeDefined();
+      expect(screen.getByText('Aucune date.')).toBeDefined();
+      await userEvent.click(screen.getByRole('link', { name: 'Année précédente' }));
+      await userEvent.click(screen.getByRole('link', { name: /juin 2026/ }));
+      expect(screen.getByRole('heading', { name: 'juin 2026' })).toBeDefined();
+    });
+  });
+
   it('explains that one does not exist', async () => {
     renderApp('/contrats/unknown');
     expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeDefined();

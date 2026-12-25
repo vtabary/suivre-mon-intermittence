@@ -1,6 +1,7 @@
 import type { Contract, Employer, PaymentRequest, WorkEntry } from '@smi/schemas';
 import { send } from '@/lib/api';
 import { contractsPath, isPast } from '@/lib/contracts';
+import { formatCents } from '@/lib/number';
 
 export const paymentsPath = `${contractsPath}/paiements`;
 
@@ -60,6 +61,22 @@ export const sumUp = (entries: ContractEntry[]): Total => ({
   grossCents: entries.reduce((total, { entry }) => total + (entry.grossCents ?? 0), 0),
   unknownCount: entries.filter(({ entry }) => entry.grossCents === null).length,
 });
+
+export const plural = (count: number, one: string, many: string) =>
+  `${String(count)} ${count > 1 ? many : one}`;
+
+/** For example "300,00 € brut, sans compter 1 date au brut à compléter". */
+export function describeGross({ count, grossCents, unknownCount }: Total): string {
+  if (unknownCount === count) return 'brut à compléter';
+  const known = `${formatCents(grossCents)} brut`;
+  return unknownCount === 0
+    ? known
+    : `${known}, sans compter ${plural(unknownCount, 'date', 'dates')} au brut à compléter`;
+}
+
+/** Same with the number of dates, for example "2 dates · 300,00 € brut". */
+export const describeTotal = (total: Total) =>
+  `${plural(total.count, 'date', 'dates')} · ${describeGross(total)}`;
 
 /** What each employer still has to pay for past contracts. Those that owe nothing are left out. */
 export const listLate = (entries: ContractEntry[], employers: Employer[]) =>

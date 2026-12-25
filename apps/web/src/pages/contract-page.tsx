@@ -1,6 +1,6 @@
 import type { Contract } from '@smi/schemas';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ContractForm } from '@/components/contract-form';
 import { DeletionButton } from '@/components/deletion-button';
 import { FormError } from '@/components/form';
@@ -9,17 +9,25 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Loading } from '@/layout/loading';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
+import { monthAddress, readContractParams } from '@/lib/calendar';
 import { contractsPath, contractsQuery, deleteContract, lastAnnexe } from '@/lib/contracts';
 import { employersQuery } from '@/lib/employers';
 import { NotFoundPage } from '@/pages/not-found-page';
 
-/** Address of the list, with the filter that it had when this page was opened. */
-const useListAddress = () => ({ pathname: contractsPath, search: useLocation().search });
+/** Page that opened this one: a month of the calendar, or the list with the filter that it had. */
+function useOrigin() {
+  const [params] = useSearchParams();
+  const { month } = readContractParams(params);
+  return month === undefined
+    ? { address: { pathname: contractsPath, search: params.toString() }, name: 'aux contrats' }
+    : { address: monthAddress(month), name: 'au calendrier' };
+}
 
 /** Creates a contract, or changes the one that the address names. */
 export function ContractPage() {
   const { id } = useParams();
-  const listAddress = useListAddress();
+  const [params] = useSearchParams();
+  const origin = useOrigin();
   const navigate = useNavigate();
   const contracts = useQuery(contractsQuery);
   const employers = useQuery(employersQuery);
@@ -31,7 +39,7 @@ export function ContractPage() {
     <Page title={id === undefined ? 'Ajouter un contrat' : 'Modifier le contrat'}>
       <div className="grid gap-6">
         <Button asChild variant="outline" size="lg" className="justify-self-start">
-          <Link to={listAddress}>Retour aux contrats</Link>
+          <Link to={origin.address}>Retour {origin.name}</Link>
         </Button>
         {contracts.data && employers.data ? (
           <Card>
@@ -49,7 +57,8 @@ export function ContractPage() {
                   employers={employers.data}
                   {...(contract && { contract })}
                   defaultAnnexe={lastAnnexe(contracts.data)}
-                  onSaved={() => void navigate(listAddress)}
+                  defaultDate={readContractParams(params).date}
+                  onSaved={() => void navigate(origin.address)}
                 />
               )}
             </CardContent>
@@ -67,7 +76,7 @@ export function ContractPage() {
 
 function ContractDeletion({ contract }: { contract: Contract }) {
   const client = useQueryClient();
-  const listAddress = useListAddress();
+  const { address } = useOrigin();
   const navigate = useNavigate();
   return (
     <DeletionButton
@@ -76,7 +85,7 @@ function ContractDeletion({ contract }: { contract: Contract }) {
       onDelete={() => deleteContract(contract.id)}
       onDeleted={async () => {
         // Leaves first: this page no longer exists once the list is up to date.
-        await navigate(listAddress);
+        await navigate(address);
         await client.invalidateQueries({ queryKey: contractsQuery.queryKey });
       }}
     />

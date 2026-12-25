@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { annexeLabels } from '@/lib/contracts';
 import type { PaymentState } from '@/lib/payments';
 
-const annexeColors: Record<Annexe, string> = {
+export const annexeColors: Record<Annexe, string> = {
   '10': 'bg-violet-100 text-violet-900 dark:bg-violet-900 dark:text-violet-100',
   '8': 'bg-sky-100 text-sky-900 dark:bg-sky-900 dark:text-sky-100',
   teaching: '',

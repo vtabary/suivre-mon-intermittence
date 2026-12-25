@@ -1,0 +1,103 @@
+import type { Annexe } from '@smi/schemas';
+import { cn } from 'cn';
+import { CircleAlertIcon, CircleCheckIcon, CircleIcon } from 'lucide-react';
+import { annexeColors } from '@/components/contract-badges';
+import { annexeLabels } from '@/lib/contracts';
+import type { PaymentState } from '@/lib/payments';
+
+const shortAnnexes: Record<Annexe, string> = {
+  '10': 'A10',
+  '8': 'A8',
+  teaching: 'Ens',
+  general: 'Gén',
+};
+
+/** Color of an annexe: filled once the work is done, only outlined until then. */
+export const markColors = (annexe: Annexe, done: boolean) =>
+  cn(
+    'border bg-secondary text-secondary-foreground',
+    annexeColors[annexe],
+    done ? 'border-transparent' : 'border-dashed border-current bg-transparent dark:bg-transparent',
+  );
+
+const paymentIcons = {
+  paid: [CircleCheckIcon, 'text-green-700 dark:text-green-300'],
+  late: [CircleAlertIcon, 'text-red-700 dark:text-red-300'],
+  upcoming: [CircleIcon, ''],
+} as const satisfies Record<PaymentState, unknown>;
+
+export function PaymentIcon({ state }: { state: PaymentState }) {
+  const [Icon, color] = paymentIcons[state];
+  return <Icon aria-hidden="true" className={cn('size-3 shrink-0', color)} />;
+}
+
+interface EntryMarkProps {
+  annexe: Annexe;
+  done: boolean;
+  payment?: PaymentState;
+  /** Only shown where there is enough room for it. */
+  name?: string;
+}
+
+/** Entry in a day of the calendar. The day itself describes it to screen readers. */
+export function EntryMark({ annexe, done, payment, name }: EntryMarkProps) {
+  return (
+    <span
+      className={cn(
+        'flex min-w-0 items-center justify-center gap-0.5 rounded-sm px-0.5 text-[0.6875rem] leading-4 font-medium sm:justify-start sm:gap-1 sm:px-1 sm:text-xs',
+        markColors(annexe, done),
+      )}
+    >
+      {payment && <PaymentIcon state={payment} />}
+      <span className="shrink-0">{shortAnnexes[annexe]}</span>
+      {name !== undefined && <span className="hidden truncate font-normal sm:inline">{name}</span>}
+    </span>
+  );
+}
+
+/** Day of a contract without any entry. */
+export const contractDayColor = 'bg-muted';
+
+const paymentLabels: [PaymentState, string][] = [
+  ['paid', 'Payée'],
+  ['late', 'À payer, contrat passé'],
+  ['upcoming', 'À payer, contrat en cours ou à venir'],
+];
+
+/** Explains the marks of the month. */
+export function CalendarLegend() {
+  return (
+    <ul
+      aria-label="Légende"
+      className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground [&>li]:flex [&>li]:items-center [&>li]:gap-1.5"
+    >
+      {(['10', '8', 'teaching', 'general'] as const).map((annexe) => (
+        <li key={annexe}>
+          <EntryMark annexe={annexe} done />
+          {annexeLabels[annexe]}
+        </li>
+      ))}
+      <li>
+        <span aria-hidden="true" className="h-4 w-6 rounded-sm bg-muted-foreground/40" />
+        Date passée
+      </li>
+      <li>
+        <span
+          aria-hidden="true"
+          className="h-4 w-6 rounded-sm border border-dashed border-current"
+        />
+        Aujourd’hui ou à venir
+      </li>
+      {paymentLabels.map(([state, label]) => (
+        <li key={state}>
+          <PaymentIcon state={state} />
+          {label}
+        </li>
+      ))}
+      <li>
+        <span aria-hidden="true" className={cn('h-4 w-6 rounded-sm border', contractDayColor)} />
+        Jour d’un contrat, sans date saisie
+      </li>
+    </ul>
+  );
+}

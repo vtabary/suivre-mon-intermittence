@@ -17,6 +17,15 @@ const dayFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone
 /** Writes a civil date with its day of the week. */
 export const formatDay = (date: string) => dayFormat.format(new Date(date));
 
+const monthFormat = new Intl.DateTimeFormat('fr-FR', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** Writes a month given as YYYY-MM, for example "juin 2026". */
+export const formatMonth = (month: string) => monthFormat.format(new Date(`${month}-01`));
+
 /** Midnight of a civil date in the time zone of the device, as a calendar on the screen expects. */
 export const toLocalDate = (civilDate: string) => new Date(`${civilDate}T00:00:00`);
 

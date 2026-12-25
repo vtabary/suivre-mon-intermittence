@@ -58,17 +58,24 @@ export function lastAnnexe(contracts: Contract[]): Annexe | undefined {
   return others.reduce((last, one) => (one.createdAt > last.createdAt ? one : last), first).annexe;
 }
 
-/** Sums up what was entered, for example "2 cachets · 7,5 h · 450,00 € brut". */
-export function summarize(entries: WorkEntry[]): string {
+/** Sums up the work, for example "2 cachets · 7,5 h". */
+export function summarizeWork(entries: WorkEntry[]): string {
   const cachets = entries.filter(({ basis }) => basis === 'day').length;
   const hours = entries.reduce((total, entry) => total + (entry.hours ?? 0), 0);
-  const gross = entries.reduce((total, entry) => total + (entry.grossCents ?? 0), 0);
-  const isGrossKnown = entries.every(({ grossCents }) => grossCents !== null);
   return [
     cachets > 0 && `${String(cachets)} ${cachets > 1 ? 'cachets' : 'cachet'}`,
     hours > 0 && `${formatDecimal(hours)} h`,
-    isGrossKnown ? `${formatCents(gross)} brut` : 'brut à compléter',
   ]
     .filter((part) => part !== false)
     .join(' · ');
+}
+
+/** Sums up what was entered, for example "2 cachets · 7,5 h · 450,00 € brut". */
+export function summarize(entries: WorkEntry[]): string {
+  const gross = entries.reduce((total, entry) => total + (entry.grossCents ?? 0), 0);
+  const isGrossKnown = entries.every(({ grossCents }) => grossCents !== null);
+  return [
+    summarizeWork(entries),
+    isGrossKnown ? `${formatCents(gross)} brut` : 'brut à compléter',
+  ].join(' · ');
 }
