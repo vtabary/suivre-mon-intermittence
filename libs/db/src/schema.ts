@@ -211,7 +211,7 @@ export const contract = sqliteTable(
     /** Empty when the contract has none. */
     label: text('label').notNull().default(''),
     annexe: text('annexe', { enum: ['8', '10', 'teaching', 'general'] }).notNull(),
-    status: text('status', { enum: ['planned', 'confirmed', 'finished'] }).notNull(),
+    status: text('status', { enum: ['pending', 'signed'] }).notNull(),
     /** Civil dates, both included. */
     startDate: text('start_date').notNull(),
     endDate: text('end_date').notNull(),
@@ -234,15 +234,16 @@ export const workEntry = sqliteTable(
     contractId: text('contract_id')
       .notNull()
       .references(() => contract.id, { onDelete: 'cascade' }),
-    /** Civil date of the first day. */
+    /** Civil date of the first day, when the hours cover several of them. */
     date: text('date').notNull(),
     basis: text('basis', { enum: ['day', 'hours'] }).notNull(),
-    /** With up to two decimals: round the sums. Null for a cachet paid by the day. */
+    /** With up to two decimals: round the sums. Null for a cachet, credited with a flat 12 hours. */
     hours: real('hours'),
-    daysWorked: integer('days_worked').notNull(),
     rehearsal: integer('rehearsal', { mode: 'boolean' }).notNull(),
     /** Before the flat-rate deduction for professional expenses. Null while it is unknown. */
     grossCents: integer('gross_cents'),
+    /** Civil date of the payment. Null while the work is not paid. */
+    paidOn: text('paid_on'),
   },
   (table) => [
     index('work_entry_user_id_index').on(table.userId),

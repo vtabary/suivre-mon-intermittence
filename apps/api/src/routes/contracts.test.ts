@@ -32,7 +32,6 @@ const day = {
   date: '2026-06-01',
   basis: 'day' as const,
   hours: null,
-  daysWorked: 1,
   rehearsal: false,
   grossCents: 15_000,
 };
@@ -42,7 +41,7 @@ const build = (changes: Partial<ContractRequest> = {}): ContractRequest => ({
   employerId,
   label: 'L’Avare',
   annexe: '10',
-  status: 'confirmed',
+  status: 'signed',
   startDate: '2026-06-01',
   endDate: '2026-06-03',
   entries: [day],
@@ -83,7 +82,7 @@ describe('contracts', () => {
     );
     const kept = { ...hours, id: entries[1]?.id ?? '', hours: 4 };
     const added = { ...day, date: '2026-06-03', grossCents: null };
-    const body = build({ label: '', status: 'finished', entries: [added, kept] });
+    const body = build({ label: '', status: 'pending', entries: [added, kept] });
     const response = await administrator.send('PUT', `/api/contracts/${id}`, body);
     expect(response.statusCode).toBe(200);
     const changed = contractSchema.parse(response.json());
@@ -115,7 +114,7 @@ describe('contracts', () => {
       await administrator.send('POST', '/api/contracts', build({ employerId: 'unknown' })),
       await administrator.send('POST', '/api/contracts', build({ entries: unknownEntry })),
       await administrator.send('PUT', path, build({ employerId: 'unknown' })),
-      await administrator.send('PUT', path, build({ status: 'planned', entries: unknownEntry })),
+      await administrator.send('PUT', path, build({ status: 'pending', entries: unknownEntry })),
     ]) {
       expect(response.statusCode).toBe(404);
     }
@@ -141,6 +140,65 @@ describe('contracts', () => {
     const { id = '' } = (await member.user()) ?? {};
     server.database.db.delete(schema.user).where(eq(schema.user.id, id)).run();
     expect(server.database.db.select().from(schema.workEntry).all()).toEqual([]);
+  });
+});
+
+describe('payments', () => {
+  const pay = (browser: TestBrowser, entryIds: string[], paidOn: string | null) =>
+    browser.send('PUT', '/api/payments', { entryIds, paidOn });
+  const idsOf = ({ entries }: Contract) => entries.map(({ id }) => id);
+  const payments = async (browser: TestBrowser) =>
+    (await list(browser)).flatMap(({ entries }) => entries.map(({ paidOn }) => paidOn));
+
+  it('are recorded for several contracts at once, then cancelled', async () => {
+    const first = await create(administrator, build({ entries: [day, hours] }));
+    const second = await create(administrator);
+    expect(await payments(administrator)).toEqual([null, null, null]);
+
+    const ids = [...idsOf(first), ...idsOf(second)];
+    expect((await pay(administrator, ids, '2026-07-05')).statusCode).toBe(204);
+    expect(await payments(administrator)).toEqual(['2026-07-05', '2026-07-05', '2026-07-05']);
+
+    expect((await pay(administrator, idsOf(second), null)).statusCode).toBe(204);
+    expect((await payments(administrator)).filter((paidOn) => paidOn === null)).toHaveLength(1);
+  });
+
+  it('are kept when the contract changes', async () => {
+    const created = await create(administrator);
+    await pay(administrator, idsOf(created), '2026-07-05');
+    const body = build({ entries: [{ ...day, id: idsOf(created)[0], grossCents: 1 }, hours] });
+    await administrator.send('PUT', `/api/contracts/${created.id}`, body);
+    expect(await payments(administrator)).toEqual(['2026-07-05', null]);
+  });
+
+  it('can come before the work', async () => {
+    const entries = [{ ...day, date: '2099-12-31' }];
+    const created = await create(administrator, build({ endDate: '2099-12-31', entries }));
+    expect((await pay(administrator, idsOf(created), '2026-07-05')).statusCode).toBe(204);
+    expect(await payments(administrator)).toEqual(['2026-07-05']);
+  });
+
+  it('cannot be in the future', async () => {
+    const created = await create(administrator);
+    expect((await pay(administrator, idsOf(created), '2099-12-31')).statusCode).toBe(400);
+    expect(await payments(administrator)).toEqual([null]);
+  });
+
+  it('are closed to visitors', async () => {
+    const created = await create(administrator);
+    expect((await pay(server.browser(), idsOf(created), null)).statusCode).toBe(401);
+  });
+
+  it('are isolated between accounts', async () => {
+    const member = await addMember();
+    const other = await create(member, build({ employerId: await addEmployer(member) }));
+    const own = await create(administrator);
+    const refused = await pay(administrator, [...idsOf(own), ...idsOf(other)], '2026-07-05');
+    const unknown = await pay(administrator, [...idsOf(own), 'unknown'], '2026-07-05');
+    expect(refused.statusCode).toBe(404);
+    expect(refused.json()).toEqual(unknown.json());
+    expect(await payments(administrator)).toEqual([null]);
+    expect(await payments(member)).toEqual([null]);
   });
 });
 

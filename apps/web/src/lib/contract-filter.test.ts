@@ -12,7 +12,7 @@ const contract: Contract = {
   employerId: 'a',
   label: 'L’École des femmes',
   annexe: '10',
-  status: 'finished',
+  status: 'signed',
   startDate: '2026-06-10',
   endDate: '2026-06-20',
   createdAt: '2026-12-23T10:00:00.000Z',
@@ -26,7 +26,7 @@ const contracts: Contract[] = [
     employerId: 'b',
     label: '',
     annexe: '8',
-    status: 'planned',
+    status: 'pending',
     startDate: '2026-07-01',
     endDate: '2026-07-01',
   },
@@ -40,8 +40,10 @@ describe('filterContracts', () => {
     ['the label without its accents and case', { label: "l'ecole" }, ['june']],
     ['a label that no contract has', { label: 'Avare' }, []],
     ['the annexe', { annexe: '8' }, ['july']],
-    ['the status', { status: 'planned' }, ['july']],
-    ['every criterion at once', { employerId: 'a', status: 'planned' }, []],
+    ['the status of a contract that is over', { status: 'finished' }, ['june']],
+    ['the status of a contract that is not over', { status: 'signed' }, []],
+    ['the status', { status: 'pending' }, ['july']],
+    ['every criterion at once', { employerId: 'a', status: 'pending' }, []],
     ['a period that starts on the last day', { from: '2026-06-20' }, ['june', 'july']],
     ['a period that starts after the last day', { from: '2026-06-21' }, ['july']],
     ['a period that ends on the first day', { to: '2026-06-10' }, ['june']],
@@ -49,7 +51,7 @@ describe('filterContracts', () => {
     ['a period inside the contract', { from: '2026-06-12', to: '2026-06-13' }, ['june']],
     ['a period between the contracts', { from: '2026-06-21', to: '2026-06-30' }, []],
   ])('applies %s', (_, filter, ids) => {
-    expect(filterContracts(contracts, filter).map(({ id }) => id)).toEqual(ids);
+    expect(filterContracts(contracts, filter, '2026-06-21').map(({ id }) => id)).toEqual(ids);
   });
 });
 
@@ -59,14 +61,14 @@ describe('readFilter', () => {
 
   it('reads every criterion', () => {
     expect(
-      read('employeur=a&libelle=+avare+&du=2026-06-01&au=2026-06-30&annexe=10&statut=planned'),
+      read('employeur=a&libelle=+avare+&du=2026-06-01&au=2026-06-30&annexe=10&statut=pending'),
     ).toEqual({
       employerId: 'a',
       label: 'avare',
       from: '2026-06-01',
       to: '2026-06-30',
       annexe: '10',
-      status: 'planned',
+      status: 'pending',
     });
   });
 

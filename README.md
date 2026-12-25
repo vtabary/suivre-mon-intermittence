@@ -10,7 +10,7 @@ Une application Android, iOS et desktop permet également d'accéder aux fonctio
 
 ## Installation
 
-L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité, protéger son compte par une double authentification ou des passkeys, envoyer des e-mails, et saisir son profil, ses employeurs et ses contrats, mais les calculs ne sont pas encore disponibles.
+L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité, protéger son compte par une double authentification ou des passkeys, envoyer des e-mails, saisir son profil, ses employeurs et ses contrats, et suivre les paiements, mais les calculs ne sont pas encore disponibles.
 
 Depuis une copie du dépôt :
 
@@ -178,18 +178,31 @@ Un employeur ne peut être supprimé que si aucun contrat ne l'utilise : supprim
 
 **La page « Contrats »** liste les contrats, du plus récent au plus ancien, et permet de les ajouter, de les modifier et de les supprimer. L'employeur doit d'abord être ajouté dans la page « Employeurs ».
 
-- Un contrat a un employeur, un libellé facultatif (par exemple le titre du spectacle), une annexe (10, 8, enseignement ou régime général), un statut (prévu, confirmé ou terminé), un début et une fin. L'annexe proposée est celle du dernier contrat saisi, ou l'annexe 10 la première fois.
+- Un contrat a un employeur, un libellé facultatif (par exemple le titre du spectacle), une annexe (10, 8, enseignement ou régime général), un statut (en attente de signature ou signé), un début et une fin. Un contrat signé s'affiche « Terminé » dès le lendemain de sa fin : ce statut ne se choisit pas. L'annexe proposée est celle du dernier contrat saisi, ou l'annexe 10 la première fois.
 - Il réunit une ou plusieurs dates, comprises entre son début et sa fin. Pour un contrat d'un jour, il suffit d'indiquer le début : la fin et la date le suivent.
 - Une date se tape sous la forme `jj/mm/aaaa`, sans avoir à écrire les barres, ou se choisit dans le calendrier du champ.
 - **Pour saisir plusieurs dates d'un coup**, remplir la première, puis « Dupliquer » : chaque jour choisi dans le calendrier devient une date avec les mêmes informations, que l'on peut ensuite modifier. Le calendrier se limite aux jours du contrat. Si son début et sa fin sont encore vides, ils sont déduits des jours choisis.
-- En annexe 10, une date est un cachet à la journée ou un nombre d'heures, selon ce que l'employeur déclare, et peut être une répétition. Pour deux cachets le même jour, ajouter deux fois la date, ou la dupliquer sur le même jour. Dans les autres cas, le nombre d'heures est toujours demandé.
-- Des heures peuvent couvrir plusieurs jours : indiquer le premier, et le nombre de jours travaillés.
+- En annexe 10, une date est soit un cachet, compté pour un forfait de 12 h, soit un nombre d'heures, par exemple pour une répétition. Pour deux cachets le même jour, ajouter deux fois la date, ou la dupliquer sur le même jour.
+- En annexe 8, et dans les autres cas, une date se compte toujours en heures.
+- Des heures peuvent couvrir plusieurs jours : la date est alors le premier.
 - Les heures s'écrivent avec deux décimales au plus : 7,5 pour 7 h 30.
 - Le brut, avant l'abattement pour frais professionnels, est facultatif. La liste indique « brut à compléter » tant qu'il manque pour une date.
 
 **Le filtre**, à déplier au-dessus de la liste, combine l'employeur, le libellé, l'annexe, le statut et une période, bornes incluses. Une partie du libellé suffit, sans tenir compte des majuscules ni des accents. Un contrat est gardé dès qu'un de ses jours, du début à la fin, tombe dans la période. Le filtre fait partie de l'adresse de la page : il reste en place après la modification d'un contrat, et peut se garder en favori.
 
 Supprimer un contrat supprime aussi ses dates, définitivement. Comme pour un employeur ou une passkey, une boîte de dialogue demande de confirmer.
+
+### Paiements
+
+**« Suivre les paiements »**, dans la page « Contrats », montre ce que chaque employeur doit encore payer pour les contrats passés, et l'état de chaque date : « À payer » ou « Payée le … ».
+
+- Pour enregistrer un paiement, cocher une ou plusieurs dates, même de contrats différents, indiquer le jour du paiement, puis « Marquer comme payées ». En cas d'erreur, afficher les dates payées, les cocher, puis « Remettre à payer ».
+- Une date peut être payée avant d'être travaillée. Le jour du paiement, lui, ne peut pas être dans le futur.
+- La liste montre d'abord les impayés des contrats passés. Le filtre donne aussi ceux des contrats en cours ou à venir, les dates payées, ou toutes, et permet de choisir un employeur.
+- Les totaux sont bruts, donc plus élevés que la somme versée. Les dates dont le brut manque sont comptées à part.
+- Modifier un contrat garde ses paiements.
+
+Dans la liste des contrats, « Payé » (en vert) signale que toutes les dates le sont. Sinon, « À payer » est en gris jusqu'au dernier jour du contrat, puis en rouge.
 
 ### Confidentialité
 

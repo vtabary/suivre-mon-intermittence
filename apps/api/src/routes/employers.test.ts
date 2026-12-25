@@ -79,7 +79,7 @@ describe('employers', () => {
       employerId: employer.id,
       label: '',
       annexe: '10',
-      status: 'planned',
+      status: 'pending',
       startDate: '2026-06-01',
       endDate: '2026-06-01',
       entries: [
@@ -87,7 +87,6 @@ describe('employers', () => {
           date: '2026-06-01',
           basis: 'day',
           hours: null,
-          daysWorked: 1,
           rehearsal: false,
           grossCents: null,
         },

@@ -1,0 +1,1 @@
+ALTER TABLE `work_entry` DROP COLUMN `days_worked`;

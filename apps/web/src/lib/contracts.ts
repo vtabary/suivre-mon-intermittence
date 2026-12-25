@@ -21,11 +21,20 @@ export const annexeLabels: Record<Annexe, string> = {
   general: 'Régime général',
 };
 
-export const statusLabels: Record<ContractStatus, string> = {
-  planned: 'Prévu',
-  confirmed: 'Confirmé',
+/** Status that is shown. Nobody chooses "finished": a signed contract becomes so after its end. */
+export type ShownStatus = ContractStatus | 'finished';
+
+export const statusLabels: Record<ShownStatus, string> = {
+  pending: 'En attente de signature',
+  signed: 'Signé',
   finished: 'Terminé',
 };
+
+/** Tells whether the last day of a contract is over. */
+export const isPast = ({ endDate }: Pick<Contract, 'endDate'>, today: string) => endDate < today;
+
+export const shownStatus = (contract: Contract, today: string): ShownStatus =>
+  contract.status === 'signed' && isPast(contract, today) ? 'finished' : contract.status;
 
 export const contractsQuery = queryOptions({
   queryKey: ['contracts'],

@@ -1,8 +1,9 @@
-import { contractRequestSchema, type Contract } from '@smi/schemas';
+import { contractRequestSchema, paymentRequestSchema, type Contract } from '@smi/schemas';
 import type { FastifyInstance } from 'fastify';
 import { requireAuthentication } from '../auth/guard.ts';
 import { HttpError, parseBody } from '../http.ts';
 import type { ContractRepository } from '../repositories/contracts.ts';
+import { latestToday } from '../today.ts';
 
 const unknownContract = () => new HttpError(404, 'NOT_FOUND', 'Unknown contract');
 
@@ -31,6 +32,16 @@ export function registerContractRoutes(app: FastifyInstance, contracts: Contract
   app.delete<{ Params: { id: string } }>('/api/contracts/:id', (request, reply) => {
     const { user } = requireAuthentication(request);
     if (!contracts.delete(user.id, request.params.id)) throw unknownContract();
+    return reply.code(204).send();
+  });
+
+  app.put('/api/payments', (request, reply) => {
+    const { user } = requireAuthentication(request);
+    const payment = parseBody(paymentRequestSchema, request.body);
+    if (payment.paidOn !== null && payment.paidOn > latestToday()) {
+      throw new HttpError(400, 'INVALID_REQUEST', 'Invalid request: paidOn');
+    }
+    contracts.setPayment(user.id, payment);
     return reply.code(204).send();
   });
 }

@@ -1,12 +1,13 @@
 import {
   annexeSchema,
   civilDateSchema,
-  contractStatusSchema,
   type Annexe,
   type Contract,
-  type ContractStatus,
   type Employer,
 } from '@smi/schemas';
+import { shownStatus, type ShownStatus } from '@/lib/contracts';
+
+export const shownStatuses: ShownStatus[] = ['pending', 'signed', 'finished'];
 
 /** What the contracts of the list must match. A missing criterion accepts all of them. */
 export interface ContractFilter {
@@ -17,7 +18,7 @@ export interface ContractFilter {
   from?: string | undefined;
   to?: string | undefined;
   annexe?: Annexe | undefined;
-  status?: ContractStatus | undefined;
+  status?: ShownStatus | undefined;
 }
 
 /** Names of the criteria in the address of the page, and in the form. */
@@ -39,7 +40,7 @@ export function readFilter(params: URLSearchParams, employers: Employer[]): Cont
     from: civilDateSchema.safeParse(read('from')).data,
     to: civilDateSchema.safeParse(read('to')).data,
     annexe: annexeSchema.safeParse(read('annexe')).data,
-    status: contractStatusSchema.safeParse(read('status')).data,
+    status: shownStatuses.find((status) => status === read('status')),
   };
 }
 
@@ -69,6 +70,7 @@ const simplify = (text: string) =>
 export const filterContracts = (
   contracts: Contract[],
   { employerId, label, from, to, annexe, status }: ContractFilter,
+  today: string,
 ) =>
   contracts.filter(
     (contract) =>
@@ -77,5 +79,5 @@ export const filterContracts = (
       (from === undefined || contract.endDate >= from) &&
       (to === undefined || contract.startDate <= to) &&
       (annexe === undefined || contract.annexe === annexe) &&
-      (status === undefined || contract.status === status),
+      (status === undefined || shownStatus(contract, today) === status),
   );

@@ -1,0 +1,1 @@
+ALTER TABLE `work_entry` ADD `paid_on` text;

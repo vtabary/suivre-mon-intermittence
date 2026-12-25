@@ -14,7 +14,7 @@ Vos choix : Capacitor (mobile) + Tauri (desktop), consultation hors ligne, compt
 
 ## Fonctions demandées
 
-- **Paiement des dates** : chaque date réalisée est « à payer » ou « payée le … ». Marquage possible sur plusieurs dates à la fois, filtre des impayés, total restant dû par employeur. Une date future ne peut pas être marquée payée.
+- **Paiement des dates** : chaque date est « à payer » ou « payée le … ». Marquage possible sur plusieurs dates à la fois, filtre des impayés, total restant dû par employeur. Une date peut être payée avant d'être travaillée. « À payer » est en gris jusqu'à la fin du contrat, puis en rouge ; « payé » est en vert.
 - **Annexe de la prochaine année indemnisée** : affichée sur le tableau de bord avec la répartition des heures (ex. « Annexe 10 : 320 h, annexe 8 : 210 h »). Deux valeurs si elles diffèrent : selon les dates faites, et selon les dates faites + prévues. Mention « provisoire » tant que les 507 h ne sont pas atteintes. L'égalité n'est pas traitée par le guide : signalée, sans trancher.
 - **Calendrier** : vues mois et année, dates passées et à venir distinguées, repères d'annexe, de paiement et de date anniversaire, totaux du mois. Un clic ouvre la date ou en crée une.
 - **Écran d'administration** : interrupteurs « inscriptions libres » (comptes locaux) et « inscription par OIDC », désactivés par défaut, création, copie et révocation des liens d'invitation, liste et désactivation des comptes. Sans SMTP configuré, le lien est à transmettre soi-même.
@@ -69,8 +69,8 @@ libs/
 | `instance_setting` | inscriptions libres, inscription par OIDC |
 | `profile` | date de naissance, Alsace-Moselle, CSG (taux plein, réduit ou exonération) |
 | `employer` | nom, SIRET facultatif, unique dans un même compte |
-| `contract` | regroupe un ou plusieurs cachets (`work_entry`) ; employeur, libellé facultatif, dates, annexe 8 / 10 / enseignement / régime général, statut prévu / confirmé / terminé |
-| `work_entry` | contrat, date, base (journée, annexe 10 seulement ; heures), nombre d'heures, répétition oui / non, brut avant abattement, jours travaillés, `paid_on` (vide = à payer ; ajouté à l'étape 16) |
+| `contract` | regroupe un ou plusieurs cachets (`work_entry`) ; employeur, libellé facultatif, dates, annexe 8 / 10 / enseignement / régime général, statut en attente de signature / signé (« terminé » se déduit : signé et fin dépassée) |
+| `work_entry` | contrat, date, base (journée, annexe 10 seulement ; heures), nombre d'heures (obligatoire sauf pour un cachet au forfait de 12 h), répétition oui / non, brut avant abattement, `paid_on` (vide = à payer ; ajouté à l'étape 16) |
 | `payslip` | contrat, mois de paiement, brut, net imposable, prélèvement à la source |
 | `credited_period` | maternité, adoption, accident du travail, ALD, maladie, formation |
 | `entitlement` | fin de contrat retenue, date anniversaire, allocation notifiée, franchises, historique |
@@ -145,7 +145,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 13. [x] **Filtre de la liste des contrats** : par employeur, libellé (même partiel), période, annexe et statut. Ajoute le libellé facultatif des contrats.
 14. [x] **Suppression d'un employeur** : possible seulement si aucun contrat ne l'utilise. *Fini quand* le serveur refuse de supprimer un employeur utilisé.
 15. [x] **Saisie rapide** : plusieurs dates d'un coup, duplication d'une date.
-16. [ ] **Suivi des paiements** : payée le / à payer, marquage groupé, impayés et total dû par employeur.
+16. [x] **Suivi des paiements** : payée le / à payer, marquage groupé, impayés et total dû par employeur.
 17. [ ] **Calendrier** : vues mois et année, dates passées et à venir, création par clic.
 18. [ ] **Export des cachets** : intervalle de dates, filtres, CSV puis PDF.
 
@@ -212,6 +212,10 @@ L'interface rappelle partout que les résultats sont des estimations et que seul
 - Pagination ou liste infinie sur les listes (employeurs, contrats, utilisateurs, ...)
 - Filtre de la liste des employeurs
 - Filtre de la liste des utilisateurs
+- Ajouter un dashboard pour afficher l'évolution du montant des cachets
+- Ajouter un dashboard pour afficher les délais de paiements moyens par employeur, le nombre de cachet en retard
+- Ajouter un avertissement si les artistes dépassent 28 cachets par mois, et les techniciens 208h
+- Ajouter une page mentions légales, à propos, confidentialité/rgpb
 
 ## Fichiers clés à créer
 

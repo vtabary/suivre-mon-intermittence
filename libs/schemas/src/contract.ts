@@ -6,6 +6,7 @@ export const contractDateMin = '2000-01-01';
 export const contractDateMax = '2099-12-31';
 export const contractMaxEntries = 366;
 export const contractLabelMaxLength = 100;
+export const paymentMaxEntries = 5000;
 
 const contractDateSchema = civilDateSchema.refine(
   (date) => date >= contractDateMin && date <= contractDateMax,
@@ -15,7 +16,8 @@ const contractDateSchema = civilDateSchema.refine(
 export const annexeSchema = z.enum(['8', '10', 'teaching', 'general']);
 export type Annexe = z.infer<typeof annexeSchema>;
 
-export const contractStatusSchema = z.enum(['planned', 'confirmed', 'finished']);
+/** Whether the contract is signed. That it is finished comes from its end date. */
+export const contractStatusSchema = z.enum(['pending', 'signed']);
 export type ContractStatus = z.infer<typeof contractStatusSchema>;
 
 const workEntryFields = z.object({
@@ -23,9 +25,8 @@ const workEntryFields = z.object({
   date: contractDateSchema,
   /** A cachet is paid by the day, only in annexe 10, or declared with its number of hours. */
   basis: z.enum(['day', 'hours']),
-  /** Null for a cachet paid by the day. */
+  /** Null for a cachet paid by the day, which is credited with a flat 12 hours. */
   hours: z.number().positive().multipleOf(0.01).nullable(),
-  daysWorked: z.int().positive(),
   rehearsal: z.boolean(),
   /** Before the flat-rate deduction for professional expenses. Null while it is unknown. */
   grossCents: z.int().nonnegative().max(100_000_000).nullable(),
@@ -63,26 +64,39 @@ export const contractRequestSchema = contractFields
       return;
     }
     const ids = new Set<string>();
-    for (const [index, { id, date, basis, hours, daysWorked }] of entries.entries()) {
+    for (const [index, { id, date, basis, hours }] of entries.entries()) {
       if (id !== undefined) {
         if (ids.has(id)) refuse('entries', index, 'id');
         ids.add(id);
       }
-      if (date < startDate || date > endDate) refuse('entries', index, 'date');
-      else if (daysWorked > countDays(date, endDate)) refuse('entries', index, 'daysWorked');
+      const isInside = date >= startDate && date <= endDate;
+      if (!isInside) refuse('entries', index, 'date');
+      // The hours can cover all the days that are left.
+      const maxHours = isInside ? 24 * countDays(date, endDate) : Infinity;
       if (basis === 'day') {
         if (annexe !== '10') refuse('entries', index, 'basis');
         if (hours !== null) refuse('entries', index, 'hours');
-        if (daysWorked !== 1) refuse('entries', index, 'daysWorked');
-      } else if (hours === null || hours > 24 * daysWorked) {
+      } else if (hours === null || hours > maxHours) {
         refuse('entries', index, 'hours');
       }
     }
   });
 export type ContractRequest = z.infer<typeof contractRequestSchema>;
 
-export const workEntrySchema = workEntryFields.extend({ id: z.string() });
+export const workEntrySchema = workEntryFields.extend({
+  id: z.string(),
+  /** Day of the payment, which can come before the work. Null while it is not paid. */
+  paidOn: civilDateSchema.nullable(),
+});
 export type WorkEntry = z.infer<typeof workEntrySchema>;
+
+/** Body of `PUT /api/payments`: gives several entries the same day of payment. */
+export const paymentRequestSchema = z.object({
+  entryIds: z.array(z.string().min(1)).min(1).max(paymentMaxEntries),
+  /** Null when the entries are not paid after all. */
+  paidOn: contractDateSchema.nullable(),
+});
+export type PaymentRequest = z.infer<typeof paymentRequestSchema>;
 
 export const contractSchema = contractFields.extend({
   id: z.string(),

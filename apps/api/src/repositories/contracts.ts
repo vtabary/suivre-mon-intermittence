@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, schema, type Database } from '@smi/db';
-import type { Contract, ContractRequest, WorkEntry } from '@smi/schemas';
+import {
+  type Contract,
+  type ContractRequest,
+  type PaymentRequest,
+  type WorkEntry,
+} from '@smi/schemas';
 import { HttpError } from '../http.ts';
 
 const { contract, employer, workEntry } = schema;
@@ -13,10 +18,12 @@ const entryColumns = {
   date: workEntry.date,
   basis: workEntry.basis,
   hours: workEntry.hours,
-  daysWorked: workEntry.daysWorked,
   rehearsal: workEntry.rehearsal,
   grossCents: workEntry.grossCents,
+  paidOn: workEntry.paidOn,
 };
+
+const unknownEntry = () => new HttpError(404, 'NOT_FOUND', 'Unknown entry');
 
 const isOwn = (userId: string, id: string) => and(eq(contract.userId, userId), eq(contract.id, id));
 
@@ -95,6 +102,17 @@ export class ContractRepository {
     return this.#db.delete(contract).where(isOwn(userId, id)).run().changes > 0;
   }
 
+  /** Records the payment of entries, whatever their contracts. Changes all of them or none. */
+  setPayment(userId: string, { entryIds, paidOn }: PaymentRequest): void {
+    this.#db.transaction(() => {
+      for (const id of entryIds) {
+        const isOwnEntry = and(eq(workEntry.userId, userId), eq(workEntry.id, id));
+        const { changes } = this.#db.update(workEntry).set({ paidOn }).where(isOwnEntry).run();
+        if (changes === 0) throw unknownEntry();
+      }
+    });
+  }
+
   #listEntries(contractId: string): WorkEntry[] {
     return this.#db
       .select(entryColumns)
@@ -116,7 +134,7 @@ export class ContractRepository {
       } else if (removed.delete(id)) {
         this.#db.update(workEntry).set(values).where(eq(workEntry.id, id)).run();
       } else {
-        throw new HttpError(404, 'NOT_FOUND', 'Unknown entry');
+        throw unknownEntry();
       }
     }
     for (const id of removed) this.#db.delete(workEntry).where(eq(workEntry.id, id)).run();

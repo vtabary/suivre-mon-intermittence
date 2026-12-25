@@ -395,7 +395,6 @@ describe('contracts', () => {
     date: '2026-06-01',
     basis: 'day',
     hours: null,
-    daysWorked: 1,
     rehearsal: false,
     grossCents: 15_050,
   };
@@ -404,11 +403,14 @@ describe('contracts', () => {
     employerId: 'a',
     label: 'L’Avare',
     annexe: '10',
-    status: 'finished',
+    status: 'signed',
     startDate: '2026-06-01',
     endDate: '2026-06-02',
     createdAt: date,
-    entries: [cachet, { ...cachet, id: 'e2', date: '2026-06-02', basis: 'hours', hours: 7.5 }],
+    entries: [
+      { ...cachet, paidOn: null },
+      { ...cachet, id: 'e2', date: '2026-06-02', basis: 'hours', hours: 7.5, paidOn: null },
+    ],
   };
   const setDate = (label: string, value: string, index = 0) => {
     const field = screen.getAllByLabelText(label)[index];
@@ -452,7 +454,7 @@ describe('contracts', () => {
       employerId: 'a',
       label: 'L’Avare',
       annexe: '10',
-      status: 'confirmed',
+      status: 'signed',
       startDate: '2026-06-01',
       endDate: '2026-06-01',
       entries: [
@@ -460,7 +462,6 @@ describe('contracts', () => {
           date: '2026-06-01',
           basis: 'day',
           hours: null,
-          daysWorked: 1,
           rehearsal: false,
           grossCents: 15_050,
         },
@@ -499,8 +500,25 @@ describe('contracts', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Contrats' })).toBeDefined();
     const added = { ...cachet, date: '2026-06-02', grossCents: null, id: undefined };
     expect(sentBody('PUT /api/contracts/c1')).toMatchObject({
-      status: 'finished',
+      status: 'signed',
       entries: [{ id: 'e2', hours: 7.25 }, JSON.parse(JSON.stringify(added))],
+    });
+  });
+
+  it('asks for the hours when it is not a cachet', async () => {
+    answers['POST /api/contracts'] = () => Response.json(contract, { status: 201 });
+    renderApp('/contrats/nouveau');
+    await userEvent.selectOptions(await screen.findByLabelText('Employeur'), 'Théâtre');
+    setDate('Début du contrat', '2026-06-01');
+    expect(screen.queryByLabelText('Heures')).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText('Déclaration'), 'Nombre d’heures');
+    const hours = screen.getByLabelText<HTMLInputElement>('Heures');
+    expect(hours.required).toBe(true);
+    await userEvent.type(hours, '4');
+    await save();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Contrats' })).toBeDefined();
+    expect(sentBody('POST /api/contracts')).toMatchObject({
+      entries: [{ basis: 'hours', hours: 4 }],
     });
   });
 
@@ -587,7 +605,7 @@ describe('contracts', () => {
       employerId: 'b',
       label: '',
       annexe: '8',
-      status: 'planned',
+      status: 'pending',
     };
     const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 
@@ -604,7 +622,7 @@ describe('contracts', () => {
       expect(within(list).getAllByRole('listitem')).toHaveLength(2);
       expect(screen.queryByText('Effacer les filtres')).toBeNull();
 
-      await userEvent.selectOptions(field('Statut'), 'Prévu');
+      await userEvent.selectOptions(field('Statut'), 'En attente de signature');
       expect(await screen.findByText('1 sur 2 contrats')).toBeDefined();
       expect(within(screen.getByLabelText('Vos contrats')).getByText('Festival')).toBeDefined();
 
@@ -663,6 +681,117 @@ describe('contracts', () => {
       expect(await screen.findByText('1 sur 2 contrats')).toBeDefined();
       expect(field('Employeur').value).toBe('a');
       expect(field('À partir du').value).toBe('02/06/2026');
+    });
+  });
+
+  describe('payments', () => {
+    const [first, second] = contract.entries;
+    const paid = { ...second, paidOn: '2026-07-05' };
+    const festival = { id: 'b', name: 'Festival', siret: null };
+    const other = {
+      ...contract,
+      id: 'c2',
+      employerId: 'b',
+      label: '',
+      entries: [{ ...first, id: 'e4', grossCents: null }],
+    };
+    const upcoming = {
+      ...contract,
+      id: 'c3',
+      annexe: '8',
+      endDate: '2099-12-31',
+      entries: [{ ...first, id: 'e3', date: '2099-12-31' }],
+    };
+    const dates = () => within(screen.getByRole('list', { name: 'Dates' }));
+    const textOf = (element: HTMLElement) => element.textContent.replace(/\s/g, ' ');
+
+    beforeEach(() => {
+      const own = { ...contract, entries: [first, paid] };
+      answers['GET /api/employers'] = () => Response.json([festival, theatre]);
+      answers['GET /api/contracts'] = () => Response.json([upcoming, own, other]);
+      answers['PUT /api/payments'] = () => new Response(null, { status: 204 });
+    });
+
+    it('are shown on each contract, with a status that follows its end', async () => {
+      const allPaid = { ...contract, id: 'c4', status: 'pending', entries: [paid] };
+      answers['GET /api/contracts'] = () => Response.json([upcoming, other, allPaid]);
+      renderApp('/contrats');
+      const list = await screen.findByLabelText('Vos contrats');
+      const items = within(list).getAllByRole('listitem');
+      const badges = items.map((item) => [
+        item.querySelector('[data-payment]')?.getAttribute('data-payment'),
+        /Signé|Terminé|En attente de signature/.exec(item.textContent)?.[0],
+      ]);
+      expect(badges).toEqual([
+        ['upcoming', 'Signé'],
+        ['late', 'Terminé'],
+        ['paid', 'En attente de signature'],
+      ]);
+    });
+
+    it('can be recorded before the work', async () => {
+      renderApp('/contrats/paiements?paiement=a-venir');
+      await userEvent.click(await screen.findByRole('checkbox', { name: /31 décembre 2099/ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Marquer comme payées' }));
+      expect(await screen.findByText(/1 date marquée payée/)).toBeDefined();
+      expect(sentBody('PUT /api/payments')).toMatchObject({ entryIds: ['e3'] });
+    });
+
+    it('show what each employer has to pay', async () => {
+      renderApp('/contrats');
+      await userEvent.click(await screen.findByRole('link', { name: 'Suivre les paiements' }));
+      const due = await screen.findByRole('list', { name: 'Reste à payer par employeur' });
+      expect(within(due).getAllByRole('listitem').map(textOf)).toEqual([
+        'Festival1 date · brut à compléter',
+        'Théâtre1 date · 150,50 € brut',
+      ]);
+      expect(textOf(screen.getByText(/^Total/))).toBe(
+        'Total : 2 dates · 150,50 € brut, sans compter 1 date au brut à compléter',
+      );
+    });
+
+    it('are recorded for several dates at once', async () => {
+      renderApp('/contrats/paiements');
+      const button = await screen.findByRole('button', { name: 'Marquer comme payées' });
+      expect(button).toHaveProperty('disabled', true);
+      expect(dates().getAllByRole('checkbox')).toHaveLength(2);
+      await userEvent.click(screen.getByLabelText('Tout sélectionner'));
+      expect(screen.getByLabelText<HTMLInputElement>('Payées le').value).toBe(
+        toCivilDate(new Date()).split('-').reverse().join('/'),
+      );
+      setDate('Payées le', '2026-07-05');
+      await userEvent.click(button);
+      expect(await screen.findByText('2 dates marquées payées le 05/07/2026.')).toBeDefined();
+      expect(sentBody('PUT /api/payments')).toEqual({
+        entryIds: ['e1', 'e4'],
+        paidOn: '2026-07-05',
+      });
+    });
+
+    it('are filtered, then cancelled', async () => {
+      renderApp('/contrats/paiements');
+      await userEvent.click(await screen.findByLabelText('Tout sélectionner'));
+      await userEvent.selectOptions(screen.getByLabelText('Paiement'), 'Toutes');
+      expect(dates().getAllByRole('checkbox')).toHaveLength(4);
+      expect(dates().queryAllByRole('checkbox', { checked: true })).toHaveLength(0);
+      await userEvent.selectOptions(screen.getByLabelText('Paiement'), 'Payées');
+      await userEvent.selectOptions(screen.getByLabelText('Employeur'), 'Théâtre');
+      await userEvent.click(dates().getByRole('checkbox', { name: /Payée le 05\/07\/2026/ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Remettre à payer' }));
+      expect(await screen.findByText('1 date remise à payer.')).toBeDefined();
+      expect(sentBody('PUT /api/payments')).toEqual({ entryIds: ['e2'], paidOn: null });
+
+      await userEvent.selectOptions(screen.getByLabelText('Employeur'), 'Festival');
+      expect(screen.getByText('Aucune date ne correspond à ces filtres.')).toBeDefined();
+    });
+
+    it('explain a refusal, and keep the selection', async () => {
+      answers['PUT /api/payments'] = refuse(404, 'NOT_FOUND');
+      renderApp('/contrats/paiements');
+      await userEvent.click(await screen.findByLabelText('Tout sélectionner'));
+      await userEvent.click(screen.getByRole('button', { name: 'Marquer comme payées' }));
+      expect((await screen.findByRole('alert')).textContent).toContain('n’existe plus');
+      expect(dates().getAllByRole('checkbox', { checked: true })).toHaveLength(2);
     });
   });
 

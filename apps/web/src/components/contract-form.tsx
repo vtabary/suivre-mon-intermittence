@@ -36,7 +36,6 @@ interface EntryDraft {
   date: string;
   basis: WorkEntry['basis'];
   hours: string;
-  daysWorked: string;
   rehearsal: boolean;
   gross: string;
 }
@@ -46,23 +45,25 @@ const newEntry = (): EntryDraft => ({
   date: '',
   basis: 'day',
   hours: '',
-  daysWorked: '1',
   rehearsal: false,
   gross: '',
 });
 
 /** New entry with the same information on another day. */
-const copyTo = (
-  date: string,
-  { basis, hours, daysWorked, rehearsal, gross }: EntryDraft,
-): EntryDraft => ({ ...newEntry(), date, basis, hours, daysWorked, rehearsal, gross });
+const copyTo = (date: string, { basis, hours, rehearsal, gross }: EntryDraft): EntryDraft => ({
+  ...newEntry(),
+  date,
+  basis,
+  hours,
+  rehearsal,
+  gross,
+});
 
-const toDraft = ({ id, hours, daysWorked, grossCents, ...entry }: WorkEntry): EntryDraft => ({
+const toDraft = ({ id, hours, grossCents, ...entry }: WorkEntry): EntryDraft => ({
   ...entry,
   key: id,
   id,
   hours: hours === null ? '' : formatDecimal(hours),
-  daysWorked: String(daysWorked),
   gross: grossCents === null ? '' : formatDecimal(grossCents / 100),
 });
 
@@ -76,7 +77,6 @@ function toRequestEntry(annexe: Annexe, entry: EntryDraft): ContractRequest['ent
     date: entry.date,
     basis,
     hours: basis === 'day' ? null : parseDecimal(entry.hours),
-    daysWorked: basis === 'day' ? 1 : Number(entry.daysWorked),
     rehearsal: annexe === '10' && entry.rehearsal,
     grossCents: entry.gross.trim() === '' ? null : Math.round(parseDecimal(entry.gross) * 100),
   };
@@ -87,9 +87,8 @@ const problems = new Map<PropertyKey | undefined, string>([
   ['date', 'la date doit être comprise dans le contrat.'],
   [
     'hours',
-    'le nombre d’heures n’est pas valable. Écrivez par exemple 7,5, sans dépasser 24 heures par jour travaillé.',
+    'le nombre d’heures n’est pas valable. Écrivez par exemple 7,5, sans dépasser 24 heures par jour jusqu’à la fin du contrat.',
   ],
-  ['daysWorked', 'les jours travaillés dépassent la fin du contrat.'],
   ['grossCents', 'le montant brut n’est pas valable. Écrivez par exemple 150,50.'],
 ]);
 
@@ -120,7 +119,7 @@ export function ContractForm({
     employerId: contract?.employerId ?? '',
     label: contract?.label ?? '',
     annexe: contract?.annexe ?? defaultAnnexe,
-    status: contract?.status ?? 'confirmed',
+    status: contract?.status ?? 'signed',
     startDate: contract?.startDate ?? '',
     endDate: contract?.endDate ?? '',
   }));
@@ -327,7 +326,7 @@ function EntryFields({
           label="Déclaration"
           value={entry.basis}
           options={[
-            ['day', 'Cachet à la journée'],
+            ['day', 'Cachet (forfait de 12 h)'],
             ['hours', 'Nombre d’heures'],
           ]}
           onChange={(event) => {
@@ -336,29 +335,16 @@ function EntryFields({
         />
       )}
       {basisOf(annexe, entry) === 'hours' && (
-        <>
-          <Field
-            label="Heures"
-            inputMode="decimal"
-            autoComplete="off"
-            value={entry.hours}
-            hint="Celles déclarées par l’employeur, par exemple 7,5 pour 7 h 30."
-            onChange={(event) => {
-              onChange({ hours: event.target.value });
-            }}
-          />
-          <Field
-            label="Jours travaillés"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            value={entry.daysWorked}
-            hint="Plus de 1 si ces heures couvrent plusieurs jours à partir de cette date."
-            onChange={(event) => {
-              onChange({ daysWorked: event.target.value });
-            }}
-          />
-        </>
+        <Field
+          label="Heures"
+          inputMode="decimal"
+          autoComplete="off"
+          value={entry.hours}
+          hint="Celles déclarées par l’employeur, par exemple 7,5 pour 7 h 30."
+          onChange={(event) => {
+            onChange({ hours: event.target.value });
+          }}
+        />
       )}
       <Field
         label="Brut en euros (facultatif)"

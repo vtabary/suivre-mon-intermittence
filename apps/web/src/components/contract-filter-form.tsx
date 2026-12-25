@@ -1,10 +1,4 @@
-import {
-  annexeSchema,
-  contractDateMax,
-  contractDateMin,
-  contractStatusSchema,
-  type Employer,
-} from '@smi/schemas';
+import { annexeSchema, contractDateMax, contractDateMin, type Employer } from '@smi/schemas';
 import { useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { Field, SelectField } from '@/components/form';
@@ -12,6 +6,7 @@ import {
   filterParams,
   isFiltering,
   readFilterForm,
+  shownStatuses,
   type ContractFilter,
 } from '@/lib/contract-filter';
 import { annexeLabels, statusLabels } from '@/lib/contracts';
@@ -94,10 +89,7 @@ export function ContractFilterForm({ employers, filter, onChange }: ContractFilt
             defaultValue={filter.status}
             options={[
               ['', 'Tous'],
-              ...contractStatusSchema.options.map((one): [string, string] => [
-                one,
-                statusLabels[one],
-              ]),
+              ...shownStatuses.map((one): [string, string] => [one, statusLabels[one]]),
             ]}
           />
         </div>

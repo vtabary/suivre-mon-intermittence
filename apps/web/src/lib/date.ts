@@ -28,6 +28,9 @@ export const toCivilDate = (date: Date) =>
     String(date.getDate()).padStart(2, '0'),
   ].join('-');
 
+/** Civil date of the current day on the device. */
+export const today = () => toCivilDate(new Date());
+
 /** Writes a civil date as it is typed: DD/MM/YYYY. An empty text stays empty. */
 export const writeDate = (civilDate: string) => civilDate.split('-').reverse().join('/');
 
