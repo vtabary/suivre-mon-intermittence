@@ -72,7 +72,7 @@ libs/
 | `contract` | regroupe un ou plusieurs cachets (`work_entry`) ; employeur, libellé facultatif, dates, annexe 8 / 10 / enseignement / régime général, statut en attente de signature / signé (« terminé » se déduit : signé et fin dépassée) |
 | `work_entry` | contrat, date, base (journée, annexe 10 seulement ; heures), nombre d'heures (obligatoire sauf pour un cachet au forfait de 12 h), répétition oui / non, brut avant abattement, `paid_on` (vide = à payer ; ajouté à l'étape 16) |
 | `payslip` | contrat, mois de paiement, brut, net imposable, prélèvement à la source |
-| `credited_period` | maternité, adoption, accident du travail, ALD, maladie, formation |
+| `credited_period` | nature (maladie entre deux contrats ou pendant un contrat, maternité, adoption, accident du travail, ALD, formation), premier et dernier jour, heures (formation seulement) |
 | `entitlement` | fin de contrat retenue, date anniversaire, allocation notifiée, franchises, historique |
 | `benefit_payment` | mois, jours, brut, net imposable |
 | `tax_household`, `other_income`, `professional_expense` | par année fiscale |
@@ -92,8 +92,10 @@ Source : [guide France Travail](https://www.francetravail.fr/files/live/sites/PE
   - Mois partiel : plafond / 20,8 × jours calendaires couverts. Dès 21 jours, le résultat dépasse le plafond du mois complet. En annexe 8, l'Unédic l'applique ainsi (25 jours → 250 h au lieu de 208 h). En annexe 10, il est limité à 28 cachets, par prudence : les sources ne prévoient pas ce maximum. Le nombre de cachets est arrondi au plus proche, ses exemples ne s'accordant pas tous.
   - Annexes 8 et 10 mêlées : les heures s'additionnent, sous le plafond de l'annexe retenue. Source : [circulaire Unédic 2018-04](https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf), fiche 1, points 2.1.2 et 2.3.1.
 - Un contrat encore en cours à la fin de la période ne compte pas.
-- Enseignement : 70 h, 120 h dès 50 ans. Formation : 338 h, enseignement compris.
-- Maternité, adoption, accident du travail, ALD : 5 h/jour. Maladie indemnisée entre contrats : allonge la période.
+- Enseignement : 70 h, 120 h dès 50 ans à la fin de contrat retenue. Le contrat doit être terminé en annexe 8, pas en annexe 10. Formation : 338 h, enseignement compris.
+- Maternité, adoption, accident du travail, ALD : 5 h par jour calendaire, comme une maladie qui suspend un contrat. Maladie indemnisée entre contrats : allonge la période, et rend partiels les mois concernés.
+  - L'ALD ne compte qu'après une première ouverture de droits : à contrôler avec l'historique de l'étape 21.
+  - Ces heures s'ajoutent aux plafonds mensuels, les sources ne disant pas s'ils les concernent.
 - Annexe retenue : celle qui totalise le plus d'heures.
 - Réadmission : 42 h de plus par tranche de 30 jours au-delà de 365. Rattrapage : signalé entre 338 et 506 h, sous réserve d'ancienneté.
 
@@ -159,7 +161,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 **D. 507 heures**
 
 19. [x] **Moteur de base** : fenêtre de 365 jours, cachets, plafonds mensuels, prorata. *Fini quand* les cas limites passent.
-20. [ ] **Heures particulières** : enseignement, formation, maternité, maladie, accident du travail, ALD ; saisie de ces périodes.
+20. [x] **Heures particulières** : enseignement, formation, maternité, maladie, accident du travail, ALD ; saisie de ces périodes.
 21. [ ] **Droits et date anniversaire** : saisie du droit en cours, historique, réadmission allongée, rattrapage.
 22. [ ] **Tableau de bord** : heures faites, prévues, manquantes, repère de la date anniversaire dans le calendrier. Le détail par mois explique le prorata dès qu'un plafond est réduit : pourquoi le mois est partiel, combien de jours sont couverts, le calcul et les heures écartées (ex. « La période s'arrête le 10 novembre : 10 jours couverts, donc 13 cachets au plus au lieu de 28 »). Mention visible à côté du résultat : calcul à titre indicatif, non validé par les services de France Travail. **→ Première version utile, à essayer avec vos vraies données.**
 23. [ ] **Annexe de la prochaine année** : répartition des heures, annexe selon dates faites et selon dates prévues.

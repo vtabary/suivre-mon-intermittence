@@ -64,6 +64,13 @@
       "when": 1798209366492,
       "tag": "0008_drop_days_worked",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798233730400,
+      "tag": "0009_credited_periods",
+      "breakpoints": true
     }
   ]
 }

@@ -18,6 +18,7 @@ import {
   statusLabels,
   summarize,
 } from '@/lib/contracts';
+import { creditedPeriodsPath } from '@/lib/credited-periods';
 import { formatPeriod, today } from '@/lib/date';
 import { employersQuery } from '@/lib/employers';
 import { exportPath } from '@/lib/export';
@@ -36,6 +37,9 @@ export function ContractsPage() {
           </Button>
           <Button asChild variant="outline" size="lg">
             <Link to={paymentsPath}>Suivre les paiements</Link>
+          </Button>
+          <Button asChild variant="outline" size="lg">
+            <Link to={creditedPeriodsPath}>Absences et formations</Link>
           </Button>
           <Button asChild variant="outline" size="lg">
             <Link to={exportPath}>Exporter les dates</Link>

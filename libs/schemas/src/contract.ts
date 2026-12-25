@@ -8,7 +8,7 @@ export const contractMaxEntries = 366;
 export const contractLabelMaxLength = 100;
 export const paymentMaxEntries = 5000;
 
-const contractDateSchema = civilDateSchema.refine(
+export const contractDateSchema = civilDateSchema.refine(
   (date) => date >= contractDateMin && date <= contractDateMax,
 );
 

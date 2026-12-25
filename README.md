@@ -10,7 +10,7 @@ Une application Android, iOS et desktop permet également d'accéder aux fonctio
 
 ## Installation
 
-L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité, protéger son compte par une double authentification ou des passkeys, envoyer des e-mails, saisir son profil, ses employeurs et ses contrats, suivre les paiements, voir ses dates dans un calendrier et les exporter, mais les calculs ne sont pas encore disponibles.
+L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité, protéger son compte par une double authentification ou des passkeys, envoyer des e-mails, saisir son profil, ses employeurs et ses contrats, suivre les paiements, voir ses dates dans un calendrier et les exporter, saisir ses absences et ses formations, mais les calculs ne sont pas encore disponibles.
 
 Depuis une copie du dépôt :
 
@@ -220,6 +220,24 @@ Un employeur ne peut être supprimé que si aucun contrat ne l'utilise : supprim
 
 Supprimer un contrat supprime aussi ses dates, définitivement. Comme pour un employeur ou une passkey, une boîte de dialogue demande de confirmer.
 
+### Absences et formations
+
+**« Absences et formations »**, dans la page « Contrats », enregistre les périodes qui comptent dans la recherche des 507 h sans être du travail. Elles serviront aux calculs, qui ne sont pas encore affichés.
+
+| Nature | Effet |
+|---|---|
+| Maladie entre deux contrats, congé paternité compris | aucune heure, mais les 365 jours de recherche sont allongés d'autant |
+| Maladie pendant un contrat d'annexe 8 ou 10 | 5 h par jour d'arrêt |
+| Maternité, adoption, accident du travail | 5 h par jour |
+| Affection de longue durée (ALD) | 5 h par jour, à condition d'avoir déjà ouvert des droits en annexe 8 ou 10 |
+| Formation non rémunérée par l'assurance chômage | ses heures, dans la limite de 338 h avec l'enseignement |
+
+- Les périodes d'absence doivent être indemnisées par la sécurité sociale, ou par Audiens pour certains congés maternité. L'application ne vérifie ni cette condition, ni celle de l'ALD.
+- Tous les jours comptent, week-ends compris. Un jour présent dans deux absences ne compte qu'une fois.
+- Si un arrêt maladie commence pendant un contrat et se poursuit après, saisir deux périodes.
+- **L'enseignement** se saisit comme un contrat, avec l'annexe « Enseignement ». Il compte pour 70 h au plus, ou 120 h dès 50 ans, si l'établissement est agréé et l'enseignement lié à son métier. L'âge vient de la date de naissance du profil ; sans elle, la limite est de 70 h.
+- Un projet de transition professionnelle (PTP), qui compte sans cette limite de 338 h, n'est pas géré.
+
 ### Paiements
 
 **« Suivre les paiements »**, dans la page « Contrats », montre ce que chaque employeur doit encore payer pour les contrats passés, et l'état de chaque date : « À payer » ou « Payée le … ».
@@ -377,11 +395,12 @@ Chaque projet déclare une étiquette `scope:…` dans son `package.json`. ESLin
 `libs/rules` compte les heures retenues pour les 507 h. L'interface ne s'en sert pas encore.
 
 - `referencePeriod` donne les 365 jours qui se terminent à une fin de contrat, ce jour compris.
-- `countHours` additionne les heures des annexes 8 et 10 sur cette période, avec le détail par mois, la répartition par annexe et l'annexe retenue. À égalité, aucune annexe n'est retenue et le total le plus bas est donné.
+- `neutralizedDays` donne les jours de maladie entre deux contrats, que `referencePeriod` saute : la période commence plus tôt d'autant. Les mois concernés deviennent des mois partiels.
+- `countHours` additionne les heures des annexes 8 et 10 sur cette période, avec le détail par mois, la répartition par annexe et l'annexe retenue. À égalité, aucune annexe n'est retenue et le total le plus bas est donné. Il ajoute l'enseignement, les formations et les absences, qui ont leurs propres limites et ne changent pas l'annexe retenue.
 
 Les plafonds mensuels sont de 28 cachets (336 h) en annexe 10, et de 208 h en annexe 8, ou 250 h avec plusieurs employeurs dans le mois. Si la période ne couvre qu'une partie du mois, le plafond est divisé par 20,8 puis multiplié par le nombre de jours couverts, sans jamais dépasser 28 cachets en annexe 10.
 
-Limites : une saisie en heures compte entièrement à sa date, même si elle couvre plusieurs jours ou plusieurs mois. Un contrat qui se termine après la période n'est pas compté.
+Limites : une saisie en heures compte entièrement à sa date, même si elle couvre plusieurs jours ou plusieurs mois. Un contrat qui se termine après la période n'est pas compté, sauf un contrat d'enseignement quand l'annexe 10 est retenue. Les heures d'une formation à cheval sur le début ou la fin de la période sont réparties également entre ses jours, faute de règle connue. Les absences s'ajoutent aux plafonds mensuels, les sources ne disant pas s'ils les concernent.
 
 Sources : [guide France Travail](https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf) et [circulaire Unédic 2018-04](https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf).
 

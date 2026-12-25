@@ -202,6 +202,11 @@ export function ContractForm({
       <SelectField
         label="Annexe"
         value={draft.annexe}
+        hint={
+          draft.annexe === 'teaching'
+            ? 'Compte dans les 507 h seulement si l’établissement est agréé et l’enseignement lié à votre métier : 70 h au plus, ou 120 h dès 50 ans.'
+            : undefined
+        }
         options={annexeSchema.options.map((annexe) => [annexe, annexeLabels[annexe]])}
         onValueChange={(annexe) => {
           change({ annexe: annexeSchema.parse(annexe) });

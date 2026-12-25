@@ -219,3 +219,28 @@ export const workEntry = pgTable(
     index('work_entry_contract_id_index').on(table.contractId),
   ],
 );
+
+export const creditedPeriod = pgTable(
+  'credited_period',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    kind: text('kind', {
+      enum: [
+        'sickness',
+        'contractSickness',
+        'maternity',
+        'adoption',
+        'workAccident',
+        'longTermIllness',
+        'training',
+      ],
+    }).notNull(),
+    startDate: text('start_date').notNull(),
+    endDate: text('end_date').notNull(),
+    hours: doublePrecision('hours'),
+  },
+  (table) => [index('credited_period_user_id_index').on(table.userId)],
+);

@@ -1,5 +1,14 @@
 import { monthOf } from '../civil-date.ts';
+import { ABSENCE_DAY_HOURS, creditedDays, type Absence } from './absences.ts';
 import { creditedHours, type Annexe, type Cachet } from './credited-hours.ts';
+import {
+  teachingCap,
+  teachingHours,
+  TRAINING_HOURS,
+  trainingHours,
+  type Teaching,
+  type Training,
+} from './learning.ts';
 import { monthlyCap } from './monthly-cap.ts';
 import type { Period } from './reference-period.ts';
 
@@ -11,6 +20,23 @@ export type Work = Cachet & {
   contractEnd: string;
   employerId: string;
 };
+
+/** What counts besides the work of annexes 8 and 10. */
+export interface OtherHours {
+  teaching?: Teaching[];
+  trainings?: Training[];
+  absences?: Absence[];
+  /** Raises the cap of the teaching hours from the age of 50. */
+  birthDate?: string | null;
+}
+
+export interface CappedHours {
+  /** Before the cap. */
+  declaredHours: number;
+  cap: number;
+  /** What is left once the cap is applied. */
+  hours: number;
+}
 
 export interface MonthHours {
   /** Formatted as YYYY-MM. */
@@ -25,12 +51,18 @@ export interface MonthHours {
 export interface HoursCount {
   /** Hours that count towards the required ones. */
   hours: number;
+  /** Part of them that comes from the work of annexes 8 and 10. */
+  workHours: number;
+  teaching: CappedHours;
+  /** Its cap is what the teaching hours leave of the one that they share. */
+  training: CappedHours;
+  absences: { days: number; hours: number };
   /** Months with work, the earliest first. */
   months: MonthHours[];
-  /** Hours of each annexe on its own, each under its own cap. */
+  /** Hours of work of each annexe on its own, each under its own cap. */
   hoursByAnnexe: Record<Annexe, number>;
   /**
-   * Annexe with the most hours, which applies to all the work. Null when both have as many: the
+   * Annexe with the most hours of work, which applies to all the work. Null when both have as many: the
    * rules do not settle this case, and `hours` is then the lowest of the two results.
    */
   annexe: Annexe | null;
@@ -40,6 +72,11 @@ export interface HoursCount {
 const roundHours = (hours: number) => Math.round(hours * 100) / 100;
 
 const sum = (values: number[]) => roundHours(values.reduce((total, value) => total + value, 0));
+
+function applyCap(declared: number, cap: number): CappedHours {
+  const declaredHours = roundHours(declared);
+  return { declaredHours, cap, hours: Math.min(declaredHours, cap) };
+}
 
 /** Applies the monthly caps of an annexe to all the work given, whatever its own annexe. */
 function capMonths(works: Work[], period: Period, annexe: Annexe): MonthHours[] {
@@ -56,11 +93,16 @@ function capMonths(works: Work[], period: Period, annexe: Annexe): MonthHours[] 
 const totalOf = (months: MonthHours[]) => sum(months.map(({ hours }) => hours));
 
 /**
- * Counts the hours of a period, from the work of annexes 8 and 10.
+ * Counts the hours of a period: the work of annexes 8 and 10, under its monthly caps, then the
+ * teaching, the trainings and the absences, which these caps do not limit.
  *
  * The work of a contract that goes on after the period is left out: it is not lost yet.
  */
-export function countHours(works: Work[], period: Period): HoursCount {
+export function countHours(
+  works: Work[],
+  period: Period,
+  { teaching = [], trainings = [], absences = [], birthDate = null }: OtherHours = {},
+): HoursCount {
   const counted = works.filter(
     ({ date, contractEnd }) =>
       date >= period.start && date <= period.end && contractEnd <= period.end,
@@ -80,9 +122,26 @@ export function countHours(works: Work[], period: Period): HoursCount {
   // Once the annexe is known, all the work is considered as part of it (Unédic circular 2018-04,
   // sheet 1, 2.3.1), so its caps apply to the hours of both.
   const candidates: Annexe[] = annexe === null ? [8, 10] : [annexe];
+  const days = [...creditedDays(absences)].filter(
+    (day) => day >= period.start && day <= period.end,
+  ).length;
+  const absenceHours = days * ABSENCE_DAY_HOURS;
   const results = candidates.map((one) => {
     const months = capMonths(counted, period, one);
-    return { months, hours: totalOf(months) };
+    const workHours = totalOf(months);
+    const taught = applyCap(teachingHours(teaching, period, one), teachingCap(birthDate, period));
+    const training = applyCap(
+      trainingHours(trainings, period),
+      roundHours(TRAINING_HOURS - taught.hours),
+    );
+    return {
+      hours: sum([workHours, taught.hours, training.hours, absenceHours]),
+      workHours,
+      teaching: taught,
+      training,
+      absences: { days, hours: absenceHours },
+      months,
+    };
   });
   const lowest = results.reduce((a, b) => (b.hours < a.hours ? b : a));
   return { ...lowest, hoursByAnnexe, annexe };

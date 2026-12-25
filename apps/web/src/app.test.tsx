@@ -397,6 +397,87 @@ describe('employers', () => {
   });
 });
 
+describe('credited periods', () => {
+  const training = {
+    id: 'a',
+    kind: 'training',
+    startDate: '2026-09-01',
+    endDate: '2026-09-05',
+    hours: 32.5,
+  };
+  const setDate = (label: string, value: string) => {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  };
+
+  it('are added, with hours only for a training', async () => {
+    let periods: object[] = [];
+    answers['GET /api/credited-periods'] = () => Response.json(periods);
+    answers['POST /api/credited-periods'] = () => {
+      periods = [training];
+      return Response.json(training, { status: 201 });
+    };
+    renderApp('/contrats');
+    await userEvent.click(await screen.findByRole('link', { name: 'Absences et formations' }));
+    expect(await screen.findByText('Aucune période pour le moment.')).toBeDefined();
+    await choose('Nature', 'Maternité');
+    expect(screen.getByText(/5 h par jour/)).toBeDefined();
+    expect(screen.queryByLabelText('Heures')).toBeNull();
+    await choose('Nature', 'Formation');
+    setDate('Premier jour', '2026-09-01');
+    setDate('Dernier jour', '2026-09-05');
+    await userEvent.type(screen.getByLabelText('Heures'), '500');
+    const add = () => userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    await add();
+    expect(screen.getByRole('alert').textContent).toContain('nombre d’heures');
+    await userEvent.clear(screen.getByLabelText('Heures'));
+    await userEvent.type(screen.getByLabelText('Heures'), '32,5');
+    await add();
+
+    const list = await screen.findByRole('list', { name: 'Vos périodes' });
+    expect(list.textContent).toContain('32,5 h');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>('Premier jour').value).toBe('');
+    expect(sentBody('POST /api/credited-periods')).toEqual({
+      kind: 'training',
+      startDate: '2026-09-01',
+      endDate: '2026-09-05',
+      hours: 32.5,
+    });
+  });
+
+  it('are changed, and lose the hours of a training', async () => {
+    answers['GET /api/credited-periods'] = () => Response.json([training]);
+    answers['PUT /api/credited-periods/a'] = () => Response.json(training);
+    renderApp('/contrats/absences');
+    await userEvent.click(await screen.findByRole('button', { name: /^Modifier : Formation/ }));
+    const form = within(screen.getByRole('form', { name: 'Modifier la période' }));
+    expect(form.getByLabelText<HTMLInputElement>('Heures').value).toBe('32,5');
+    await userEvent.click(form.getByRole('combobox', { name: 'Nature' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Adoption' }));
+    await userEvent.click(form.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByRole('button', { name: /^Modifier : Formation/ })).toBeDefined();
+    expect(sentBody('PUT /api/credited-periods/a')).toEqual({
+      kind: 'adoption',
+      startDate: '2026-09-01',
+      endDate: '2026-09-05',
+      hours: null,
+    });
+  });
+
+  it('are deleted once confirmed', async () => {
+    let periods = [training];
+    answers['GET /api/credited-periods'] = () => Response.json(periods);
+    answers['DELETE /api/credited-periods/a'] = () => {
+      periods = [];
+      return new Response(null, { status: 204 });
+    };
+    renderApp('/contrats/absences');
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer la période' }));
+    await confirmDeletion();
+    expect(await screen.findByText('Aucune période pour le moment.')).toBeDefined();
+  });
+});
+
 describe('contracts', () => {
   const theatre = { id: 'a', name: 'Théâtre', siret: null };
   const cachet = {

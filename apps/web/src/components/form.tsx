@@ -44,6 +44,7 @@ interface SelectFieldProps {
   value?: string;
   defaultValue?: string | undefined;
   onValueChange?: (value: string) => void;
+  hint?: string | undefined;
   required?: boolean;
   /** Shown while nothing is chosen, when no option has an empty value. */
   placeholder?: string;
@@ -57,9 +58,11 @@ export function SelectField({
   required = true,
   placeholder,
   value,
+  hint,
   ...props
 }: SelectFieldProps) {
   const id = useId();
+  const hintId = `${id}-hint`;
   const emptyLabel = options.find(([one]) => one === '')?.[1];
   return (
     // The browser gives the focus to a hidden list when a choice is missing: the button shows it.
@@ -72,6 +75,7 @@ export function SelectField({
       >
         <SelectTrigger
           id={id}
+          aria-describedby={hint && hintId}
           className={cn(
             'h-11 w-full',
             emptyLabel === undefined && 'data-placeholder:text-muted-foreground',
@@ -87,6 +91,11 @@ export function SelectField({
           ))}
         </SelectContent>
       </Select>
+      {hint && (
+        <p id={hintId} className="text-sm text-muted-foreground">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

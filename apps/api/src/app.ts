@@ -8,6 +8,7 @@ import { PasswordResets } from './auth/password-resets.ts';
 import type { EmailConfig } from './email/email-config.ts';
 import { Emails } from './email/emails.ts';
 import { ContractRepository } from './repositories/contracts.ts';
+import { CreditedPeriodRepository } from './repositories/credited-periods.ts';
 import { EmployerRepository } from './repositories/employers.ts';
 import { InvitationRepository } from './repositories/invitations.ts';
 import { ProfileRepository } from './repositories/profiles.ts';
@@ -18,6 +19,7 @@ import { registerAccountRoutes } from './routes/account.ts';
 import { registerAccountsRoutes } from './routes/accounts.ts';
 import { registerAuthRoutes } from './routes/auth.ts';
 import { registerContractRoutes } from './routes/contracts.ts';
+import { registerCreditedPeriodRoutes } from './routes/credited-periods.ts';
 import { registerEmailRoutes } from './routes/emails.ts';
 import { registerEmployerRoutes } from './routes/employers.ts';
 import { registerHealthRoute } from './routes/health.ts';
@@ -95,6 +97,7 @@ export function buildApp({
   registerProfileRoutes(app, new ProfileRepository(database.db));
   registerEmployerRoutes(app, new EmployerRepository(database.db));
   registerContractRoutes(app, new ContractRepository(database.db));
+  registerCreditedPeriodRoutes(app, new CreditedPeriodRepository(database.db));
   if (webFolder !== undefined) registerWeb(app, webFolder);
   return app;
 }

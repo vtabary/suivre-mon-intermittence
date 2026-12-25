@@ -3,6 +3,7 @@ export * from './api-error.ts';
 export * from './auth.ts';
 export * from './civil-date.ts';
 export * from './contract.ts';
+export * from './credited-period.ts';
 export * from './email.ts';
 export * from './employer.ts';
 export * from './health.ts';

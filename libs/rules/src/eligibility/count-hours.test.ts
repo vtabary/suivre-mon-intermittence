@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { neutralizedDays, type Absence } from './absences.ts';
 import { countHours, type Work } from './count-hours.ts';
 import { referencePeriod } from './reference-period.ts';
 
@@ -29,6 +30,10 @@ describe('countHours', () => {
   it('counts nothing without work', () => {
     expect(countHours([], period)).toEqual({
       hours: 0,
+      workHours: 0,
+      teaching: { declaredHours: 0, cap: 70, hours: 0 },
+      training: { declaredHours: 0, cap: 338, hours: 0 },
+      absences: { days: 0, hours: 0 },
       months: [],
       hoursByAnnexe: { 8: 0, 10: 0 },
       annexe: null,
@@ -151,5 +156,64 @@ describe('countHours', () => {
       hoursByAnnexe: { 8: 120, 10: 120 },
       annexe: null,
     });
+  });
+
+  it('adds the other hours to the work, and never lets them choose the annexe', () => {
+    const count = countHours([cachet('2026-03-05'), hours(8, '2026-04-05', 10)], period, {
+      teaching: [{ date: '2026-05-01', contractEnd: '2026-05-31', hours: 40 }],
+      trainings: [{ start: '2026-06-01', end: '2026-06-05', hours: 35 }],
+      absences: [{ kind: 'maternity', start: '2026-07-01', end: '2026-07-10' }],
+    });
+    expect(count).toMatchObject({
+      hours: 22 + 40 + 35 + 50,
+      workHours: 22,
+      teaching: { declaredHours: 40, cap: 70, hours: 40 },
+      training: { declaredHours: 35, cap: 298, hours: 35 },
+      absences: { days: 10, hours: 50 },
+      hoursByAnnexe: { 8: 10, 10: 12 },
+      annexe: 10,
+    });
+  });
+
+  it('counts teaching and training for 338 hours at most together', () => {
+    const count = countHours([], period, {
+      teaching: [{ date: '2026-05-01', contractEnd: '2026-05-31', hours: 100 }],
+      trainings: [{ start: '2026-06-01', end: '2026-12-01', hours: 400 }],
+    });
+    expect(count).toMatchObject({
+      hours: 338,
+      teaching: { declaredHours: 100, cap: 70, hours: 70 },
+      training: { declaredHours: 400, cap: 268, hours: 268 },
+    });
+  });
+
+  it('counts the teaching of a contract that goes on in annexe 10, but not in annexe 8', () => {
+    const teaching = [{ date: '2026-10-01', contractEnd: '2027-06-30', hours: 30 }];
+    const total = (works: Work[]) => countHours(works, period, { teaching }).hours;
+    expect(total([cachet('2026-03-05')])).toBe(42);
+    expect(total([hours(8, '2026-03-05', 12)])).toBe(12);
+    // The annexe is unknown: the lowest result is kept.
+    expect(total([cachet('2026-03-05'), hours(8, '2026-03-05', 12)])).toBe(24);
+  });
+
+  it('only counts the days of absence inside the period, each of them once', () => {
+    const { absences } = countHours([], period, {
+      absences: [
+        { kind: 'workAccident', start: '2025-12-20', end: '2026-01-02' },
+        { kind: 'maternity', start: '2026-03-01', end: '2026-03-10' },
+        { kind: 'longTermIllness', start: '2026-03-06', end: '2026-03-15' },
+        { kind: 'sickness', start: '2026-05-01', end: '2026-05-31' },
+        { kind: 'contractSickness', start: '2026-12-31', end: '2027-01-15' },
+      ],
+    });
+    expect(absences).toEqual({ days: 2 + 15 + 1, hours: 90 });
+  });
+
+  it('finds older work when a sickness lengthens the period', () => {
+    const works = [cachet('2025-12-25'), cachet('2026-12-31')];
+    expect(countHours(works, period).hours).toBe(12);
+    const sickness: Absence = { kind: 'sickness', start: '2026-06-01', end: '2026-06-10' };
+    const longer = referencePeriod('2026-12-31', neutralizedDays([sickness], []));
+    expect(countHours(works, longer).hours).toBe(24);
   });
 });
