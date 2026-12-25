@@ -28,7 +28,7 @@ const paymentIcons = {
 
 export function PaymentIcon({ state }: { state: PaymentState }) {
   const [Icon, color] = paymentIcons[state];
-  return <Icon aria-hidden="true" className={cn('size-3 shrink-0', color)} />;
+  return <Icon aria-hidden="true" className={cn('size-3 shrink-0 max-[359px]:size-2.5', color)} />;
 }
 
 interface EntryMarkProps {
@@ -44,7 +44,7 @@ export function EntryMark({ annexe, done, payment, name }: EntryMarkProps) {
   return (
     <span
       className={cn(
-        'flex min-w-0 items-center justify-center gap-0.5 rounded-sm px-0.5 text-[0.6875rem] leading-4 font-medium sm:justify-start sm:gap-1 sm:px-1 sm:text-xs',
+        'flex min-w-0 items-center justify-center gap-0.5 rounded-sm px-0.5 text-[0.6875rem] leading-4 font-medium max-[359px]:gap-px max-[359px]:px-0 max-[359px]:text-[0.625rem] sm:justify-start sm:gap-1 sm:px-1 sm:text-xs',
         markColors(annexe, done),
       )}
     >

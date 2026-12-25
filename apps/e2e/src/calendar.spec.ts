@@ -31,6 +31,16 @@ test('creates a date from the calendar, then finds it again', async ({ page }, t
   await expect(page.getByText('Totaux du mois')).toBeVisible();
   expect(await fitsWidth()).toBe(true);
 
+  // Neither the marks of the day nor the menu overflow on the narrowest screens.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await fitsWidth()).toBe(true);
+  const boxes = `[...document.querySelectorAll('td button > span, nav ul')]`;
+  expect(await page.evaluate(`${boxes}.every((one) => one.scrollWidth <= one.clientWidth)`)).toBe(
+    true,
+  );
+  if (size) await page.setViewportSize(size);
+
   await page.getByRole('link', { name: 'Année', exact: true }).click();
   const month = page
     .getByRole('list', { name: 'Mois' })

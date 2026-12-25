@@ -46,27 +46,30 @@ interface MonthCalendarProps extends CalendarProps {
 /** Days of a month, which open what they contain, or a new contract when they are empty. */
 export function MonthCalendar({ month, labelledBy, ...props }: MonthCalendarProps) {
   return (
-    <table aria-labelledby={labelledBy} className="w-full table-fixed border-collapse">
-      <thead>
-        <tr>
+    // Laid out as a grid: browsers disagree on the height of what fills the cell of a table. The
+    // roles keep the meaning that some of them drop along with the usual layout.
+    <table role="table" aria-labelledby={labelledBy} className="block">
+      <thead role="rowgroup" className="block">
+        <tr role="row" className={weekClass}>
           {weekdays.map((weekday) => (
             <th
               key={weekday}
+              role="columnheader"
               scope="col"
               abbr={weekday}
-              className="h-8 text-xs font-normal text-muted-foreground"
+              className="flex h-8 items-center justify-center text-xs font-normal text-muted-foreground"
             >
               {weekday.slice(0, 3)}.
             </th>
           ))}
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup" className="block border-r border-b">
         {listWeeks(month).map((week, index) => (
-          <tr key={index}>
+          <tr key={index} role="row" className={weekClass}>
             {week.map((date, weekday) => (
-              // The height is a minimum for a cell, which the day then fills.
-              <td key={weekday} className="h-18 border p-0 align-top sm:h-24">
+              // A single row and column, that the day fills.
+              <td key={weekday} role="cell" className="grid min-w-0 border-t border-l">
                 {date !== undefined && <Day date={date} {...props} />}
               </td>
             ))}
@@ -77,8 +80,10 @@ export function MonthCalendar({ month, labelledBy, ...props }: MonthCalendarProp
   );
 }
 
+const weekClass = 'grid grid-cols-7';
+
 const dayClass =
-  'flex h-full min-h-18 w-full flex-col gap-0.5 p-0.5 text-left outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset sm:min-h-24 sm:p-1';
+  'flex min-h-18 min-w-0 flex-col gap-0.5 p-0.5 max-[359px]:px-px text-left outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset sm:min-h-24 sm:p-1';
 
 function Day({ date, ...props }: CalendarProps & { date: string }) {
   const { dayOf, nameOf, today } = props;
