@@ -1,12 +1,16 @@
 import { countDays } from '../civil-date.ts';
 import type { DateRange } from './absences.ts';
-import { REQUIRED_HOURS, type Annexe } from './credited-hours.ts';
+import type { Annexe } from './credited-hours.ts';
 import type { Period } from './reference-period.ts';
 
 export const TEACHING_HOURS = 70;
 export const TEACHING_HOURS_FROM_50 = 120;
-/** Two thirds of the required hours. The teaching hours that count are part of it. */
-export const TRAINING_HOURS = (REQUIRED_HOURS * 2) / 3;
+
+/**
+ * Two thirds of the required hours, rounded up as in the France Travail guide. The teaching hours
+ * that count are part of it.
+ */
+export const trainingCap = (requiredHours: number) => Math.ceil((requiredHours * 2) / 3);
 
 /** Teaching in an approved establishment, related to the person's own profession. */
 export interface Teaching {

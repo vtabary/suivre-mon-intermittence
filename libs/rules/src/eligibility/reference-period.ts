@@ -12,18 +12,28 @@ export const REFERENCE_PERIOD_DAYS = 365;
 
 /**
  * Period that ends with a contract, whose last day is included. It always lasts 365 days, even
- * when it contains a 29 February, without counting the days given as neutralized.
+ * when it contains a 29 February, without counting the days given as neutralized. It is shorter
+ * when it reaches the earliest day allowed.
  */
-export function referencePeriod(
+export const referencePeriod = (
   contractEnd: string,
   neutralizedDays: ReadonlySet<string> = new Set(),
-): Period {
-  let start = addDays(contractEnd, 1);
-  for (let count = 0; count < REFERENCE_PERIOD_DAYS;) {
+  earliest?: string,
+): Period =>
+  lengthen(
+    { start: addDays(contractEnd, 1), end: contractEnd, neutralizedDays },
+    REFERENCE_PERIOD_DAYS,
+    earliest,
+  );
+
+/** Makes a period start earlier, under the same conditions. */
+export function lengthen(period: Period, days: number, earliest = ''): Period {
+  let { start } = period;
+  for (let count = 0; count < days && start > earliest;) {
     start = addDays(start, -1);
-    if (!neutralizedDays.has(start)) count += 1;
+    if (!period.neutralizedDays?.has(start)) count += 1;
   }
-  return { start, end: contractEnd, neutralizedDays };
+  return { ...period, start };
 }
 
 /** Days of a month that belong to the period. */

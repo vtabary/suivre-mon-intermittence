@@ -6,6 +6,7 @@ export * from './contract.ts';
 export * from './credited-period.ts';
 export * from './email.ts';
 export * from './employer.ts';
+export * from './entitlement.ts';
 export * from './health.ts';
 export * from './invitation.ts';
 export * from './sign-in-methods.ts';

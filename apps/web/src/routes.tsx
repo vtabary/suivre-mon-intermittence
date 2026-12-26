@@ -4,6 +4,7 @@ import { SessionGate } from '@/layout/session-gate';
 import { calendarPath } from '@/lib/calendar';
 import { contractsPath, newContractPath } from '@/lib/contracts';
 import { creditedPeriodsPath } from '@/lib/credited-periods';
+import { entitlementsPath } from '@/lib/entitlements';
 import { exportPath } from '@/lib/export';
 import { forgottenPasswordPath } from '@/lib/password-resets';
 import { paymentsPath } from '@/lib/payments';
@@ -15,6 +16,7 @@ import { ContractsPage } from '@/pages/contracts-page';
 import { CreditedPeriodsPage } from '@/pages/credited-periods-page';
 import { EmailConfirmationPage } from '@/pages/email-confirmation-page';
 import { EmployersPage } from '@/pages/employers-page';
+import { EntitlementsPage } from '@/pages/entitlements-page';
 import { ExportPage } from '@/pages/export-page';
 import { ForgottenPasswordPage } from '@/pages/forgotten-password-page';
 import { HomePage } from '@/pages/home-page';
@@ -41,6 +43,7 @@ export const routes: RouteObject[] = [
       { path: newContractPath, Component: ContractPage },
       { path: paymentsPath, Component: PaymentsPage },
       { path: creditedPeriodsPath, Component: CreditedPeriodsPage },
+      { path: entitlementsPath, Component: EntitlementsPage },
       { path: exportPath, Component: ExportPage },
       { path: `${contractsPath}/:id`, Component: ContractPage },
       { path: '/employeurs', Component: EmployersPage },

@@ -71,6 +71,13 @@
       "when": 1798233730400,
       "tag": "0009_credited_periods",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798235483192,
+      "tag": "0010_entitlements",
+      "breakpoints": true
     }
   ]
 }

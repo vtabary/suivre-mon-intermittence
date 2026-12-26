@@ -98,6 +98,7 @@ const messages = new Map<string, string>(
     EMAIL_NOT_SENT:
       'Le message n’a pas pu être envoyé. Les journaux du serveur en indiquent la raison.',
 
+    ENTITLEMENT_ALREADY_EXISTS: 'Vous avez déjà saisi un droit pour cette fin de contrat.',
     SIRET_ALREADY_USED: 'Un autre de vos employeurs a déjà ce numéro SIRET.',
     EMPLOYER_IN_USE:
       'Au moins un contrat utilise cet employeur. Supprimez d’abord ses contrats, ou changez leur employeur.',

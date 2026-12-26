@@ -10,6 +10,7 @@ import { Emails } from './email/emails.ts';
 import { ContractRepository } from './repositories/contracts.ts';
 import { CreditedPeriodRepository } from './repositories/credited-periods.ts';
 import { EmployerRepository } from './repositories/employers.ts';
+import { EntitlementRepository } from './repositories/entitlements.ts';
 import { InvitationRepository } from './repositories/invitations.ts';
 import { ProfileRepository } from './repositories/profiles.ts';
 import { SecondFactorRepository } from './repositories/second-factors.ts';
@@ -22,6 +23,7 @@ import { registerContractRoutes } from './routes/contracts.ts';
 import { registerCreditedPeriodRoutes } from './routes/credited-periods.ts';
 import { registerEmailRoutes } from './routes/emails.ts';
 import { registerEmployerRoutes } from './routes/employers.ts';
+import { registerEntitlementRoutes } from './routes/entitlements.ts';
 import { registerHealthRoute } from './routes/health.ts';
 import { registerInvitationRoutes } from './routes/invitations.ts';
 import { registerPasswordResetRoutes } from './routes/password-resets.ts';
@@ -98,6 +100,7 @@ export function buildApp({
   registerEmployerRoutes(app, new EmployerRepository(database.db));
   registerContractRoutes(app, new ContractRepository(database.db));
   registerCreditedPeriodRoutes(app, new CreditedPeriodRepository(database.db));
+  registerEntitlementRoutes(app, new EntitlementRepository(database.db));
   if (webFolder !== undefined) registerWeb(app, webFolder);
   return app;
 }

@@ -1,10 +1,10 @@
 import { monthOf } from '../civil-date.ts';
 import { ABSENCE_DAY_HOURS, creditedDays, type Absence } from './absences.ts';
-import { creditedHours, type Annexe, type Cachet } from './credited-hours.ts';
+import { creditedHours, REQUIRED_HOURS, type Annexe, type Cachet } from './credited-hours.ts';
 import {
   teachingCap,
   teachingHours,
-  TRAINING_HOURS,
+  trainingCap,
   trainingHours,
   type Teaching,
   type Training,
@@ -96,12 +96,14 @@ const totalOf = (months: MonthHours[]) => sum(months.map(({ hours }) => hours));
  * Counts the hours of a period: the work of annexes 8 and 10, under its monthly caps, then the
  * teaching, the trainings and the absences, which these caps do not limit.
  *
- * The work of a contract that goes on after the period is left out: it is not lost yet.
+ * The work of a contract that goes on after the period is left out: it is not lost yet. The cap of
+ * the trainings depends on the hours required over the period.
  */
 export function countHours(
   works: Work[],
   period: Period,
   { teaching = [], trainings = [], absences = [], birthDate = null }: OtherHours = {},
+  requiredHours = REQUIRED_HOURS,
 ): HoursCount {
   const counted = works.filter(
     ({ date, contractEnd }) =>
@@ -132,7 +134,7 @@ export function countHours(
     const taught = applyCap(teachingHours(teaching, period, one), teachingCap(birthDate, period));
     const training = applyCap(
       trainingHours(trainings, period),
-      roundHours(TRAINING_HOURS - taught.hours),
+      roundHours(trainingCap(requiredHours) - taught.hours),
     );
     return {
       hours: sum([workHours, taught.hours, training.hours, absenceHours]),

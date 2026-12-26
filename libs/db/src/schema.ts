@@ -279,3 +279,25 @@ export const creditedPeriod = sqliteTable(
   },
   (table) => [index('credited_period_user_id_index').on(table.userId)],
 );
+
+/** Rights opened in annexe 8 or 10, as notified by France Travail. */
+export const entitlement = sqliteTable(
+  'entitlement',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    annexe: text('annexe', { enum: ['8', '10'] }).notNull(),
+    /** Civil date: end of the contract that opened the rights. */
+    contractEndDate: text('contract_end_date').notNull(),
+    /** Civil date: last day of the rights. */
+    anniversaryDate: text('anniversary_date').notNull(),
+    /** Before social contributions. Null while it is unknown. */
+    dailyAllowanceCents: integer('daily_allowance_cents'),
+  },
+  // The end of a contract only opens rights once.
+  (table) => [
+    uniqueIndex('entitlement_user_contract_end_unique').on(table.userId, table.contractEndDate),
+  ],
+);

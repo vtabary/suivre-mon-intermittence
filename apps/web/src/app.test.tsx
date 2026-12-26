@@ -103,6 +103,7 @@ beforeEach(() => {
     'GET /api/contracts': () => Response.json([]),
     'GET /api/credited-periods': () => Response.json([]),
     'GET /api/employers': () => Response.json([]),
+    'GET /api/entitlements': () => Response.json([]),
     'GET /api/sign-in-options': () => Response.json(signInOptions),
     'GET /api/admin/settings': () => Response.json(settings),
     'GET /api/admin/oidc': () => Response.json(null),
@@ -476,6 +477,112 @@ describe('credited periods', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Supprimer la période' }));
     await confirmDeletion();
     expect(await screen.findByText('Aucune période pour le moment.')).toBeDefined();
+  });
+});
+
+describe('entitlements', () => {
+  const entitlement = {
+    id: 'a',
+    annexe: '10',
+    contractEndDate: '2025-03-15',
+    anniversaryDate: '2026-03-15',
+    dailyAllowanceCents: 5243,
+  };
+  const { id, ...values } = entitlement;
+  const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
+  const setDate = (label: string, value: string) => {
+    fireEvent.change(field(label), { target: { value } });
+  };
+
+  it('are added, with an anniversary a year after the end of the contract', async () => {
+    let entitlements: object[] = [];
+    answers['GET /api/entitlements'] = () => Response.json(entitlements);
+    answers['POST /api/entitlements'] = () => {
+      entitlements = [entitlement];
+      return Response.json(entitlement, { status: 201 });
+    };
+    renderApp('/contrats');
+    await userEvent.click(await screen.findByRole('link', { name: 'Droits' }));
+    expect(await screen.findByText('Aucun droit pour le moment.')).toBeDefined();
+    await choose('Annexe', 'Annexe 10 (artistes)');
+    setDate('Fin de contrat retenue', '2025-03-10');
+    expect(screen.getByText('Date anniversaire : 10 mars 2026')).toBeDefined();
+    expect(screen.queryByLabelText('Date anniversaire')).toBeNull();
+    // It follows the correction of the other date.
+    setDate('Fin de contrat retenue', '2025-03-15');
+    expect(screen.getByText('Date anniversaire : 15 mars 2026')).toBeDefined();
+    const allowance = field('Allocation journalière brute, en euros (facultatif)');
+    await userEvent.type(allowance, 'beaucoup');
+    const add = () => userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    await add();
+    expect(screen.getByRole('alert').textContent).toContain('allocation journalière');
+    await userEvent.clear(allowance);
+    await userEvent.type(allowance, '52,43');
+    await add();
+
+    const list = await screen.findByRole('list', { name: 'Vos droits' });
+    expect(list.textContent).toMatch(/52,43\s€ brut par jour/);
+    expect(sentBody('POST /api/entitlements')).toEqual(values);
+  });
+
+  it('keep the anniversary that was typed, and explain a refusal', async () => {
+    answers['POST /api/entitlements'] = refuse(409, 'ENTITLEMENT_ALREADY_EXISTS');
+    renderApp('/contrats/droits');
+    await choose('Annexe', 'Annexe 8 (techniciens)');
+    setDate('Fin de contrat retenue', '2025-03-10');
+    await userEvent.click(screen.getByRole('button', { name: 'Modifier la date anniversaire' }));
+    expect(field('Date anniversaire').value).toBe('10/03/2026');
+    setDate('Date anniversaire', '2026-08-01');
+    setDate('Fin de contrat retenue', '2025-03-15');
+    expect(field('Date anniversaire').value).toBe('01/08/2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('déjà saisi un droit');
+    expect(sentBody('POST /api/entitlements')).toEqual({
+      annexe: '8',
+      contractEndDate: '2025-03-15',
+      anniversaryDate: '2026-08-01',
+      dailyAllowanceCents: null,
+    });
+  });
+
+  it('show the current one, and are changed', async () => {
+    const running = { ...entitlement, id: 'b', contractEndDate: '2026-01-10' };
+    const current = { ...running, anniversaryDate: '2099-01-10' };
+    answers['GET /api/entitlements'] = () => Response.json([current, entitlement]);
+    answers[`PUT /api/entitlements/${id}`] = () => Response.json(entitlement);
+    renderApp('/contrats/droits');
+    const items = within(await screen.findByRole('list', { name: 'Vos droits' })).getAllByRole(
+      'listitem',
+    );
+    expect(items.map((item) => item.textContent.includes('En cours'))).toEqual([true, false]);
+    await userEvent.click(screen.getByRole('button', { name: /^Modifier : .* 15 mars 2025$/ }));
+    const form = within(screen.getByRole('form', { name: 'Modifier le droit' }));
+    // It is only a field when it differs from the usual one.
+    expect(form.queryByLabelText('Date anniversaire')).toBeNull();
+    await userEvent.clear(form.getByLabelText(/^Allocation/));
+    await userEvent.click(form.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: 'Modifier le droit' })).toBeNull();
+    });
+    expect(sentBody(`PUT /api/entitlements/${id}`)).toEqual({
+      ...values,
+      dailyAllowanceCents: null,
+    });
+    await userEvent.click(screen.getByRole('button', { name: /^Modifier : .* 10 janv. 2026$/ }));
+    expect(field('Date anniversaire').value).toBe('10/01/2099');
+  });
+
+  it('are deleted once confirmed', async () => {
+    let entitlements = [entitlement];
+    answers['GET /api/entitlements'] = () => Response.json(entitlements);
+    answers[`DELETE /api/entitlements/${id}`] = () => {
+      entitlements = [];
+      return new Response(null, { status: 204 });
+    };
+    renderApp('/contrats/droits');
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le droit' }));
+    await confirmDeletion();
+    expect(await screen.findByText('Aucun droit pour le moment.')).toBeDefined();
   });
 });
 

@@ -10,7 +10,7 @@ Une application Android, iOS et desktop permet également d'accéder aux fonctio
 
 ## Installation
 
-L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité, protéger son compte par une double authentification ou des passkeys, envoyer des e-mails, saisir son profil, ses employeurs et ses contrats, suivre les paiements, voir ses dates dans un calendrier et les exporter, saisir ses absences et ses formations, mais les calculs ne sont pas encore disponibles.
+L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité, protéger son compte par une double authentification ou des passkeys, envoyer des e-mails, saisir son profil, ses employeurs et ses contrats, suivre les paiements, voir ses dates dans un calendrier et les exporter, saisir ses absences, ses formations et ses droits, mais les calculs ne sont pas encore disponibles.
 
 Depuis une copie du dépôt :
 
@@ -232,11 +232,21 @@ Supprimer un contrat supprime aussi ses dates, définitivement. Comme pour un em
 | Affection de longue durée (ALD) | 5 h par jour, à condition d'avoir déjà ouvert des droits en annexe 8 ou 10 |
 | Formation non rémunérée par l'assurance chômage | ses heures, dans la limite de 338 h avec l'enseignement |
 
-- Les périodes d'absence doivent être indemnisées par la sécurité sociale, ou par Audiens pour certains congés maternité. L'application ne vérifie ni cette condition, ni celle de l'ALD.
+- Les périodes d'absence doivent être indemnisées par la sécurité sociale, ou par Audiens pour certains congés maternité. L'application ne vérifie pas cette condition.
+- Une ALD ne compte pour 5 h par jour que si un droit est saisi dans la page [« Droits »](#droits). Sinon, elle est traitée comme une maladie entre deux contrats.
 - Tous les jours comptent, week-ends compris. Un jour présent dans deux absences ne compte qu'une fois.
 - Si un arrêt maladie commence pendant un contrat et se poursuit après, saisir deux périodes.
 - **L'enseignement** se saisit comme un contrat, avec l'annexe « Enseignement ». Il compte pour 70 h au plus, ou 120 h dès 50 ans, si l'établissement est agréé et l'enseignement lié à son métier. L'âge vient de la date de naissance du profil ; sans elle, la limite est de 70 h.
 - Un projet de transition professionnelle (PTP), qui compte sans cette limite de 338 h, n'est pas géré.
+
+### Droits
+
+**« Droits »**, dans la page « Contrats », enregistre les droits ouverts en annexe 8 ou 10, tels que France Travail les a notifiés. Ils serviront aux calculs, qui ne sont pas encore affichés.
+
+- Un droit a une annexe, la fin du contrat retenu pour l'ouvrir, une date anniversaire et, si on le souhaite, une allocation journalière brute.
+- La date anniversaire est le dernier jour du droit. L'application la calcule, un an après la fin de contrat. « Modifier » permet d'en indiquer une autre si la notification diffère, par exemple après une clause de rattrapage.
+- Le droit « En cours » est le plus récent, jusqu'à sa date anniversaire comprise. Les autres forment l'historique.
+- **Saisir au moins le dernier droit :** ses heures ne peuvent pas en ouvrir un autre, et sans lui la recherche des 507 h serait faussée. Ceux des dix dernières années sont utiles aussi, car cinq ouvertures donnent l'ancienneté exigée par la clause de rattrapage.
 
 ### Paiements
 
@@ -398,10 +408,13 @@ Chaque projet déclare une étiquette `scope:…` dans son `package.json`. ESLin
 - `referencePeriod` donne les 365 jours qui se terminent à une fin de contrat, ce jour compris.
 - `neutralizedDays` donne les jours de maladie entre deux contrats, que `referencePeriod` saute : la période commence plus tôt d'autant. Les mois concernés deviennent des mois partiels.
 - `countHours` additionne les heures des annexes 8 et 10 sur cette période, avec le détail par mois, la répartition par annexe et l'annexe retenue. À égalité, aucune annexe n'est retenue et le total le plus bas est donné. Il ajoute l'enseignement, les formations et les absences, qui ont leurs propres limites et ne changent pas l'annexe retenue.
+- `findRights` cherche les heures qui ouvrent un droit le jour d'un examen : à partir de la dernière fin de contrat, puis des précédentes, dans les 12 mois. Après un premier droit, la période peut s'allonger par tranches de 30 jours, contre 42 h de plus à chaque fois, sans remonter avant le droit précédent. Si rien ne suffit, la recherche sur 365 jours depuis le dernier contrat est donnée.
+- `findCatchUp` signale la clause de rattrapage, de 338 à 506 h, avec le nombre de droits ouverts en dix ans.
+- `anniversaryOf` et `examinationDate` donnent la date anniversaire et le jour de l'examen, reporté à la fin des contrats d'annexe 8 ou 10 en cours ce jour-là.
 
 Les plafonds mensuels sont de 28 cachets (336 h) en annexe 10, et de 208 h en annexe 8, ou 250 h avec plusieurs employeurs dans le mois. Si la période ne couvre qu'une partie du mois, le plafond est divisé par 20,8 puis multiplié par le nombre de jours couverts, sans jamais dépasser 28 cachets en annexe 10.
 
-Limites : une saisie en heures compte entièrement à sa date, même si elle couvre plusieurs jours ou plusieurs mois. Un contrat qui se termine après la période n'est pas compté, sauf un contrat d'enseignement quand l'annexe 10 est retenue. Les heures d'une formation à cheval sur le début ou la fin de la période sont réparties également entre ses jours, faute de règle connue. Les absences s'ajoutent aux plafonds mensuels, les sources ne disant pas s'ils les concernent.
+Limites : une saisie en heures compte entièrement à sa date, même si elle couvre plusieurs jours ou plusieurs mois. Un contrat qui se termine après la période n'est pas compté, sauf un contrat d'enseignement quand l'annexe 10 est retenue. Les heures d'une formation à cheval sur le début ou la fin de la période sont réparties également entre ses jours, faute de règle connue. Les absences s'ajoutent aux plafonds mensuels, les sources ne disant pas s'ils les concernent. Lors d'une réadmission, seules comptent les dates postérieures à la fin de contrat du droit précédent, même si leur contrat avait commencé avant. L'ancienneté exigée par la clause de rattrapage peut aussi se prouver par 2 535 h en dix ans, ou avoir déjà servi à une clause précédente : l'application ne le vérifie pas. La recherche des 507 h pendant les six mois de rattrapage n'est pas gérée.
 
 Sources : [guide France Travail](https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf) et [circulaire Unédic 2018-04](https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf).
 

@@ -73,7 +73,7 @@ libs/
 | `work_entry` | contrat, date, base (journée, annexe 10 seulement ; heures), nombre d'heures (obligatoire sauf pour un cachet au forfait de 12 h), répétition oui / non, brut avant abattement, `paid_on` (vide = à payer ; ajouté à l'étape 16) |
 | `payslip` | contrat, mois de paiement, brut, net imposable, prélèvement à la source |
 | `credited_period` | nature (maladie entre deux contrats ou pendant un contrat, maternité, adoption, accident du travail, ALD, formation), premier et dernier jour, heures (formation seulement) |
-| `entitlement` | fin de contrat retenue, date anniversaire, allocation notifiée, franchises, historique |
+| `entitlement` | annexe, fin de contrat retenue (unique dans un même compte), date anniversaire, allocation journalière notifiée ; plusieurs lignes forment l'historique (franchises ajoutées à l'étape 25) |
 | `benefit_payment` | mois, jours, brut, net imposable |
 | `tax_household`, `other_income`, `professional_expense` | par année fiscale |
 
@@ -94,10 +94,11 @@ Source : [guide France Travail](https://www.francetravail.fr/files/live/sites/PE
 - Un contrat encore en cours à la fin de la période ne compte pas.
 - Enseignement : 70 h, 120 h dès 50 ans à la fin de contrat retenue. Le contrat doit être terminé en annexe 8, pas en annexe 10. Formation : 338 h, enseignement compris.
 - Maternité, adoption, accident du travail, ALD : 5 h par jour calendaire, comme une maladie qui suspend un contrat. Maladie indemnisée entre contrats : allonge la période, et rend partiels les mois concernés.
-  - L'ALD ne compte qu'après une première ouverture de droits : à contrôler avec l'historique de l'étape 21.
+  - L'ALD ne compte qu'après une première ouverture de droits, contrôlée avec l'historique. Avant, elle est traitée comme une maladie entre contrats.
   - Ces heures s'ajoutent aux plafonds mensuels, les sources ne disant pas s'ils les concernent.
 - Annexe retenue : celle qui totalise le plus d'heures.
-- Réadmission : 42 h de plus par tranche de 30 jours au-delà de 365. Rattrapage : signalé entre 338 et 506 h, sous réserve d'ancienneté.
+- Réadmission : 42 h de plus par tranche de 30 jours au-delà de 365, sans remonter avant la fin de contrat du droit précédent. Le plafond des formations suit : deux tiers des heures exigées (366 h pour 395 jours).
+- Rattrapage : signalé entre 338 et 506 h, sous réserve d'ancienneté (5 ouvertures ou 2 535 h en 10 ans). Formations limitées à 226 h.
 
 **Allocation journalière brute = A + B + C** (AJ minimale `m` = 31,96 €)
 
@@ -162,14 +163,14 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 
 19. [x] **Moteur de base** : fenêtre de 365 jours, cachets, plafonds mensuels, prorata. *Fini quand* les cas limites passent.
 20. [x] **Heures particulières** : enseignement, formation, maternité, maladie, accident du travail, ALD ; saisie de ces périodes.
-21. [ ] **Droits et date anniversaire** : saisie du droit en cours, historique, réadmission allongée, rattrapage.
+21. [x] **Droits et date anniversaire** : saisie du droit en cours, historique, réadmission allongée, rattrapage.
 22. [ ] **Tableau de bord** : heures faites, prévues, manquantes, repère de la date anniversaire dans le calendrier. Le détail par mois explique le prorata dès qu'un plafond est réduit : pourquoi le mois est partiel, combien de jours sont couverts, le calcul et les heures écartées (ex. « La période s'arrête le 10 novembre : 10 jours couverts, donc 13 cachets au plus au lieu de 28 »). Mention visible à côté du résultat : calcul à titre indicatif, non validé par les services de France Travail. **→ Première version utile, à essayer avec vos vraies données.**
 23. [ ] **Annexe de la prochaine année** : répartition des heures, annexe selon dates faites et selon dates prévues.
 
 **E. Allocation**
 
 24. [ ] **Allocation journalière** : paramètres datés, salaire de référence, A / B / C, plancher, plafond, brut et net. *Fini quand* les exemples 6 et 7 passent.
-25. [ ] **Franchises et délai** : congés payés, salaires, 7 jours d'attente. *Fini quand* les exemples 10 et 11 passent.
+25. [ ] **Franchises et délai** : franchises notifiées ajoutées à `entitlement`, congés payés, salaires, 7 jours d'attente. *Fini quand* les exemples 10 et 11 passent.
 26. [ ] **Projection mensuelle** : jours indemnisables, seuil, plafond de cumul. *Fini quand* l'exemple 12 passe.
 27. [ ] **Simulation** : « et si j'ajoute ces cachets ? », sans modifier les données réelles.
 
@@ -229,6 +230,7 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Ajouter des écrans de configuration lors du premier accès (identifiants bdd, smtp, compte administrateur)
 - Ajouter un accès rapide aux dates et un rappel avec un calendrier présent dans le menu (ex: https://ui.shadcn.com/blocks/sidebar#sidebar-12)
 - Ajouter la possibilité de créer une absence ou une formation depuis le calendrier au même titre qu'un contrat
+- Ajouter la possibilité d'indiquer qu'il n'y a pas d'intermittence avant, et qu'on est au chomage, pour permettre une aide à la décision sur la date de demande d'intermittence
 
 ## Fichiers clés à créer
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { teachingCap, trainingHours, TRAINING_HOURS } from './learning.ts';
+import { teachingCap, trainingCap, trainingHours } from './learning.ts';
 
 const period = { start: '2026-01-01', end: '2026-12-31' };
 
@@ -16,8 +16,14 @@ describe('teachingCap', () => {
 });
 
 describe('trainingHours', () => {
-  it('can bring 338 hours', () => {
-    expect(TRAINING_HOURS).toBe(338);
+  it.each([
+    [507, 338],
+    [549, 366],
+    [591, 394],
+    // Catch-up clause.
+    [338, 226],
+  ])('when %i hours are required, can bring %i of them', (required, cap) => {
+    expect(trainingCap(required)).toBe(cap);
   });
 
   it.each([

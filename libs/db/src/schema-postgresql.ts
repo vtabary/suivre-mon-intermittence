@@ -244,3 +244,20 @@ export const creditedPeriod = pgTable(
   },
   (table) => [index('credited_period_user_id_index').on(table.userId)],
 );
+
+export const entitlement = pgTable(
+  'entitlement',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    annexe: text('annexe', { enum: ['8', '10'] }).notNull(),
+    contractEndDate: text('contract_end_date').notNull(),
+    anniversaryDate: text('anniversary_date').notNull(),
+    dailyAllowanceCents: integer('daily_allowance_cents'),
+  },
+  (table) => [
+    uniqueIndex('entitlement_user_contract_end_unique').on(table.userId, table.contractEndDate),
+  ],
+);
