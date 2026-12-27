@@ -10,7 +10,7 @@ Une application Android, iOS et desktop permet également d'accéder aux fonctio
 
 ## Installation
 
-L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité, protéger son compte par une double authentification ou des passkeys, envoyer des e-mails, saisir son profil, ses employeurs et ses contrats, suivre les paiements, voir ses dates dans un calendrier et les exporter, saisir ses absences, ses formations et ses droits, mais les calculs ne sont pas encore disponibles.
+L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité, protéger son compte par une double authentification ou des passkeys, envoyer des e-mails, saisir son profil, ses employeurs et ses contrats, suivre les paiements, voir ses dates dans un calendrier et les exporter, saisir ses absences, ses formations et ses droits, et suivre ses heures sur les 507 exigées et l'annexe de son prochain droit. Le calcul de l'allocation et la préparation des impôts ne sont pas encore disponibles.
 
 Depuis une copie du dépôt :
 
@@ -195,6 +195,8 @@ En cas de mot de passe oublié, utiliser « Mot de passe oublié ? » sur l'écr
 - Sans droit saisi, ou une fois la date anniversaire passée, elles sont comptées à ce jour si elles suffisent, sinon après le dernier contrat prévu. Si aucun des deux ne suffit, l'application garde le calcul qui retient le plus d'heures.
 - Le détail indique la période de recherche et ce qui l'allonge ou la raccourcit. Quand le plafond d'un mois change parce que la période n'en couvre qu'une partie, il en donne la raison, les jours couverts, le calcul et les heures écartées.
 - « Télécharger en image (PNG) » enregistre la jauge, les trois chiffres, la date du jour, la date anniversaire et la mention « à titre indicatif », aux couleurs du thème affiché. L'image est créée par le navigateur, sans rien envoyer.
+- « Annexe de la prochaine année » donne l'annexe du prochain droit et la répartition des heures, par exemple « Annexe 10 : 320 h, annexe 8 : 210 h ». Si les dates prévues changent l'annexe, les deux résultats s'affichent : selon les dates faites, puis avec les dates prévues. Le résultat est « provisoire » tant que les dates faites n'atteignent pas les heures exigées.
+- L'annexe retenue est celle qui compte le plus d'heures, chacune avec ses propres plafonds mensuels. L'enseignement, les formations et les absences ne la changent pas. À égalité, la règle ne dit pas laquelle retenir : l'application le signale sans trancher.
 - La clause de rattrapage est signalée de 338 à 506 h. L'ancienneté qu'elle exige reste à vérifier.
 
 ### Ajouter et modifier
@@ -430,7 +432,7 @@ Chaque projet déclare une étiquette `scope:…` dans son `package.json`. ESLin
 - `countHours` additionne les heures des annexes 8 et 10 sur cette période, avec le détail par mois, la répartition par annexe et l'annexe retenue. À égalité, aucune annexe n'est retenue et le total le plus bas est donné. Il ajoute l'enseignement, les formations et les absences, qui ont leurs propres limites et ne changent pas l'annexe retenue.
 - `findRights` cherche les heures qui ouvrent un droit le jour d'un examen : à partir de la dernière fin de contrat, puis des précédentes, dans les 12 mois. Après un premier droit, la période peut s'allonger par tranches de 30 jours, contre 42 h de plus à chaque fois, sans remonter avant le droit précédent. Si rien ne suffit, la recherche sur 365 jours depuis le dernier contrat est donnée.
 - `findCatchUp` signale la clause de rattrapage, de 338 à 506 h, avec le nombre de droits ouverts en dix ans.
-- `trackProgress` sépare ces heures entre faites, prévues et manquantes.
+- `trackProgress` sépare ces heures entre faites, prévues et manquantes. `doneCount` donne le décompte des seules dates faites, sur la même période, pour comparer l'annexe avec et sans les dates prévues.
 - `anniversaryOf` et `examinationDate` donnent la date anniversaire et le jour de l'examen, reporté à la fin des contrats d'annexe 8 ou 10 en cours ce jour-là.
 
 Les plafonds mensuels sont de 28 cachets (336 h) en annexe 10, et de 208 h en annexe 8, ou 250 h avec plusieurs employeurs dans le mois. Si la période ne couvre qu'une partie du mois, le plafond est divisé par 20,8 puis multiplié par le nombre de jours couverts, sans jamais dépasser 28 cachets en annexe 10.

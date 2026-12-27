@@ -165,7 +165,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 20. [x] **Heures particulières** : enseignement, formation, maternité, maladie, accident du travail, ALD ; saisie de ces périodes.
 21. [x] **Droits et date anniversaire** : saisie du droit en cours, historique, réadmission allongée, rattrapage.
 22. [x] **Tableau de bord** : heures faites, prévues, manquantes, repère de la date anniversaire dans le calendrier. Le détail par mois explique le prorata dès qu'un plafond est réduit : pourquoi le mois est partiel, combien de jours sont couverts, le calcul et les heures écartées (ex. « La période s'arrête le 10 novembre : 10 jours couverts, donc 13 cachets au plus au lieu de 28 »). Mention visible à côté du résultat : calcul à titre indicatif, non validé par les services de France Travail. **→ Première version utile, à essayer avec vos vraies données.**
-23. [ ] **Annexe de la prochaine année** : répartition des heures, annexe selon dates faites et selon dates prévues.
+23. [x] **Annexe de la prochaine année** : répartition des heures, annexe selon dates faites et selon dates prévues.
 
 **E. Allocation**
 
@@ -235,6 +235,7 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Ajouter un accès rapide aux dates et un rappel avec un calendrier présent dans le menu (ex: https://ui.shadcn.com/blocks/sidebar#sidebar-12)
 - Ajouter la possibilité de créer une absence ou une formation depuis le calendrier au même titre qu'un contrat
 - Ajouter la possibilité d'indiquer qu'il n'y a pas d'intermittence avant, et qu'on est au chomage, pour permettre une aide à la décision sur la date de demande d'intermittence
+- Importer des contrats depuis un fichier csv
 
 ## Fichiers clés à créer
 

@@ -129,6 +129,42 @@ export function explainMonth(
   return lines;
 }
 
+export interface AnnexeForecast {
+  /** Dates on which it is based. */
+  basis: string;
+  /** Null when both annexes have as many hours. */
+  annexe: HoursCount['annexe'];
+  /** For example "Annexe 10 : 320 h, annexe 8 : 210 h", the most hours first. */
+  split: string;
+}
+
+function describeSplit({ 8: technician, 10: artist }: HoursCount['hoursByAnnexe']) {
+  const artistText = `nnexe 10 : ${formatHours(artist)}`;
+  const technicianText = `nnexe 8 : ${formatHours(technician)}`;
+  return technician > artist
+    ? `A${technicianText}, a${artistText}`
+    : `A${artistText}, a${technicianText}`;
+}
+
+/**
+ * Annexe of the next rights: from the dates done, then with the planned ones when they change it.
+ * Empty without any hour of work.
+ */
+export function forecastAnnexe({ search, doneCount }: Progress): AnnexeForecast[] {
+  const hasWork = (count: HoursCount) => count.hoursByAnnexe[8] + count.hoursByAnnexe[10] > 0;
+  const forecast = (basis: string, { annexe, hoursByAnnexe }: HoursCount): AnnexeForecast => ({
+    basis,
+    annexe,
+    split: describeSplit(hoursByAnnexe),
+  });
+  if (!search || !doneCount || !hasWork(search.count)) return [];
+  const all = forecast('Selon les dates faites et prévues', search.count);
+  if (!hasWork(doneCount)) return [all];
+  const done = forecast('Selon les dates faites', doneCount);
+  if (done.annexe !== all.annexe) return [done, all];
+  return [done.split === all.split ? done : all];
+}
+
 export const progressTitle = 'Vos heures pour le prochain droit';
 export const progressDisclaimer =
   'Calcul à titre indicatif, non validé par les services de France Travail : seul France Travail fait foi.';

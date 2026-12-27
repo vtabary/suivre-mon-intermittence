@@ -15,6 +15,7 @@ import { cn } from 'cn';
 import { BadgeCheckIcon, DownloadIcon, FileTextIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { ButtonLink } from '@/components/button-link';
+import { AnnexeBadge } from '@/components/contract-badges';
 import { FormError } from '@/components/form';
 import { Hint } from '@/components/hint';
 import { Badge } from '@/components/ui/badge';
@@ -40,6 +41,7 @@ import {
   describeProgress,
   explainMonth,
   explainPeriod,
+  forecastAnnexe,
   formatDate,
   formatHours,
   meterShares,
@@ -71,6 +73,7 @@ export function ProgressCards() {
   return (
     <>
       <SummaryCard progress={progress} latest={latest} today={now} />
+      <AnnexeCard progress={progress} />
       {progress.search && (
         <DetailCard
           search={progress.search}
@@ -253,6 +256,69 @@ function Figure({ name, hours, swatch }: FigureProps) {
       </dt>
       <dd className="text-xl font-semibold sm:text-3xl">{formatHours(hours)}</dd>
     </div>
+  );
+}
+
+/** Annexe that the next rights will belong to. */
+function AnnexeCard({ progress }: { progress: Progress }) {
+  const forecasts = forecastAnnexe(progress);
+  if (forecasts.length === 0) return null;
+  const isProvisional = progress.doneHours < progress.requiredHours;
+  const isTied = forecasts.some(({ annexe }) => annexe === null);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex flex-wrap items-center gap-2">
+          <h2>Annexe de la prochaine année</h2>
+          {isProvisional && <Badge variant="outline">Provisoire</Badge>}
+        </CardTitle>
+        <CardDescription>
+          {forecasts.length > 1
+            ? 'Vos dates prévues changent l’annexe de votre prochain droit.'
+            : 'Celle dont dépendra votre prochain droit.'}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <dl aria-label="Annexe de la prochaine année" className="grid gap-4 sm:grid-cols-2">
+          {forecasts.map(({ basis, annexe, split }) => (
+            <div key={basis} className="grid content-start gap-1">
+              <dt className="text-sm text-muted-foreground">{basis}</dt>
+              <dd className="grid justify-items-start gap-1 text-sm">
+                {annexe === null ? (
+                  <Badge variant="outline">Égalité</Badge>
+                ) : (
+                  <AnnexeBadge annexe={annexe === 10 ? '10' : '8'} />
+                )}
+                <span>{split}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="grid gap-1">
+          {isTied && (
+            <Hint>
+              Égalité : les annexes 8 et 10 comptent autant d’heures, et la règle ne dit pas
+              laquelle retenir. Demandez à France Travail.
+            </Hint>
+          )}
+          {isProvisional && (
+            <Hint>
+              Provisoire : vos dates faites n’atteignent pas encore les{' '}
+              {formatHours(progress.requiredHours)} exigées.
+            </Hint>
+          )}
+          <Hint>
+            L’annexe retenue est celle qui compte le plus d’heures sur la période de recherche.
+            Chacune est comptée à part, avec ses propres plafonds mensuels : leur somme peut donc
+            différer du total retenu. L’enseignement, les formations et les absences ne changent pas
+            l’annexe.
+          </Hint>
+        </div>
+      </CardContent>
+      <CardFooter>
+        <Disclaimer />
+      </CardFooter>
+    </Card>
   );
 }
 

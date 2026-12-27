@@ -2038,6 +2038,7 @@ describe('dashboard', () => {
     expect(screen.getByRole('link', { name: 'Saisir votre droit' })).toBeDefined();
     expect(screen.getByText(/titre indicatif, non validé/)).toBeDefined();
     expect(screen.queryByText('Détail du calcul')).toBeNull();
+    expect(screen.queryByText('Annexe de la prochaine année')).toBeNull();
   });
 
   it('separates the hours done, planned and missing, with their detail', async () => {
@@ -2060,7 +2061,30 @@ describe('dashboard', () => {
     expect(figure('Manquantes')).toBe('471 h');
     const detail = within(screen.getByRole('list', { name: 'Détail des heures' }));
     expect(detail.getAllByRole('listitem')).toHaveLength(3);
-    expect(screen.getAllByText(/titre indicatif, non validé/)).toHaveLength(2);
+    expect(screen.getAllByText(/titre indicatif, non validé/)).toHaveLength(3);
+    expect(screen.getByText('Selon les dates faites et prévues')).toBeDefined();
+    expect(screen.getByText(/^Annexe 10 : 36\sh, annexe 8 : 0\sh$/)).toBeDefined();
+    expect(screen.getByText('Provisoire')).toBeDefined();
+  });
+
+  const withTechnician = (hours: number) => () => {
+    const contract = cachets('b', dayFromNow(60), 1);
+    const entries = contract.entries.map((entry) => ({ ...entry, basis: 'hours', hours }));
+    return Response.json([{ ...contract, annexe: '8', entries }, cachets('a', dayFromNow(-60), 1)]);
+  };
+
+  it('shows both annexes when the planned dates change it', async () => {
+    answers['GET /api/contracts'] = withTechnician(20);
+    renderApp();
+    expect(await screen.findByText('Annexe 10 (artistes)')).toBeDefined();
+    expect(screen.getByText('Annexe 8 (techniciens)')).toBeDefined();
+  });
+
+  it('reports a tie between the annexes', async () => {
+    answers['GET /api/contracts'] = withTechnician(12);
+    renderApp();
+    expect(await screen.findByText('Égalité')).toBeDefined();
+    expect(screen.queryByText('Annexe 8 (techniciens)')).toBeNull();
   });
 
   it('saves the progress as an image, or explains the failure', async () => {

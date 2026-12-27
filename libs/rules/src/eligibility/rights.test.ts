@@ -294,6 +294,10 @@ describe('trackProgress', () => {
     const progress = trackProgress(today, mixed, '2027-01-10');
     expect(progress.search?.count).toMatchObject({ hours: 218, annexe: 8 });
     expect(progress).toMatchObject({ doneHours: 218, plannedHours: 0, missingHours: 289 });
+    expect(progress.doneCount).toMatchObject({
+      annexe: 10,
+      hoursByAnnexe: { 8: 160, 10: 168 },
+    });
   });
 
   it('starts from nothing', () => {
@@ -301,6 +305,7 @@ describe('trackProgress', () => {
       examination: '2026-06-01',
       search: null,
       requiredHours: 507,
+      doneCount: null,
       doneHours: 0,
       plannedHours: 0,
       missingHours: 507,

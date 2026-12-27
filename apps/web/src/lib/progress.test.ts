@@ -1,7 +1,14 @@
-import { findRights, monthlyCap, type MonthHours, type Period } from '@smi/rules';
+import {
+  findRights,
+  monthlyCap,
+  trackProgress,
+  type MonthHours,
+  type Period,
+  type Work,
+} from '@smi/rules';
 import type { Contract } from '@smi/schemas';
 import { describe, expect, it } from 'vitest';
-import { explainMonth, explainPeriod, toCareer } from './progress';
+import { explainMonth, explainPeriod, forecastAnnexe, toCareer } from './progress';
 
 const contract = (annexe: Contract['annexe'], hours: number | null): Contract => ({
   id: annexe,
@@ -121,5 +128,54 @@ describe('explainPeriod', () => {
     if (!search) throw new Error('No search');
     expect(explainPeriod(search, career.openings).join(' ')).toContain('droit précédent');
     expect(explainPeriod(search, ['2025-01-10'])).toHaveLength(1);
+  });
+});
+
+describe('forecastAnnexe', () => {
+  const work = (annexe: 8 | 10, date: string, hours: number): Work => ({
+    annexe,
+    basis: 'hours',
+    hours,
+    date,
+    contractEnd: date,
+    employerId: 'a',
+  });
+  const forecast = (...works: Work[]) => {
+    const contracts = works.map(({ date }) => ({ start: date, end: date }));
+    return forecastAnnexe(trackProgress('2026-06-01', { works, contracts, openings: [] })).map(
+      ({ basis, annexe, split }) => [basis, annexe, split.replace(/\s/g, ' ')],
+    );
+  };
+  const done = 'Selon les dates faites';
+  const all = 'Selon les dates faites et prévues';
+
+  it('gives nothing without work', () => {
+    expect(forecast()).toEqual([]);
+  });
+
+  it('gives a single value when the planned dates do not change it', () => {
+    expect(forecast(work(10, '2026-05-04', 20), work(8, '2026-05-05', 8))).toEqual([
+      [done, 10, 'Annexe 10 : 20 h, annexe 8 : 8 h'],
+    ]);
+    expect(forecast(work(10, '2026-05-04', 20), work(8, '2026-07-05', 8))).toEqual([
+      [all, 10, 'Annexe 10 : 20 h, annexe 8 : 8 h'],
+    ]);
+    expect(forecast(work(8, '2026-07-05', 8))).toEqual([
+      [all, 8, 'Annexe 8 : 8 h, annexe 10 : 0 h'],
+    ]);
+  });
+
+  it('gives both values when the planned dates reverse the majority', () => {
+    expect(forecast(work(10, '2026-05-04', 20), work(8, '2026-07-05', 30))).toEqual([
+      [done, 10, 'Annexe 10 : 20 h, annexe 8 : 0 h'],
+      [all, 8, 'Annexe 8 : 30 h, annexe 10 : 20 h'],
+    ]);
+  });
+
+  it('does not settle a tie', () => {
+    expect(forecast(work(10, '2026-05-04', 20), work(8, '2026-07-05', 20))).toEqual([
+      [done, 10, 'Annexe 10 : 20 h, annexe 8 : 0 h'],
+      [all, null, 'Annexe 10 : 20 h, annexe 8 : 20 h'],
+    ]);
   });
 });

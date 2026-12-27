@@ -53,7 +53,9 @@ test('shows the hours of the next rights, and their anniversary', async ({ page 
   await expect(figure('Prévues')).toContainText('12 h');
   await expect(figure('Manquantes')).toContainText('471 h');
   await expect(page.getByLabel('Détail des heures').getByRole('listitem')).toHaveCount(3);
-  await expect(page.getByText('non validé par les services de France Travail')).toHaveCount(2);
+  await expect(page.getByText('non validé par les services de France Travail')).toHaveCount(3);
+  await expect(page.getByText(/^Annexe 10 : 36\sh, annexe 8 : 0\sh$/)).toBeVisible();
+  await expect(page.getByText('Provisoire', { exact: true })).toBeVisible();
 
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Télécharger en image (PNG)' }).click();

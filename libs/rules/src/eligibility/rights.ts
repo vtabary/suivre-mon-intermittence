@@ -154,6 +154,8 @@ export interface Progress {
   /** Search on that day, planned work included. Null without any contract that can open rights. */
   search: RightsSearch | null;
   requiredHours: number;
+  /** Same period as the search, with only the days already over. */
+  doneCount: HoursCount | null;
   /** Hours that count, from the days already over. */
   doneHours: number;
   /** Hours that the planned work adds to them. */
@@ -220,17 +222,15 @@ export function trackProgress(
 
   const requiredHours = search?.requiredHours ?? REQUIRED_HOURS;
   const total = search?.count.hours ?? 0;
+  const doneCount =
+    search && prepare(careerBefore(today, career), examination).count(search.period, requiredHours);
   // On their own, the hours done can belong to the other annexe, whose caps may be higher.
-  const doneHours = search
-    ? Math.min(
-        prepare(careerBefore(today, career), examination).count(search.period, requiredHours).hours,
-        total,
-      )
-    : 0;
+  const doneHours = Math.min(doneCount?.hours ?? 0, total);
   return {
     examination,
     search,
     requiredHours,
+    doneCount,
     doneHours,
     plannedHours: roundHours(total - doneHours),
     missingHours: roundHours(Math.max(requiredHours - total, 0)),
