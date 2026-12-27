@@ -1,9 +1,9 @@
 import type { CreditedPeriod } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
-import { Link, Outlet } from 'react-router';
+import { Outlet } from 'react-router';
+import { ButtonLink } from '@/components/button-link';
 import { FormError } from '@/components/form';
 import { PeriodDeletion } from '@/components/period-deletion';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
@@ -26,11 +26,14 @@ export function CreditedPeriodsPage() {
           présent dans deux absences ne compte qu’une fois. Choisissez une nature pour voir ses
           règles.
         </p>
-        <Button asChild size="lg" className="justify-self-start">
-          <Link to={`${creditedPeriodsPath}/nouvelle`} preventScrollReset>
-            Ajouter une période
-          </Link>
-        </Button>
+        <ButtonLink
+          size="lg"
+          className="justify-self-start"
+          to={`${creditedPeriodsPath}/nouvelle`}
+          preventScrollReset
+        >
+          Ajouter une période
+        </ButtonLink>
         <Card>
           <CardHeader>
             <CardTitle>
@@ -70,15 +73,15 @@ function PeriodItem({ period }: { period: CreditedPeriod }) {
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button asChild variant="outline" size="lg">
-          <Link
-            to={`${creditedPeriodsPath}/${period.id}`}
-            preventScrollReset
-            aria-label={`Modifier : ${kind}, ${dates}`}
-          >
-            Modifier
-          </Link>
-        </Button>
+        <ButtonLink
+          variant="outline"
+          size="lg"
+          to={`${creditedPeriodsPath}/${period.id}`}
+          preventScrollReset
+          aria-label={`Modifier : ${kind}, ${dates}`}
+        >
+          Modifier
+        </ButtonLink>
         <PeriodDeletion period={period} shortLabel="Supprimer" />
       </div>
     </li>

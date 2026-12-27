@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { ButtonLink } from '@/components/button-link';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { WelcomeLayout } from '@/layout/welcome-layout';
@@ -28,9 +28,9 @@ export function AlreadySignedIn({ email, purpose }: AlreadySignedInProps) {
     >
       <div className="grid gap-4">
         {error && <FormError>{describeError(error)}</FormError>}
-        <Button asChild size="lg">
-          <Link to="/">Garder ce compte</Link>
-        </Button>
+        <ButtonLink size="lg" to="/">
+          Garder ce compte
+        </ButtonLink>
         <Button
           variant="outline"
           size="lg"

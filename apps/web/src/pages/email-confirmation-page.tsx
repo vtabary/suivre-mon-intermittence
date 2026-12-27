@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
+import { ButtonLink } from '@/components/button-link';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { Page } from '@/layout/page';
@@ -26,9 +27,9 @@ export function EmailConfirmationPage() {
             <p role="status">
               L’adresse <strong className="break-all">{account.email}</strong> est confirmée.
             </p>
-            <Button asChild size="lg">
-              <Link to="/">Continuer</Link>
-            </Button>
+            <ButtonLink size="lg" to="/">
+              Continuer
+            </ButtonLink>
           </>
         ) : (
           <>

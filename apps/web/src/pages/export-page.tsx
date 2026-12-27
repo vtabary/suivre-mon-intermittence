@@ -7,7 +7,7 @@ import {
 } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { ButtonLink } from '@/components/button-link';
 import { DateField } from '@/components/date-field';
 import { FormError, SelectField } from '@/components/form';
 import { Button } from '@/components/ui/button';
@@ -38,9 +38,9 @@ export function ExportPage() {
   return (
     <Page title="Exporter les dates">
       <div className="grid gap-6">
-        <Button asChild variant="outline" size="lg" className="justify-self-start">
-          <Link to={contractsPath}>Retour aux contrats</Link>
-        </Button>
+        <ButtonLink variant="outline" size="lg" className="justify-self-start" to={contractsPath}>
+          Retour aux contrats
+        </ButtonLink>
         {error && <FormError>{describeError(error)}</FormError>}
         {contracts.data && employers.data ? (
           <Card>

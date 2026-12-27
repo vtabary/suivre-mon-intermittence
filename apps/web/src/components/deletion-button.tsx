@@ -51,20 +51,25 @@ export function DeletionButton({
         setOpen(changed);
       }}
     >
-      <AlertDialogTrigger asChild>
-        <Button variant="destructive" size="lg" className="justify-self-start" aria-label={label}>
-          {shortLabel}
-        </Button>
+      <AlertDialogTrigger
+        render={
+          <Button
+            variant="destructive"
+            size="lg"
+            className="justify-self-start"
+            aria-label={label}
+          />
+        }
+      >
+        {shortLabel}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogTitle>{label} ?</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
         {error && <FormError>{describeError(error)}</FormError>}
         <AlertDialogFooter>
-          <AlertDialogCancel asChild>
-            <Button variant="outline" size="lg" disabled={isPending}>
-              Annuler
-            </Button>
+          <AlertDialogCancel disabled={isPending} render={<Button variant="outline" size="lg" />}>
+            Annuler
           </AlertDialogCancel>
           <Button
             variant="destructive"

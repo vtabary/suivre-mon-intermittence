@@ -9,11 +9,11 @@ import {
 } from '@smi/rules';
 import type { Entitlement } from '@smi/schemas';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, Outlet } from 'react-router';
+import { Outlet } from 'react-router';
+import { ButtonLink } from '@/components/button-link';
 import { DeletionButton } from '@/components/deletion-button';
 import { FormError } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
@@ -39,11 +39,14 @@ export function EntitlementsPage() {
           dix dernières années sont utiles aussi : cinq ouvertures donnent l’ancienneté exigée par
           la clause de rattrapage.
         </p>
-        <Button asChild size="lg" className="justify-self-start">
-          <Link to={`${entitlementsPath}/nouveau`} preventScrollReset>
-            Ajouter un droit
-          </Link>
-        </Button>
+        <ButtonLink
+          size="lg"
+          className="justify-self-start"
+          to={`${entitlementsPath}/nouveau`}
+          preventScrollReset
+        >
+          Ajouter un droit
+        </ButtonLink>
         <Card>
           <CardHeader>
             <CardTitle>
@@ -148,15 +151,15 @@ function EntitlementItem({ entitlement, isCurrent }: EntitlementItemProps) {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button asChild variant="outline" size="lg">
-          <Link
-            to={`${entitlementsPath}/${entitlement.id}`}
-            preventScrollReset
-            aria-label={`Modifier : ${name}`}
-          >
-            Modifier
-          </Link>
-        </Button>
+        <ButtonLink
+          variant="outline"
+          size="lg"
+          to={`${entitlementsPath}/${entitlement.id}`}
+          preventScrollReset
+          aria-label={`Modifier : ${name}`}
+        >
+          Modifier
+        </ButtonLink>
         <DeletionButton
           label="Supprimer le droit"
           shortLabel="Supprimer"

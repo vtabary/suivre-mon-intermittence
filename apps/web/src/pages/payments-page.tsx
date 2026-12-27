@@ -1,3 +1,4 @@
+import { ButtonLink } from '@/components/button-link';
 import { PaymentBadge } from '@/components/contract-badges';
 import { DateField } from '@/components/date-field';
 import { FormError, SelectField } from '@/components/form';
@@ -24,7 +25,7 @@ import {
 import { contractDateMin, type Contract, type Employer } from '@smi/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 
 /** Follows what the employers have paid, and what they still have to pay. */
 export function PaymentsPage() {
@@ -34,9 +35,9 @@ export function PaymentsPage() {
   return (
     <Page title="Paiements">
       <div className="grid gap-6">
-        <Button asChild variant="outline" size="lg" className="justify-self-start">
-          <Link to={contractsPath}>Retour aux contrats</Link>
-        </Button>
+        <ButtonLink variant="outline" size="lg" className="justify-self-start" to={contractsPath}>
+          Retour aux contrats
+        </ButtonLink>
         {error && <FormError>{describeError(error)}</FormError>}
         {contracts.data && employers.data ? (
           <Payments contracts={contracts.data} employers={employers.data} />

@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { ButtonLink } from '@/components/button-link';
 import { Field, FormError, readField } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { Loading } from '@/layout/loading';
@@ -16,9 +16,9 @@ export function ForgottenPasswordPage() {
   const { mutate, isPending, isSuccess, error } = useMutation({ mutationFn: requestPasswordReset });
 
   const signInLink = (
-    <Button asChild variant="outline" size="lg">
-      <Link to="/">Revenir à la connexion</Link>
-    </Button>
+    <ButtonLink variant="outline" size="lg" to="/">
+      Revenir à la connexion
+    </ButtonLink>
   );
   if (options.isPending) return <Loading />;
   if (options.data?.emailEnabled === false) {

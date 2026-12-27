@@ -10,14 +10,14 @@ window.matchMedia = (media) =>
     addListener: () => undefined,
     removeListener: () => undefined,
   });
-// Neither can it measure elements, which Radix does for the controls of a form.
+// Neither can it measure elements, which the lists and the drawers need of a form.
 window.ResizeObserver = class {
   observe = () => undefined;
   unobserve = () => undefined;
   disconnect = () => undefined;
 };
 window.scrollTo = () => undefined;
-// Radix also needs these to open a list.
+// The browser also has these to open a list.
 Element.prototype.scrollIntoView = () => undefined;
 Element.prototype.hasPointerCapture = () => false;
 

@@ -24,6 +24,7 @@ test('adds a training, changes it, then deletes it', async ({ page }, testInfo) 
   await choose(form, 'Nature', 'Maternité');
   await form.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(item).toContainText('Maternité');
+  await expect(form).toBeHidden();
   await page.reload();
   await expect(item).not.toContainText('32,5 h');
 

@@ -86,6 +86,11 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    /* Lets an overlay cover the whole screen of an iPhone, even once the page is scrolled. */
+    @apply relative bg-background text-foreground;
+  }
+  /* What opens over the page stays above everything it contains. */
+  #root {
+    @apply isolate;
   }
 }

@@ -19,7 +19,7 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await expect(page.getByLabel('Date', { exact: true })).toHaveValue('01/06/2026');
   await page.getByLabel('Brut en euros').fill('150,50');
   // The form fits the width of the screen.
-  const fitsWidth = `[document.documentElement, ...document.querySelectorAll('[role=dialog] > header + div')].every((one) => one.scrollWidth <= one.clientWidth)`;
+  const fitsWidth = `[document.documentElement, ...document.querySelectorAll('[data-slot=drawer-content] > header + div')].every((one) => one.scrollWidth <= one.clientWidth)`;
   expect(await page.evaluate(fitsWidth)).toBe(true);
   await page.getByRole('button', { name: 'Enregistrer le contrat' }).click();
 
@@ -86,6 +86,7 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await expect(page.getByRole('group', { name: 'Date 4' })).toBeVisible();
   await page.getByRole('button', { name: 'Enregistrer le contrat' }).click();
   await expect(item).toContainText('3 cachets · 7,5 h');
+  await expect(drawer).toBeHidden();
 
   await page.getByText('Filtrer', { exact: true }).click();
   await choose(page, 'Employeur', employer);

@@ -84,7 +84,7 @@ function sentBody(request: string): unknown {
 /** Chooses an option in a list. */
 async function choose(label: string, option: string) {
   await userEvent.click(await screen.findByRole('combobox', { name: label }));
-  await userEvent.click(screen.getByRole('option', { name: option }));
+  await userEvent.click(await screen.findByRole('option', { name: option }));
 }
 
 /** The drawer slides out before the page below can be used again. */
@@ -377,7 +377,9 @@ describe('employers', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
     await waitForDrawerToClose();
     const opener = screen.getByRole('link', { name: 'Modifier Théâtre' });
-    expect(document.activeElement).toBe(opener);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(opener);
+    });
     // The drawer also closes with the keyboard.
     await userEvent.click(opener);
     await screen.findByRole('dialog', { name: 'Modifier l’employeur' });
@@ -1314,11 +1316,11 @@ describe('administration', () => {
       return Response.json(saved);
     };
     renderApp('/administration');
-    const control = await screen.findByRole<HTMLButtonElement>('switch', {
+    const control = await screen.findByRole('switch', {
       name: 'Inscriptions libres',
     });
     await waitFor(() => {
-      expect(control.disabled).toBe(false);
+      expect(control.getAttribute('aria-disabled')).toBeNull();
     });
     await userEvent.click(control);
     await waitFor(() => {
@@ -1330,9 +1332,9 @@ describe('administration', () => {
   it('leaves registration closed when the change fails', async () => {
     answers['PUT /api/admin/settings'] = () => new Response(null, { status: 500 });
     renderApp('/administration');
-    const control = await screen.findByRole<HTMLButtonElement>('switch');
+    const control = await screen.findByRole('switch');
     await waitFor(() => {
-      expect(control.disabled).toBe(false);
+      expect(control.getAttribute('aria-disabled')).toBeNull();
     });
     await userEvent.click(control);
     expect(await screen.findByRole('alert')).toBeDefined();
@@ -1515,9 +1517,9 @@ describe('OpenID Connect', () => {
     expect(await screen.findByText('Injoignable')).toBeDefined();
     expect(screen.getByText('https://smi.example.org/api/oidc/callback')).toBeDefined();
     const name = 'Inscription avec Authentik';
-    const control = await screen.findByRole<HTMLButtonElement>('switch', { name });
+    const control = await screen.findByRole('switch', { name });
     await waitFor(() => {
-      expect(control.disabled).toBe(false);
+      expect(control.getAttribute('aria-disabled')).toBeNull();
     });
     await userEvent.click(control);
     await waitFor(() => {

@@ -8,6 +8,7 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
@@ -56,22 +57,29 @@ export function SelectField({
   placeholder,
   value,
   hint,
+  onValueChange,
+  name,
   ...props
 }: SelectFieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   const emptyLabel = options.find(([one]) => one === '')?.[1];
   return (
-    // The browser gives the focus to a hidden list when a choice is missing: the button shows it.
-    <div className="relative grid gap-2 [&:has(select:focus)>button]:border-ring [&:has(select:focus)>button]:ring-[3px] [&:has(select:focus)>button]:ring-ring/50">
-      <Label htmlFor={id}>{label}</Label>
+    // Holds the hidden field where the browser reports a missing choice.
+    <div className="relative grid gap-2">
       <Select
         required={required}
+        // Without a name, a missing choice would be reported in a corner of the screen.
+        name={name ?? id}
+        items={options.map(([one, text]) => ({ value: one, label: text }))}
+        onValueChange={(chosen) => {
+          onValueChange?.(chosen ?? '');
+        }}
         {...(value === undefined ? { defaultValue } : { value })}
         {...props}
       >
+        <SelectLabel>{label}</SelectLabel>
         <SelectTrigger
-          id={id}
           aria-describedby={hint && hintId}
           className={cn(
             'h-11 w-full',
@@ -113,7 +121,7 @@ export function RadioField({ label, options, hint, ...props }: RadioFieldProps) 
       <RadioGroup
         aria-labelledby={id}
         aria-describedby={hint ? hintId : undefined}
-        className="gap-0"
+        className="relative gap-0"
         {...props}
       >
         {options.map(([value, text]) => (
@@ -136,7 +144,7 @@ interface SwitchFieldProps extends Omit<ComponentProps<typeof Switch>, 'id'> {
 export function SwitchField({ label, hint, ...props }: SwitchFieldProps) {
   const id = useId();
   return (
-    <div className="flex min-h-11 items-center justify-between gap-4">
+    <div className="relative flex min-h-11 items-center justify-between gap-4">
       <div className="grid gap-1">
         <Label htmlFor={id}>{label}</Label>
         <Hint id={`${id}-hint`}>{hint}</Hint>

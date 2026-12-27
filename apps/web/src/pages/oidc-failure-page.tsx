@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router';
-import { Button } from '@/components/ui/button';
+import { useSearchParams } from 'react-router';
+import { ButtonLink } from '@/components/button-link';
 import { WelcomeLayout } from '@/layout/welcome-layout';
 import { ApiError, describeError } from '@/lib/api';
 import { sessionQuery } from '@/lib/session';
@@ -15,13 +15,15 @@ export function OidcFailurePage() {
   );
   return (
     <WelcomeLayout title="Connexion impossible" description={description}>
-      <Button asChild size="lg">
-        {data?.status === 'signed-in' ? (
-          <Link to="/reglages">Revenir aux réglages</Link>
-        ) : (
-          <Link to="/">Revenir à la connexion</Link>
-        )}
-      </Button>
+      {data?.status === 'signed-in' ? (
+        <ButtonLink size="lg" to="/reglages">
+          Revenir aux réglages
+        </ButtonLink>
+      ) : (
+        <ButtonLink size="lg" to="/">
+          Revenir à la connexion
+        </ButtonLink>
+      )}
     </WelcomeLayout>
   );
 }

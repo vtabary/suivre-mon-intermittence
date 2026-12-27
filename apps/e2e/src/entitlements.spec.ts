@@ -24,6 +24,7 @@ test('adds rights, changes them, then deletes them', async ({ page }, testInfo) 
   await choose(form, 'Annexe', 'Annexe 8 (techniciens)');
   await form.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(item).toContainText('Annexe 8');
+  await expect(form).toBeHidden();
   await page.reload();
   await expect(item).toContainText('Annexe 8');
 

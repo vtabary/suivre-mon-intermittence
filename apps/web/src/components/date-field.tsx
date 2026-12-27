@@ -103,16 +103,17 @@ export function DateField({
           }}
         />
         <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-lg"
-              className="absolute top-0.5 right-0.5"
-              aria-label={`Ouvrir le calendrier : ${label}`}
-            >
-              <CalendarIcon />
-            </Button>
+          <PopoverTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-lg"
+                className="absolute top-0.5 right-0.5"
+                aria-label={`Ouvrir le calendrier : ${label}`}
+              />
+            }
+          >
+            <CalendarIcon />
           </PopoverTrigger>
           <PopoverContent align="end" aria-label={`Calendrier : ${label}`}>
             <Calendar

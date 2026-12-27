@@ -28,8 +28,10 @@ function CalendarDropdown({
   return (
     <Select
       value={String(value)}
+      items={options.map((option) => ({ value: String(option.value), label: option.label }))}
       disabled={disabled}
       onValueChange={(chosen) => {
+        if (chosen === null) return;
         // The calendar only reads the value of the event that it expects from a native list.
         onChange?.({ target: { value: chosen } } as React.ChangeEvent<HTMLSelectElement>);
       }}

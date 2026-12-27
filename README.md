@@ -378,7 +378,7 @@ En développement, elle transmet au serveur les requêtes vers `/api`. Dans l'im
 
 Couleur des boutons : `destructive` (rouge) pour une action qui supprime, retire, révoque ou désactive, y compris le bouton qui ouvre sa confirmation ; `default` (couleur principale) pour valider un formulaire ; `outline` pour le reste, dont « Annuler ».
 
-Les composants de `apps/web/src/components/ui` viennent de [shadcn/ui](https://ui.shadcn.com). Pour en ajouter un, lancer `pnpm dlx shadcn@latest add <composant>` depuis `apps/web`, puis `pnpm format`.
+Les composants de `apps/web/src/components/ui` viennent de [shadcn/ui](https://ui.shadcn.com), dans sa version basée sur [Base UI](https://base-ui.com) (style `base-vega`), avec les couleurs et les tailles de l'application. Un lien qui ressemble à un bouton utilise `ButtonLink` : le `Button` de Base UI serait annoncé comme un bouton. Pour ajouter un composant, lancer `pnpm dlx shadcn@latest add <composant>` depuis `apps/web`, puis `pnpm format`.
 
 Le logo est dans `apps/web/src/components/logo.tsx`, le favicon et l'icône pour téléphone dans `apps/web/public`. `apps/web/assets/app-icon.svg` est la source de `apple-touch-icon.png` (180 × 180 px), à régénérer si elle change.
 

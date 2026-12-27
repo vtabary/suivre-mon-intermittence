@@ -1,5 +1,5 @@
 import { annexeSchema, contractDateMax, contractDateMin, type Employer } from '@smi/schemas';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { Field, SelectField } from '@/components/form';
 import {
@@ -22,8 +22,19 @@ interface ContractFilterFormProps {
 export function ContractFilterForm({ employers, filter, onChange }: ContractFilterFormProps) {
   // Only at first: removing the last criterion must not fold the fields being used.
   const [open] = useState(() => isFiltering(filter));
+  const form = useRef<HTMLFormElement>(null);
+
+  /** The lists do not tell the form about their changes, and give it their value a bit later. */
+  const choose = (name: string, value: string) => {
+    if (!form.current) return;
+    const params = readFilterForm(form.current);
+    if (value === '') params.delete(name);
+    else params.set(name, value);
+    onChange(params);
+  };
   return (
     <form
+      ref={form}
       aria-label="Filtrer les contrats"
       onChange={(event) => {
         onChange(readFilterForm(event.currentTarget));
@@ -41,6 +52,9 @@ export function ContractFilterForm({ employers, filter, onChange }: ContractFilt
           <SelectField
             label="Employeur"
             name={filterParams.employerId}
+            onValueChange={(value) => {
+              choose(filterParams.employerId, value);
+            }}
             required={false}
             defaultValue={filter.employerId}
             options={[
@@ -59,6 +73,9 @@ export function ContractFilterForm({ employers, filter, onChange }: ContractFilt
           <SelectField
             label="Annexe"
             name={filterParams.annexe}
+            onValueChange={(value) => {
+              choose(filterParams.annexe, value);
+            }}
             required={false}
             defaultValue={filter.annexe}
             options={[
@@ -85,6 +102,9 @@ export function ContractFilterForm({ employers, filter, onChange }: ContractFilt
           <SelectField
             label="Statut"
             name={filterParams.status}
+            onValueChange={(value) => {
+              choose(filterParams.status, value);
+            }}
             required={false}
             defaultValue={filter.status}
             options={[

@@ -1,7 +1,8 @@
 import type { Contract } from '@smi/schemas';
 import { cn } from 'cn';
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { ButtonLink } from '@/components/button-link';
 import { contractDayColor, EntryMark, PeriodMark } from '@/components/calendar-marks';
 import { AnnexeBadge, PaymentBadge } from '@/components/contract-badges';
 import { Badge } from '@/components/ui/badge';
@@ -90,6 +91,7 @@ const dayClass =
 
 function Day({ date, ...props }: CalendarProps & { date: string }) {
   const { dayOf, nameOf, today } = props;
+  const [open, setOpen] = useState(false);
   const day = dayOf(date);
   const { entries, otherContracts, periods } = day;
   const isToday = date === today;
@@ -144,26 +146,31 @@ function Day({ date, ...props }: CalendarProps & { date: string }) {
     ...periods.map(({ id, kind }) => <PeriodMark key={id} kind={kind} done={done} />),
   ];
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <button
-          type="button"
-          aria-label={description}
-          className={cn(
-            dayClass,
-            entries.length === 0 && otherContracts.length > 0 && contractDayColor,
-          )}
-          {...current}
-        >
-          {number}
-          {marks.slice(0, maxMarks)}
-          {marks.length > maxMarks && (
-            <span className="text-center text-xs sm:text-left">+{marks.length - maxMarks}</span>
-          )}
-        </button>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger
+        aria-label={description}
+        className={cn(
+          dayClass,
+          entries.length === 0 && otherContracts.length > 0 && contractDayColor,
+        )}
+        {...current}
+      >
+        {number}
+        {marks.slice(0, maxMarks)}
+        {marks.length > maxMarks && (
+          <span className="text-center text-xs sm:text-left">+{marks.length - maxMarks}</span>
+        )}
       </DialogTrigger>
       <DialogContent>
-        <DayDetail date={date} day={day} nameOf={nameOf} today={today} />
+        <DayDetail
+          date={date}
+          day={day}
+          nameOf={nameOf}
+          today={today}
+          onLeave={() => {
+            setOpen(false);
+          }}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -172,9 +179,11 @@ function Day({ date, ...props }: CalendarProps & { date: string }) {
 interface DayDetailProps extends Omit<CalendarProps, 'dayOf'> {
   date: string;
   day: CalendarDay;
+  /** Closes the dialog, since a drawer opens in its place. */
+  onLeave: () => void;
 }
 
-function DayDetail({ date, day, nameOf, today }: DayDetailProps) {
+function DayDetail({ date, day, nameOf, today, onLeave }: DayDetailProps) {
   const { entries, otherContracts, periods } = day;
   const item = (key: string, contract: Contract, summary: string, payment?: ReactNode) => (
     <li key={key} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
@@ -188,13 +197,16 @@ function DayDetail({ date, day, nameOf, today }: DayDetailProps) {
           {payment}
         </p>
       </div>
-      <DrawerLink
+      <ButtonLink
+        size="lg"
+        preventScrollReset
+        onClick={onLeave}
         variant="outline"
         to={contractAddress(contract.id, monthOf(date))}
         aria-label={`Modifier ${nameOf(contract.employerId)}, ${summary}`}
       >
         Modifier
-      </DrawerLink>
+      </ButtonLink>
     </li>
   );
   return (
@@ -236,38 +248,26 @@ function DayDetail({ date, day, nameOf, today }: DayDetailProps) {
                   {hours !== null && ` · ${formatDecimal(hours)} h`}
                 </p>
               </div>
-              <DrawerLink
+              <ButtonLink
+                size="lg"
+                preventScrollReset
+                onClick={onLeave}
                 variant="outline"
                 to={periodAddress(id, monthOf(date))}
                 aria-label={`Modifier ${periodKindLabels[kind]}`}
               >
                 Modifier
-              </DrawerLink>
+              </ButtonLink>
             </li>
           ))}
         </ul>
       )}
       <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline" size="lg">
-            Fermer
-          </Button>
-        </DialogClose>
-        <DrawerLink to={newContractAddress(date)}>Ajouter un contrat</DrawerLink>
+        <DialogClose render={<Button variant="outline" size="lg" />}>Fermer</DialogClose>
+        <ButtonLink size="lg" to={newContractAddress(date)} preventScrollReset onClick={onLeave}>
+          Ajouter un contrat
+        </ButtonLink>
       </DialogFooter>
     </>
   );
 }
-
-interface DrawerLinkProps extends ComponentProps<typeof Link> {
-  variant?: 'default' | 'outline';
-}
-
-/** Opens a drawer in place of the dialog, which closes. */
-const DrawerLink = ({ variant = 'default', ...props }: DrawerLinkProps) => (
-  <DialogClose asChild>
-    <Button asChild variant={variant} size="lg">
-      <Link preventScrollReset {...props} />
-    </Button>
-  </DialogClose>
-);

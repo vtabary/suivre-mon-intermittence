@@ -1,9 +1,9 @@
 import type { Employer } from '@smi/schemas';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, Outlet } from 'react-router';
+import { Outlet } from 'react-router';
+import { ButtonLink } from '@/components/button-link';
 import { DeletionButton } from '@/components/deletion-button';
 import { FormError } from '@/components/form';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
@@ -20,11 +20,14 @@ export function EmployersPage() {
   return (
     <Page title="Employeurs">
       <div className="grid gap-6">
-        <Button asChild size="lg" className="justify-self-start">
-          <Link to={newEmployerPath} preventScrollReset>
-            Ajouter un employeur
-          </Link>
-        </Button>
+        <ButtonLink
+          size="lg"
+          className="justify-self-start"
+          to={newEmployerPath}
+          preventScrollReset
+        >
+          Ajouter un employeur
+        </ButtonLink>
         <Card>
           <CardHeader>
             <CardTitle>
@@ -61,11 +64,15 @@ function EmployerItem({ employer }: { employer: Employer }) {
         {siret && <p className="text-sm text-muted-foreground">SIRET {formatSiret(siret)}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button asChild variant="outline" size="lg">
-          <Link to={`${employersPath}/${id}`} preventScrollReset aria-label={`Modifier ${name}`}>
-            Modifier
-          </Link>
-        </Button>
+        <ButtonLink
+          variant="outline"
+          size="lg"
+          to={`${employersPath}/${id}`}
+          preventScrollReset
+          aria-label={`Modifier ${name}`}
+        >
+          Modifier
+        </ButtonLink>
         <DeletionButton
           label={`Supprimer ${name}`}
           shortLabel="Supprimer"

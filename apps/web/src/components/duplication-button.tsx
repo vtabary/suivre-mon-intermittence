@@ -33,10 +33,10 @@ export function DuplicationButton(props: DuplicationButtonProps) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="lg" aria-label={`Dupliquer : ${props.title}`}>
-          Dupliquer
-        </Button>
+      <DialogTrigger
+        render={<Button variant="outline" size="lg" aria-label={`Dupliquer : ${props.title}`} />}
+      >
+        Dupliquer
       </DialogTrigger>
       <DialogContent>
         <DayChoice
@@ -106,11 +106,7 @@ function DayChoice({
         <FormError>Un contrat contient au plus {String(contractMaxEntries)} dates.</FormError>
       )}
       <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline" size="lg">
-            Annuler
-          </Button>
-        </DialogClose>
+        <DialogClose render={<Button variant="outline" size="lg" />}>Annuler</DialogClose>
         <Button
           type="button"
           size="lg"

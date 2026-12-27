@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { ButtonLink } from '@/components/button-link';
 import { Field, FormError, readField } from '@/components/form';
 import { OidcButton } from '@/components/oidc-button';
 import { PasskeyButton } from '@/components/passkey-button';
@@ -63,9 +64,9 @@ function PasswordForm({ canRegister, canRecover }: PasswordFormProps) {
         Se connecter
       </Button>
       {canRegister && (
-        <Button asChild variant="outline" size="lg">
-          <Link to={registrationPath}>Créer un compte</Link>
-        </Button>
+        <ButtonLink variant="outline" size="lg" to={registrationPath}>
+          Créer un compte
+        </ButtonLink>
       )}
       <p className="text-sm text-muted-foreground">
         {canRecover ? (

@@ -1,15 +1,12 @@
 import { XIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerClose, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { Loading } from '@/layout/loading';
 import { describeError } from '@/lib/api';
 import { useWideScreen } from '@/lib/media';
-
-/** Time that the drawer takes to slide out. */
-const closingDelay = 500;
 
 /** Closes the drawer. Done once the page below is alone again. */
 export type Close = () => Promise<unknown>;
@@ -25,24 +22,37 @@ interface FormDrawerProps {
  * Shows a form over the page that opened it, from the bottom of a phone or the side of a larger
  * screen. It has an address of its own, so that going back closes it.
  */
-export function FormDrawer({ title, parent, children }: FormDrawerProps) {
+export function FormDrawer(props: FormDrawerProps) {
+  // The page below can open another drawer while this one slides out: it must not close it too.
+  return <AddressedDrawer key={useLocation().pathname} {...props} />;
+}
+
+function AddressedDrawer({ title, parent, children }: FormDrawerProps) {
   const navigate = useNavigate();
   const isWide = useWideScreen();
   const [open, setOpen] = useState(true);
+  // Kept from the start: a field of the form may take the focus before the drawer notes what had it.
   const [opener] = useState(() => document.activeElement);
   const [closed] = useState(() => Promise.withResolvers<undefined>());
 
   useEffect(() => {
     if (open) return;
-    const timer = setTimeout(() => {
-      void navigate(parent, { replace: true, preventScrollReset: true });
-    }, closingDelay);
     // The page below is alone again, or the person already left it.
     return () => {
-      clearTimeout(timer);
       closed.resolve(undefined);
     };
-  }, [open, navigate, parent, closed]);
+  }, [open, closed]);
+
+  useEffect(
+    () => () => {
+      // Once everything is removed, unless something else took the focus, such as another drawer.
+      queueMicrotask(() => {
+        if (document.activeElement !== document.body) return;
+        if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+      });
+    },
+    [opener],
+  );
 
   const close = () => {
     setOpen(false);
@@ -55,31 +65,27 @@ export function FormDrawer({ title, parent, children }: FormDrawerProps) {
       onOpenChange={(changed) => {
         if (!changed) void close();
       }}
-      direction={isWide ? 'right' : 'bottom'}
-      // Dragging the content would prevent from selecting text.
-      handleOnly
-      autoFocus
+      onOpenChangeComplete={(changed) => {
+        // Only once the drawer has slid out, since leaving its address removes it.
+        if (!changed) void navigate(parent, { replace: true, preventScrollReset: true });
+      }}
+      swipeDirection={isWide ? 'right' : 'down'}
+      showSwipeHandle={!isWide}
+      // A click beside the drawer would lose what was typed.
+      disablePointerDismissal
     >
-      <DrawerContent
-        aria-describedby={undefined}
-        // A click beside the drawer would lose what was typed.
-        onPointerDownOutside={(event) => {
-          event.preventDefault();
-        }}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
-        }}
-      >
+      <DrawerContent finalFocus={false}>
         <header className="flex items-center justify-between gap-4 border-b px-4 py-3 md:px-6">
           <DrawerTitle className="min-w-0 text-lg break-words">{title}</DrawerTitle>
-          <DrawerClose asChild>
-            <Button type="button" variant="ghost" size="icon-lg" aria-label="Fermer">
-              <XIcon />
-            </Button>
+          <DrawerClose render={<Button variant="ghost" size="icon-lg" aria-label="Fermer" />}>
+            <XIcon />
           </DrawerClose>
         </header>
-        <div className="grid min-h-0 gap-6 overflow-y-auto overscroll-contain p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:p-6">
+        <div
+          // Dragging the fields would lose what was typed.
+          data-base-ui-swipe-ignore=""
+          className="grid min-h-0 gap-6 overflow-y-auto overscroll-contain p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:p-6"
+        >
           {children(close)}
         </div>
       </DrawerContent>

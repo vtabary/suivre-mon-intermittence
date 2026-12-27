@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, Navigate } from 'react-router';
+import { Navigate } from 'react-router';
+import { ButtonLink } from '@/components/button-link';
 import { NewAccountForm } from '@/components/new-account-form';
 import { Button } from '@/components/ui/button';
 import { Loading } from '@/layout/loading';
@@ -28,9 +29,9 @@ export function RegistrationPage() {
   if (session.isPending || options.isPending) return <Loading />;
 
   const signInLink = (
-    <Button asChild variant="outline" size="lg">
-      <Link to="/">J’ai déjà un compte</Link>
-    </Button>
+    <ButtonLink variant="outline" size="lg" to="/">
+      J’ai déjà un compte
+    </ButtonLink>
   );
   // A failed refresh does not hide a form that may already be filled in.
   if (!options.data) {

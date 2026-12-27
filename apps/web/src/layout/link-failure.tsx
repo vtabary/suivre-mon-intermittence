@@ -1,5 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { ButtonLink } from '@/components/button-link';
 import { Button } from '@/components/ui/button';
 import { WelcomeLayout } from '@/layout/welcome-layout';
 import { describeError } from '@/lib/api';
@@ -18,9 +18,9 @@ export function LinkFailure({ title, check }: LinkFailureProps) {
         <Button size="lg" disabled={check.isFetching} onClick={() => void check.refetch()}>
           Réessayer
         </Button>
-        <Button asChild variant="outline" size="lg">
-          <Link to="/">J’ai déjà un compte</Link>
-        </Button>
+        <ButtonLink variant="outline" size="lg" to="/">
+          J’ai déjà un compte
+        </ButtonLink>
       </div>
     </WelcomeLayout>
   );

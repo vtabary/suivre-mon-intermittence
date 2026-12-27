@@ -1,11 +1,11 @@
 import type { Contract, Employer } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
-import { Link, Outlet, useLocation, useSearchParams } from 'react-router';
+import { Outlet, useLocation, useSearchParams } from 'react-router';
+import { ButtonLink } from '@/components/button-link';
 import { AnnexeBadge, PaymentBadge } from '@/components/contract-badges';
 import { ContractFilterForm } from '@/components/contract-filter-form';
 import { FormError } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
@@ -34,23 +34,21 @@ export function ContractsPage() {
     <Page title="Contrats">
       <div className="grid gap-6">
         <div className="flex flex-wrap gap-2">
-          <Button asChild size="lg">
-            <Link to={{ pathname: newContractPath, search }} preventScrollReset>
-              Ajouter un contrat
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="lg">
-            <Link to={paymentsPath}>Suivre les paiements</Link>
-          </Button>
-          <Button asChild variant="outline" size="lg">
-            <Link to={creditedPeriodsPath}>Absences et formations</Link>
-          </Button>
-          <Button asChild variant="outline" size="lg">
-            <Link to={entitlementsPath}>Droits</Link>
-          </Button>
-          <Button asChild variant="outline" size="lg">
-            <Link to={exportPath}>Exporter les dates</Link>
-          </Button>
+          <ButtonLink size="lg" to={{ pathname: newContractPath, search }} preventScrollReset>
+            Ajouter un contrat
+          </ButtonLink>
+          <ButtonLink variant="outline" size="lg" to={paymentsPath}>
+            Suivre les paiements
+          </ButtonLink>
+          <ButtonLink variant="outline" size="lg" to={creditedPeriodsPath}>
+            Absences et formations
+          </ButtonLink>
+          <ButtonLink variant="outline" size="lg" to={entitlementsPath}>
+            Droits
+          </ButtonLink>
+          <ButtonLink variant="outline" size="lg" to={exportPath}>
+            Exporter les dates
+          </ButtonLink>
         </div>
         <Card>
           <CardContent className="grid gap-4">
@@ -101,11 +99,9 @@ function FilteredContracts({ contracts, employers }: FilteredContractsProps) {
           {isFiltering(filter) && describeCount(found.length, contracts.length)}
         </p>
         {isFiltering(filter) && (
-          <Button asChild variant="outline" size="lg">
-            <Link to={contractsPath} replace>
-              Effacer les filtres
-            </Link>
-          </Button>
+          <ButtonLink variant="outline" size="lg" to={contractsPath} replace>
+            Effacer les filtres
+          </ButtonLink>
         )}
       </div>
       {found.length > 0 && (
@@ -152,15 +148,15 @@ function ContractItem({ contract, employerName, search }: ContractItemProps) {
           <PaymentBadge state={paymentOfContract(contract, today())} />
         </p>
       </div>
-      <Button asChild variant="outline" size="lg">
-        <Link
-          to={{ pathname: `${contractsPath}/${id}`, search }}
-          preventScrollReset
-          aria-label={`Modifier ${employerName}, ${period}`}
-        >
-          Modifier
-        </Link>
-      </Button>
+      <ButtonLink
+        variant="outline"
+        size="lg"
+        to={{ pathname: `${contractsPath}/${id}`, search }}
+        preventScrollReset
+        aria-label={`Modifier ${employerName}, ${period}`}
+      >
+        Modifier
+      </ButtonLink>
     </li>
   );
 }

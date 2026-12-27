@@ -2,7 +2,8 @@ import type { Contract, CreditedPeriod, Employer } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
-import { Link, Outlet, useSearchParams, type To } from 'react-router';
+import { Outlet, useSearchParams, type To } from 'react-router';
+import { ButtonLink } from '@/components/button-link';
 import { CalendarLegend } from '@/components/calendar-marks';
 import { FormError } from '@/components/form';
 import { MonthCalendar } from '@/components/month-calendar';
@@ -100,15 +101,15 @@ function CalendarViews({ contracts, employers, periods }: CalendarViewsProps) {
             Année
           </ViewLink>
         </nav>
-        <Button asChild variant="outline" size="lg">
-          <Link
-            to={year === undefined ? monthAddress(monthOf(now)) : yearAddress(yearOf(now))}
-            replace
-            preventScrollReset
-          >
-            Aujourd’hui
-          </Link>
-        </Button>
+        <ButtonLink
+          variant="outline"
+          size="lg"
+          to={year === undefined ? monthAddress(monthOf(now)) : yearAddress(yearOf(now))}
+          replace
+          preventScrollReset
+        >
+          Aujourd’hui
+        </ButtonLink>
       </div>
       <Card>
         <CardHeader className="flex items-center justify-between gap-2">
@@ -170,11 +171,14 @@ interface ViewLinkProps {
 
 function ViewLink({ to, isCurrent, children }: ViewLinkProps) {
   return (
-    <Button asChild variant={isCurrent ? 'default' : 'outline'} size="lg">
-      <Link to={to} aria-current={isCurrent ? 'page' : undefined}>
-        {children}
-      </Link>
-    </Button>
+    <ButtonLink
+      variant={isCurrent ? 'default' : 'outline'}
+      size="lg"
+      to={to}
+      aria-current={isCurrent ? 'page' : undefined}
+    >
+      {children}
+    </ButtonLink>
   );
 }
 
@@ -191,11 +195,16 @@ function MoveButton({ to, label, children }: MoveButtonProps) {
       {children}
     </Button>
   ) : (
-    <Button asChild variant="ghost" size="icon-lg">
-      <Link to={to} replace preventScrollReset aria-label={label}>
-        {children}
-      </Link>
-    </Button>
+    <ButtonLink
+      variant="ghost"
+      size="icon-lg"
+      to={to}
+      replace
+      preventScrollReset
+      aria-label={label}
+    >
+      {children}
+    </ButtonLink>
   );
 }
 

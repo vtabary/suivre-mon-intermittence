@@ -1,11 +1,11 @@
 import type { Contract } from '@smi/schemas';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
+import { ButtonLink } from '@/components/button-link';
 import { ContractForm } from '@/components/contract-form';
 import { DeletionButton } from '@/components/deletion-button';
 import { FormError } from '@/components/form';
 import { ItemDrawer, type Close } from '@/components/form-drawer';
-import { Button } from '@/components/ui/button';
 import { Loading } from '@/layout/loading';
 import { describeError } from '@/lib/api';
 import { readNewDate, withoutNewDate } from '@/lib/calendar';
@@ -51,9 +51,9 @@ function ContractFields({ contract, contracts, onClose }: ContractFieldsProps) {
     return (
       <div className="grid justify-items-start gap-4">
         <p>Pour saisir un contrat, ajoutez d’abord son employeur.</p>
-        <Button asChild size="lg">
-          <Link to={newEmployerPath}>Ajouter un employeur</Link>
-        </Button>
+        <ButtonLink size="lg" to={newEmployerPath}>
+          Ajouter un employeur
+        </ButtonLink>
       </div>
     );
   }
