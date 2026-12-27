@@ -152,7 +152,6 @@ describe('session', () => {
     answers['GET /api/auth/get-session'] = () => Response.json(signedIn);
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Réglages' })).toBeDefined();
-    expect(screen.getByText('camille@example.org (administrateur)')).toBeDefined();
   });
 
   it('creates the administrator on first launch', async () => {
@@ -197,13 +196,6 @@ describe('session', () => {
   it('returns to the sign-in form when the server ends the session', async () => {
     answers['GET /api/auth/list-sessions'] = refuse(401, 'UNAUTHORIZED');
     renderApp('/reglages');
-    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeDefined();
-  });
-
-  it('signs out', async () => {
-    answers['POST /api/auth/sign-out'] = success;
-    renderApp('/reglages');
-    await userEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }));
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeDefined();
   });
 
@@ -2153,13 +2145,52 @@ describe('server status', () => {
 describe('navigation', () => {
   it('opens a page and marks its link as current', async () => {
     renderApp();
-    await userEvent.click(await screen.findByRole('link', { name: 'Réglages' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Réglages' })).toBeDefined();
-    const link = screen.getByRole('link', { name: 'Réglages' });
+    await userEvent.click(await screen.findByRole('link', { name: 'Employeurs' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Employeurs' })).toBeDefined();
+    const link = screen.getByRole('link', { name: 'Employeurs' });
     expect(link.getAttribute('aria-current')).toBe('page');
     await waitFor(() => {
-      expect(document.title).toBe('Réglages · Suivre mon intermittence');
+      expect(document.title).toBe('Employeurs · Suivre mon intermittence');
     });
+  });
+
+  it('shows the way to the page, and goes back up', async () => {
+    renderApp('/contrats/paiements');
+    await screen.findByRole('heading', { level: 1, name: 'Paiements' });
+    const breadcrumb = within(screen.getByRole('navigation', { name: 'Fil d’Ariane' }));
+    expect(breadcrumb.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Accueil',
+      'Contrats',
+      'Paiements',
+    ]);
+    await userEvent.click(breadcrumb.getByRole('link', { name: 'Contrats' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Contrats' })).toBeDefined();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('opens the settings from the menu of the account', async () => {
+    renderApp();
+    await userEvent.click(await screen.findByRole('button', { name: 'Menu du compte' }));
+    const menu = within(await screen.findByRole('menu'));
+    expect(menu.getByText('camille@example.org')).toBeDefined();
+    expect(menu.getByText('Administrateur')).toBeDefined();
+    await userEvent.click(menu.getByRole('menuitem', { name: 'Réglages' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Réglages' })).toBeDefined();
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+  });
+
+  it('signs out from the menu of the account, or explains the failure', async () => {
+    answers['POST /api/auth/sign-out'] = refuse(500, 'INTERNAL');
+    renderApp();
+    await userEvent.click(await screen.findByRole('button', { name: 'Menu du compte' }));
+    const item = await screen.findByRole('menuitem', { name: 'Se déconnecter' });
+    await userEvent.click(item);
+    expect(await screen.findByRole('alert')).toBeDefined();
+    answers['POST /api/auth/sign-out'] = success;
+    await userEvent.click(item);
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeDefined();
   });
 
   it('explains that an address is unknown', async () => {

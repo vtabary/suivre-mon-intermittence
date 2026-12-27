@@ -8,6 +8,7 @@ import { PeriodDeletion } from '@/components/period-deletion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
+import { contractsPage } from '@/lib/contracts';
 import {
   creditedPeriodsQuery,
   creditedPeriodsPath,
@@ -19,7 +20,7 @@ import { formatDecimal } from '@/lib/number';
 export function CreditedPeriodsPage() {
   const { data: periods, error } = useQuery(creditedPeriodsQuery);
   return (
-    <Page title="Absences et formations">
+    <Page title="Absences et formations" parent={contractsPage}>
       <div className="grid gap-6">
         <p className="text-sm text-muted-foreground">
           Ces périodes comptent dans la recherche des 507 h. Les heures d’enseignement, elles, se

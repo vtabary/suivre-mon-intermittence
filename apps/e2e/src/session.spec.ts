@@ -1,4 +1,4 @@
-import { admin } from './account.ts';
+import { admin, signOut } from './account.ts';
 import { expect, test } from './test.ts';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -16,7 +16,6 @@ test('signs in, stays signed in after a reload, then signs out', async ({ page }
   await page.reload();
   await expect(page.getByText('Cet appareil')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Se déconnecter' }).click();
-  await expect(page.getByRole('heading', { name: 'Connexion', exact: true })).toBeVisible();
+  await signOut(page);
   expect((await page.request.get('/api/auth/list-sessions')).status()).toBe(401);
 });

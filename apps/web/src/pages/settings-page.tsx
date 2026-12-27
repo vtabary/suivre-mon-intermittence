@@ -1,4 +1,3 @@
-import { AccountCard } from '@/components/account-card';
 import { EmailConfirmationCard } from '@/components/email-confirmation-card';
 import { OidcLinkCard } from '@/components/oidc-link-card';
 import { PasskeysCard } from '@/components/passkeys-card';
@@ -14,7 +13,6 @@ export function SettingsPage() {
   return (
     <Page title="Réglages">
       <div className="grid gap-6">
-        <AccountCard />
         <EmailConfirmationCard />
         <ProfileCard />
         <Card>

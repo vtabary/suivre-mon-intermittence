@@ -18,7 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
-import { annexeLabels } from '@/lib/contracts';
+import { annexeLabels, contractsPage } from '@/lib/contracts';
 import { formatPeriod, today } from '@/lib/date';
 import {
   currentEntitlement,
@@ -32,7 +32,7 @@ export function EntitlementsPage() {
   const { data: entitlements, error } = useQuery(entitlementsQuery);
   const current = entitlements && currentEntitlement(entitlements, today());
   return (
-    <Page title="Droits">
+    <Page title="Droits" parent={contractsPage}>
       <div className="grid gap-6">
         <p className="text-sm text-muted-foreground">
           Saisissez votre droit en cours, tel que France Travail vous l’a notifié : il fixe votre

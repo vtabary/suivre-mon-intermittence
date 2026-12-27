@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loading } from '@/layout/loading';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
-import { contractsPath, contractsQuery, summarize } from '@/lib/contracts';
+import { contractsPage, contractsPath, contractsQuery, summarize } from '@/lib/contracts';
 import { formatDay, today, writeDate } from '@/lib/date';
 import { employersQuery } from '@/lib/employers';
 import {
@@ -34,7 +34,7 @@ export function PaymentsPage() {
   const employers = useQuery(employersQuery);
   const error = contracts.error ?? employers.error;
   return (
-    <Page title="Paiements">
+    <Page title="Paiements" parent={contractsPage}>
       <div className="grid gap-6">
         <ButtonLink variant="outline" size="lg" className="justify-self-start" to={contractsPath}>
           <ArrowLeftIcon />

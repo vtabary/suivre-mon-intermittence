@@ -1,13 +1,8 @@
 import { cn } from 'cn';
-import {
-  BuildingIcon,
-  CalendarDaysIcon,
-  FileTextIcon,
-  HouseIcon,
-  SettingsIcon,
-  UsersIcon,
-} from 'lucide-react';
+import { BuildingIcon, CalendarDaysIcon, FileTextIcon, HouseIcon, UsersIcon } from 'lucide-react';
+import { useState } from 'react';
 import { NavLink, Outlet, ScrollRestoration } from 'react-router';
+import { AccountMenu } from '@/components/account-menu';
 import { Logo } from '@/components/logo';
 import { calendarPath } from '@/lib/calendar';
 import { contractsPath } from '@/lib/contracts';
@@ -19,26 +14,30 @@ const navigation = [
   { to: calendarPath, label: 'Calendrier', icon: CalendarDaysIcon },
   { to: contractsPath, label: 'Contrats', icon: FileTextIcon },
   { to: employersPath, label: 'Employeurs', icon: BuildingIcon },
-  { to: '/reglages', label: 'Réglages', icon: SettingsIcon },
 ];
 const adminNavigation = [
   ...navigation,
   { to: '/administration', label: 'Administration', icon: UsersIcon },
 ];
 
-/** Bottom navigation bar on a phone, side column from the `md` breakpoint. */
+/**
+ * Top bar with the breadcrumb and the account. The navigation is at the bottom of a phone, and in a
+ * side column from the `md` breakpoint.
+ */
 export function AppLayout() {
   const links = useAccount()?.role === 'admin' ? adminNavigation : navigation;
+  // Each page writes its own breadcrumb there.
+  const [breadcrumb, setBreadcrumb] = useState<HTMLElement | null>(null);
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[16rem_1fr]">
       <a
         href="#content"
-        className="sr-only z-20 rounded-md bg-primary text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-2"
+        className="sr-only z-30 rounded-md bg-primary text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-2"
       >
         Aller au contenu
       </a>
-      <header className="border-b bg-card pt-[env(safe-area-inset-top)] md:sticky md:top-0 md:h-dvh md:border-r md:border-b-0">
-        <p className="flex items-center gap-3 px-4 py-3 leading-tight font-bold tracking-tight md:px-6 md:py-6">
+      <div className="md:sticky md:top-0 md:h-dvh md:border-r md:bg-card">
+        <p className="hidden items-center gap-3 px-6 py-6 leading-tight font-bold tracking-tight md:flex">
           <Logo className="h-9 shrink-0" />
           <span>
             <span className="font-normal">Suivre mon</span>
@@ -71,14 +70,23 @@ export function AppLayout() {
             ))}
           </ul>
         </nav>
-      </header>
-      <main
-        id="content"
-        tabIndex={-1}
-        className="mx-auto w-full max-w-4xl px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] outline-none md:px-8 md:py-8"
-      >
-        <Outlet />
-      </main>
+      </div>
+      <div className="min-w-0">
+        <header className="sticky top-0 z-20 border-b bg-card pt-[env(safe-area-inset-top)]">
+          <div className="flex min-h-14 items-center gap-3 px-4 py-2 md:px-8">
+            <Logo className="h-7 shrink-0 md:hidden" />
+            <div ref={setBreadcrumb} className="min-w-0 flex-1" />
+            <AccountMenu />
+          </div>
+        </header>
+        <main
+          id="content"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-4xl px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] outline-none md:px-8 md:py-8"
+        >
+          <Outlet context={breadcrumb} />
+        </main>
+      </div>
       <ScrollRestoration />
     </div>
   );

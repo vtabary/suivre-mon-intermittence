@@ -82,6 +82,10 @@
 }
 
 @layer base {
+  html {
+    /* Keeps what takes the focus out from under the top bar. */
+    scroll-padding-top: calc(4.5rem + env(safe-area-inset-top));
+  }
   * {
     @apply border-border outline-ring/50;
   }

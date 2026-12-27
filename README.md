@@ -386,7 +386,7 @@ docker stop smi-test
 
 ### Interface
 
-L'interface s'adapte au téléphone et à l'ordinateur. L'accueil affiche le tableau de bord, et les réglages permettent de choisir un thème clair, sombre ou identique à celui de l'appareil.
+L'interface s'adapte au téléphone et à l'ordinateur. La barre du haut indique la page ouverte et le chemin pour y arriver. À droite, l'avatar du compte, qui porte les initiales tirées de l'adresse e-mail, ouvre un menu pour aller aux réglages ou se déconnecter. L'accueil affiche le tableau de bord, et les réglages permettent de choisir un thème clair, sombre ou identique à celui de l'appareil.
 
 En développement, elle transmet au serveur les requêtes vers `/api`. Dans l'image Docker, c'est le serveur qui distribue l'interface compilée.
 

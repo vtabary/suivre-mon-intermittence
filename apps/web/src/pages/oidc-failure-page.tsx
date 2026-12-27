@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router';
 import { ButtonLink } from '@/components/button-link';
 import { WelcomeLayout } from '@/layout/welcome-layout';
 import { ApiError, describeError } from '@/lib/api';
-import { sessionQuery } from '@/lib/session';
+import { sessionQuery, settingsPath } from '@/lib/session';
 
 /** Opened by the server when the exchange with the provider fails. The reason is in the address. */
 export function OidcFailurePage() {
@@ -17,7 +17,7 @@ export function OidcFailurePage() {
   return (
     <WelcomeLayout title="Connexion impossible" description={description}>
       {data?.status === 'signed-in' ? (
-        <ButtonLink size="lg" to="/reglages">
+        <ButtonLink size="lg" to={settingsPath}>
           <ArrowLeftIcon />
           Revenir aux réglages
         </ButtonLink>

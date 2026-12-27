@@ -214,7 +214,6 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Intégrer le coverage dans le README, et ajouter une règle pour ne jamais diminuer le coverage
 - Forcer la confirmation de l'email utilisé avant de pouvoir utiliser l'application
 - Séparer la page d'administration en plusieurs pages
-- Créer un encard "utilisateur" avec un avatar utilisant ses initiales et un sous-menu pour accéder à la page de modification de son profil, et un lien de déconnexion
 - Ajouter une option pour supprimer son compte et ses données, sauf pour l'administrateur
 - Ajouter la possibilité de traduire l'interface
 - Proposer l'utilisation d'un service communautaire pour proposer des traductions
@@ -236,6 +235,7 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Ajouter la possibilité de créer une absence ou une formation depuis le calendrier au même titre qu'un contrat
 - Ajouter la possibilité d'indiquer qu'il n'y a pas d'intermittence avant, et qu'on est au chomage, pour permettre une aide à la décision sur la date de demande d'intermittence
 - Importer des contrats depuis un fichier csv
+- Pouvoir changer son adresse email
 
 ## Fichiers clés à créer
 

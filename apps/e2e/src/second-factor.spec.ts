@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import type { Page } from '@playwright/test';
+import { openAccountMenu, signOut } from './account.ts';
 import { expect, test } from './test.ts';
 
 const password = 'a long password';
@@ -28,12 +29,6 @@ async function createAccount(administrator: Page, guest: Page, email: string) {
   await guest.getByLabel('Confirmer le mot de passe').fill(password);
   await guest.getByRole('button', { name: 'Créer le compte' }).click();
   await expect(guest.getByRole('heading', { level: 1, name: 'Accueil' })).toBeVisible();
-}
-
-async function signOut(page: Page) {
-  await page.goto('/reglages');
-  await page.getByRole('button', { name: 'Se déconnecter' }).click();
-  await expect(page.getByRole('heading', { name: 'Connexion', exact: true })).toBeVisible();
 }
 
 async function signIn(page: Page, email: string) {
@@ -132,7 +127,8 @@ test('signs in with a passkey', async ({ page, browser }, testInfo) => {
   await signOut(guest);
   const button = guest.getByRole('button', { name: 'Continuer avec une passkey' });
   await button.click();
-  await expect(guest.getByText(email).first()).toBeVisible();
+  await expect((await openAccountMenu(guest)).getByText(email)).toBeVisible();
+  await guest.keyboard.press('Escape');
 
   await removal.click();
   const dialog = guest.getByRole('alertdialog');

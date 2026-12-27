@@ -9,7 +9,7 @@ import { entitlementsPath } from '@/lib/entitlements';
 import { exportPath } from '@/lib/export';
 import { forgottenPasswordPath } from '@/lib/password-resets';
 import { paymentsPath } from '@/lib/payments';
-import { registrationPath } from '@/lib/session';
+import { registrationPath, settingsPath } from '@/lib/session';
 import { AdminPage } from '@/pages/admin-page';
 import { CalendarPage } from '@/pages/calendar-page';
 import { ContractDrawer } from '@/pages/contract-drawer';
@@ -92,7 +92,7 @@ export const routes: RouteObject[] = [
           Component: EmployerDrawer,
         })),
       },
-      { path: '/reglages', Component: SettingsPage },
+      { path: settingsPath, Component: SettingsPage },
       { path: '/administration', Component: AdminPage },
       // Requires to be signed in: whoever only holds the link confirms nothing.
       { path: linkPaths.emailConfirmation, Component: EmailConfirmationPage },

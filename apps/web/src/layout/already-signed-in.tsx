@@ -1,11 +1,10 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { LogOutIcon } from 'lucide-react';
 import { ButtonLink } from '@/components/button-link';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { WelcomeLayout } from '@/layout/welcome-layout';
 import { describeError } from '@/lib/api';
-import { setSession, signOut } from '@/lib/session';
+import { useSignOut } from '@/lib/session';
 
 interface AlreadySignedInProps {
   email: string;
@@ -15,13 +14,7 @@ interface AlreadySignedInProps {
 
 /** Asks before a link replaces the account of this device. */
 export function AlreadySignedIn({ email, purpose }: AlreadySignedInProps) {
-  const client = useQueryClient();
-  const { mutate, isPending, error } = useMutation({
-    mutationFn: signOut,
-    onSuccess: () => {
-      setSession(client, { status: 'signed-out' });
-    },
-  });
+  const { mutate, isPending, error } = useSignOut();
   return (
     <WelcomeLayout
       title="Déjà connecté"

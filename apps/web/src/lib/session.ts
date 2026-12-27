@@ -1,5 +1,11 @@
 import { signInOptionsSchema, type Account } from '@smi/schemas';
-import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { sendAndRead } from '@/lib/api';
 import { ask, askOptional, authClient } from '@/lib/auth-client';
 
@@ -10,6 +16,7 @@ export type SessionState =
   | { status: 'signed-in'; account: Account };
 
 export const registrationPath = '/inscription';
+export const settingsPath = '/reglages';
 
 const sessionKey = ['session'];
 
@@ -94,4 +101,13 @@ export async function signUp({
   return readSession();
 }
 
-export const signOut = () => ask(authClient.signOut());
+/** Signs this device out, then returns to the sign-in form. */
+export function useSignOut() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => ask(authClient.signOut()),
+    onSuccess: () => {
+      setSession(client, { status: 'signed-out' });
+    },
+  });
+}
