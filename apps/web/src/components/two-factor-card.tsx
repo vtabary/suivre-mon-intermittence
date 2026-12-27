@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { RefreshCwIcon, ShieldCheckIcon, ShieldOffIcon } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useState } from 'react';
 import { CopyField } from '@/components/copy-field';
@@ -105,6 +106,7 @@ export function TwoFactorCard() {
               ask('enable');
             }}
           >
+            <ShieldCheckIcon />
             Activer
           </Button>
         )}
@@ -122,6 +124,7 @@ export function TwoFactorCard() {
                   ask('renew');
                 }}
               >
+                <RefreshCwIcon />
                 Remplacer les codes de secours
               </Button>
               <Button
@@ -131,6 +134,7 @@ export function TwoFactorCard() {
                   ask('disable');
                 }}
               >
+                <ShieldOffIcon />
                 Désactiver
               </Button>
             </div>
@@ -209,6 +213,7 @@ function Application({ setup, isPending, error, onSubmit, onCancel }: Applicatio
       {error && <FormError>{describeError(error)}</FormError>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="lg" disabled={isPending}>
+          <ShieldCheckIcon />
           Vérifier et activer
         </Button>
         <Button type="button" variant="outline" size="lg" disabled={isPending} onClick={onCancel}>

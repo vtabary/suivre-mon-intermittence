@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { LogOutIcon } from 'lucide-react';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,6 +38,7 @@ export function AccountCard() {
             mutate();
           }}
         >
+          <LogOutIcon />
           Se déconnecter
         </Button>
       </CardContent>

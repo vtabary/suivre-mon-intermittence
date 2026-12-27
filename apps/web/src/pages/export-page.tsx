@@ -6,6 +6,7 @@ import {
   type Employer,
 } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
+import { ArrowLeftIcon, DownloadIcon } from 'lucide-react';
 import { useState } from 'react';
 import { ButtonLink } from '@/components/button-link';
 import { DateField } from '@/components/date-field';
@@ -39,6 +40,7 @@ export function ExportPage() {
     <Page title="Exporter les dates">
       <div className="grid gap-6">
         <ButtonLink variant="outline" size="lg" className="justify-self-start" to={contractsPath}>
+          <ArrowLeftIcon />
           Retour aux contrats
         </ButtonLink>
         {error && <FormError>{describeError(error)}</FormError>}
@@ -138,6 +140,7 @@ function ExportForm({ contracts, employers }: { contracts: Contract[]; employers
         {found.length === 0 ? 'Aucune date à exporter.' : describeTotal(sumUp(found))}
       </p>
       <Button type="submit" size="lg" className="justify-self-start" disabled={found.length === 0}>
+        <DownloadIcon />
         Télécharger le fichier CSV
       </Button>
       <p className="text-sm text-muted-foreground">

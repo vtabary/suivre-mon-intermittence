@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { KeyRoundIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Field, FormError, readField } from '@/components/form';
 import {
@@ -71,6 +72,7 @@ export function PasswordCard() {
           {!mismatch && error && <FormError>{describeError(error)}</FormError>}
           {!mismatch && isSuccess && <p role="status">Mot de passe changé.</p>}
           <Button type="submit" size="lg" disabled={isPending} className="justify-self-start">
+            <KeyRoundIcon />
             Changer le mot de passe
           </Button>
         </form>

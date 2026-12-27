@@ -1,5 +1,6 @@
 import type { CreditedPeriod } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
+import { PencilIcon, PlusIcon } from 'lucide-react';
 import { Outlet } from 'react-router';
 import { ButtonLink } from '@/components/button-link';
 import { FormError } from '@/components/form';
@@ -32,6 +33,7 @@ export function CreditedPeriodsPage() {
           to={`${creditedPeriodsPath}/nouvelle`}
           preventScrollReset
         >
+          <PlusIcon />
           Ajouter une période
         </ButtonLink>
         <Card>
@@ -80,6 +82,7 @@ function PeriodItem({ period }: { period: CreditedPeriod }) {
           preventScrollReset
           aria-label={`Modifier : ${kind}, ${dates}`}
         >
+          <PencilIcon />
           Modifier
         </ButtonLink>
         <PeriodDeletion period={period} shortLabel="Supprimer" />

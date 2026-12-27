@@ -12,6 +12,7 @@ import {
 import { countDays, type Entitlement } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
+import { BadgeCheckIcon, DownloadIcon, FileTextIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { ButtonLink } from '@/components/button-link';
 import { FormError } from '@/components/form';
@@ -143,12 +144,15 @@ function SummaryCard({ progress, latest, today }: SummaryCardProps) {
         </Hint>
         <div className="flex flex-wrap gap-2">
           <ButtonLink variant="outline" size="lg" to={contractsPath}>
+            <FileTextIcon />
             Voir les contrats
           </ButtonLink>
           <ButtonLink variant="outline" size="lg" to={entitlementsPath}>
+            <BadgeCheckIcon />
             {latest ? 'Voir les droits' : 'Saisir votre droit'}
           </ButtonLink>
           <Button type="button" variant="outline" size="lg" onClick={() => void saveImage()}>
+            <DownloadIcon />
             Télécharger en image (PNG)
           </Button>
         </div>

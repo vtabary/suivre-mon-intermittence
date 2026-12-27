@@ -5,6 +5,7 @@ import {
   type EmployerRequest,
 } from '@smi/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { PlusIcon, SaveIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Field, FormError, readField } from '@/components/form';
 import type { Close } from '@/components/form-drawer';
@@ -68,6 +69,7 @@ export function EmployerForm({ employer, onClose }: EmployerFormProps) {
       {!invalidSiret && error && <FormError>{describeError(error)}</FormError>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="lg" disabled={isPending}>
+          {employer ? <SaveIcon /> : <PlusIcon />}
           {employer ? 'Enregistrer' : 'Ajouter'}
         </Button>
         <Button type="button" variant="outline" size="lg" onClick={() => void onClose()}>

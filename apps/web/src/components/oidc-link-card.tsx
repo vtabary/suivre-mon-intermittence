@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { LinkIcon, UnlinkIcon } from 'lucide-react';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -52,6 +53,7 @@ export function OidcLinkCard() {
               else link.mutate(providerId);
             }}
           >
+            {linked ? <UnlinkIcon /> : <LinkIcon />}
             {linked ? 'Délier' : 'Lier'} mon compte
           </Button>
         )}

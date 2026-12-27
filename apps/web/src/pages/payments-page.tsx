@@ -1,3 +1,4 @@
+import { ArrowLeftIcon, CheckIcon, Undo2Icon } from 'lucide-react';
 import { ButtonLink } from '@/components/button-link';
 import { PaymentBadge } from '@/components/contract-badges';
 import { DateField } from '@/components/date-field';
@@ -36,6 +37,7 @@ export function PaymentsPage() {
     <Page title="Paiements">
       <div className="grid gap-6">
         <ButtonLink variant="outline" size="lg" className="justify-self-start" to={contractsPath}>
+          <ArrowLeftIcon />
           Retour aux contrats
         </ButtonLink>
         {error && <FormError>{describeError(error)}</FormError>}
@@ -254,6 +256,7 @@ function EntryList({ entries, employers }: { entries: ContractEntry[]; employers
             />
             <div className="flex flex-wrap gap-2">
               <Button type="submit" size="lg" disabled={selected.length === 0 || isPending}>
+                <CheckIcon />
                 Marquer comme payées
               </Button>
               {selected.some(({ entry }) => entry.paidOn !== null) && (
@@ -266,6 +269,7 @@ function EntryList({ entries, employers }: { entries: ContractEntry[]; employers
                     mutate(null);
                   }}
                 >
+                  <Undo2Icon />
                   Remettre à payer
                 </Button>
               )}

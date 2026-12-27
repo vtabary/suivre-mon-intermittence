@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { MailIcon } from 'lucide-react';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -42,6 +43,7 @@ export function EmailConfirmationCard() {
             mutate(account.email);
           }}
         >
+          <MailIcon />
           {isPending ? 'Envoi en cours…' : 'Recevoir un lien'}
         </Button>
       </CardContent>

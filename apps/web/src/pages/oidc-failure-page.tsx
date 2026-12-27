@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { ArrowLeftIcon } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { ButtonLink } from '@/components/button-link';
 import { WelcomeLayout } from '@/layout/welcome-layout';
@@ -17,10 +18,12 @@ export function OidcFailurePage() {
     <WelcomeLayout title="Connexion impossible" description={description}>
       {data?.status === 'signed-in' ? (
         <ButtonLink size="lg" to="/reglages">
+          <ArrowLeftIcon />
           Revenir aux réglages
         </ButtonLink>
       ) : (
         <ButtonLink size="lg" to="/">
+          <ArrowLeftIcon />
           Revenir à la connexion
         </ButtonLink>
       )}

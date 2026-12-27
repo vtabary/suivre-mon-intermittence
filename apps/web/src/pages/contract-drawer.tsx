@@ -1,5 +1,6 @@
 import type { Contract } from '@smi/schemas';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { PlusIcon } from 'lucide-react';
 import { useParams, useSearchParams } from 'react-router';
 import { ButtonLink } from '@/components/button-link';
 import { ContractForm } from '@/components/contract-form';
@@ -52,6 +53,7 @@ function ContractFields({ contract, contracts, onClose }: ContractFieldsProps) {
       <div className="grid justify-items-start gap-4">
         <p>Pour saisir un contrat, ajoutez d’abord son employeur.</p>
         <ButtonLink size="lg" to={newEmployerPath}>
+          <PlusIcon />
           Ajouter un employeur
         </ButtonLink>
       </div>

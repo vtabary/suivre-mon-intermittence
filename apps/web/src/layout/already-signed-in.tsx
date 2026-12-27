@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { LogOutIcon } from 'lucide-react';
 import { ButtonLink } from '@/components/button-link';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,7 @@ export function AlreadySignedIn({ email, purpose }: AlreadySignedInProps) {
             mutate();
           }}
         >
+          <LogOutIcon />
           Se déconnecter
         </Button>
       </div>

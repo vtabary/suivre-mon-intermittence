@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { FingerprintIcon } from 'lucide-react';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/api';
@@ -26,6 +27,7 @@ export function PasskeyButton() {
           mutate();
         }}
       >
+        <FingerprintIcon />
         Continuer avec une passkey
       </Button>
     </div>

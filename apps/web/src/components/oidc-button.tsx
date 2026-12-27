@@ -1,5 +1,6 @@
 import type { SignInOptions } from '@smi/schemas';
 import { useMutation } from '@tanstack/react-query';
+import { LogInIcon } from 'lucide-react';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/api';
@@ -25,6 +26,7 @@ export function OidcButton({ provider, invitationToken }: OidcButtonProps) {
           mutate({ provider: provider.providerId, invitationToken });
         }}
       >
+        <LogInIcon />
         Continuer avec {provider.label}
       </Button>
     </div>

@@ -1,5 +1,6 @@
 import type { Contract } from '@smi/schemas';
 import { cn } from 'cn';
+import { PencilIcon, PlusIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ButtonLink } from '@/components/button-link';
@@ -213,6 +214,7 @@ function DayDetail({ date, day, nameOf, today, onLeave }: DayDetailProps) {
         to={contractAddress(contract.id, monthOf(date))}
         aria-label={`Modifier ${nameOf(contract.employerId)}, ${summary}`}
       >
+        <PencilIcon />
         Modifier
       </ButtonLink>
     </li>
@@ -267,6 +269,7 @@ function DayDetail({ date, day, nameOf, today, onLeave }: DayDetailProps) {
                 to={periodAddress(id, monthOf(date))}
                 aria-label={`Modifier ${periodKindLabels[kind]}`}
               >
+                <PencilIcon />
                 Modifier
               </ButtonLink>
             </li>
@@ -276,6 +279,7 @@ function DayDetail({ date, day, nameOf, today, onLeave }: DayDetailProps) {
       <DialogFooter>
         <DialogClose render={<Button variant="outline" size="lg" />}>Fermer</DialogClose>
         <ButtonLink size="lg" to={newContractAddress(date)} preventScrollReset onClick={onLeave}>
+          <PlusIcon />
           Ajouter un contrat
         </ButtonLink>
       </DialogFooter>

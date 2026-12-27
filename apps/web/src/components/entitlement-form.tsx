@@ -7,6 +7,7 @@ import {
   type EntitlementRequest,
 } from '@smi/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { PencilIcon, PlusIcon, SaveIcon } from 'lucide-react';
 import { useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { Field, FormError, SelectField } from '@/components/form';
@@ -146,6 +147,7 @@ export function EntitlementForm({ entitlement, onClose }: EntitlementFormProps) 
                   setHasOwnAnniversary(true);
                 }}
               >
+                <PencilIcon />
                 Modifier
               </Button>
             </div>
@@ -171,6 +173,7 @@ export function EntitlementForm({ entitlement, onClose }: EntitlementFormProps) 
       {problem === undefined && error && <FormError>{describeError(error)}</FormError>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="lg" disabled={isPending}>
+          {entitlement ? <SaveIcon /> : <PlusIcon />}
           {entitlement ? 'Enregistrer' : 'Ajouter'}
         </Button>
         <Button type="button" variant="outline" size="lg" onClick={() => void onClose()}>

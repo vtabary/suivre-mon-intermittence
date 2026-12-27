@@ -1,4 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query';
+import { RefreshCwIcon } from 'lucide-react';
 import { ButtonLink } from '@/components/button-link';
 import { Button } from '@/components/ui/button';
 import { WelcomeLayout } from '@/layout/welcome-layout';
@@ -16,6 +17,7 @@ export function LinkFailure({ title, check }: LinkFailureProps) {
     <WelcomeLayout title={title} description={describeError(check.error)}>
       <div className="grid gap-4">
         <Button size="lg" disabled={check.isFetching} onClick={() => void check.refetch()}>
+          <RefreshCwIcon />
           Réessayer
         </Button>
         <ButtonLink variant="outline" size="lg" to="/">

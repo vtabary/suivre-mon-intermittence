@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import { Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { FormError } from '@/components/form';
 import {
@@ -61,6 +62,7 @@ export function DeletionButton({
           />
         }
       >
+        <Trash2Icon />
         {shortLabel}
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -79,6 +81,7 @@ export function DeletionButton({
               mutate();
             }}
           >
+            <Trash2Icon />
             Supprimer
           </Button>
         </AlertDialogFooter>

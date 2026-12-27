@@ -1,5 +1,6 @@
 import { birthDateMin, profileSchema } from '@smi/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { SaveIcon } from 'lucide-react';
 import { useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { FormError, RadioField, readField, SwitchField } from '@/components/form';
@@ -103,6 +104,7 @@ export function ProfileCard() {
             {!invalid && error && <FormError>{describeError(error)}</FormError>}
             {!invalid && isSuccess && <p role="status">Profil enregistré.</p>}
             <Button type="submit" size="lg" disabled={isPending} className="justify-self-start">
+              <SaveIcon />
               Enregistrer le profil
             </Button>
           </form>

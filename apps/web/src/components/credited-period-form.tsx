@@ -8,6 +8,7 @@ import {
   type CreditedPeriodRequest,
 } from '@smi/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { PlusIcon, SaveIcon } from 'lucide-react';
 import { useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { Field, FormError, SelectField } from '@/components/form';
@@ -130,6 +131,7 @@ export function CreditedPeriodForm({ period, onClose }: CreditedPeriodFormProps)
       {problem === undefined && error && <FormError>{describeError(error)}</FormError>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="lg" disabled={isPending}>
+          {period ? <SaveIcon /> : <PlusIcon />}
           {period ? 'Enregistrer' : 'Ajouter'}
         </Button>
         <Button type="button" variant="outline" size="lg" onClick={() => void onClose()}>

@@ -1,5 +1,6 @@
 import type { Employer } from '@smi/schemas';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { PencilIcon, PlusIcon } from 'lucide-react';
 import { Outlet } from 'react-router';
 import { ButtonLink } from '@/components/button-link';
 import { DeletionButton } from '@/components/deletion-button';
@@ -26,6 +27,7 @@ export function EmployersPage() {
           to={newEmployerPath}
           preventScrollReset
         >
+          <PlusIcon />
           Ajouter un employeur
         </ButtonLink>
         <Card>
@@ -71,6 +73,7 @@ function EmployerItem({ employer }: { employer: Employer }) {
           preventScrollReset
           aria-label={`Modifier ${name}`}
         >
+          <PencilIcon />
           Modifier
         </ButtonLink>
         <DeletionButton

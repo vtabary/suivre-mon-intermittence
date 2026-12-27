@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { KeyRoundIcon, ShieldOffIcon, UserCheckIcon, UserXIcon } from 'lucide-react';
 import { CopyField } from '@/components/copy-field';
 import { FormError } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
@@ -67,6 +68,7 @@ export function AccountsCard() {
                           reset.mutate(id);
                         }}
                       >
+                        <KeyRoundIcon />
                         Réinitialiser le mot de passe
                       </Button>
                     )}
@@ -80,6 +82,7 @@ export function AccountsCard() {
                           removal.mutate(id);
                         }}
                       >
+                        <ShieldOffIcon />
                         Réinitialiser la double authentification
                       </Button>
                     )}
@@ -92,6 +95,7 @@ export function AccountsCard() {
                         update.mutate({ id, disabled: !disabled });
                       }}
                     >
+                      {disabled ? <UserCheckIcon /> : <UserXIcon />}
                       {disabled ? 'Réactiver' : 'Désactiver'}
                     </Button>
                   </div>

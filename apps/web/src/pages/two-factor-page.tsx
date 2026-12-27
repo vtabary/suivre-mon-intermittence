@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeftIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Field, FormError, readField } from '@/components/form';
 import { Button } from '@/components/ui/button';
@@ -88,6 +89,7 @@ export function TwoFactorPage() {
             setSession(client, { status: 'signed-out' });
           }}
         >
+          <ArrowLeftIcon />
           Revenir à la connexion
         </Button>
         <p className="text-sm text-muted-foreground">

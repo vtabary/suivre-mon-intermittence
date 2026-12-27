@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { LogOutIcon } from 'lucide-react';
 import { FormError } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -54,6 +55,7 @@ export function SessionsCard() {
                       revocation.mutate(token);
                     }}
                   >
+                    <LogOutIcon />
                     Déconnecter
                   </Button>
                 )}
@@ -72,6 +74,7 @@ export function SessionsCard() {
               revocation.mutate(undefined);
             }}
           >
+            <LogOutIcon />
             Déconnecter tous les autres
           </Button>
         )}

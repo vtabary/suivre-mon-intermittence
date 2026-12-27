@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { RefreshCwIcon } from 'lucide-react';
 import { Navigate } from 'react-router';
 import { ButtonLink } from '@/components/button-link';
 import { NewAccountForm } from '@/components/new-account-form';
@@ -39,6 +40,7 @@ export function RegistrationPage() {
       <WelcomeLayout title={title} description={describeError(options.error)}>
         <div className="grid gap-4">
           <Button size="lg" disabled={options.isFetching} onClick={() => void options.refetch()}>
+            <RefreshCwIcon />
             Réessayer
           </Button>
           {signInLink}

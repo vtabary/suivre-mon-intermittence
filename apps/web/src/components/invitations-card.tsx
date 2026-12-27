@@ -1,5 +1,6 @@
 import { invitationLabelMaxLength } from '@smi/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BanIcon, LinkIcon } from 'lucide-react';
 import { CopyField } from '@/components/copy-field';
 import { Field, FormError, readField } from '@/components/form';
 import { Button } from '@/components/ui/button';
@@ -92,6 +93,7 @@ export function InvitationsCard() {
             disabled={creation.isPending}
             className="justify-self-start"
           >
+            <LinkIcon />
             {creation.isPending && creation.variables.email ? 'Envoi en cours…' : 'Créer un lien'}
           </Button>
         </form>
@@ -142,6 +144,7 @@ export function InvitationsCard() {
                       revocation.mutate(id);
                     }}
                   >
+                    <BanIcon />
                     Révoquer
                   </Button>
                 </li>

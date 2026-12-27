@@ -1,5 +1,6 @@
 import type { EmailStatus } from '@smi/schemas';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { SendIcon } from 'lucide-react';
 import { Detail } from '@/components/detail';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
@@ -63,6 +64,7 @@ function TestButton() {
           mutate();
         }}
       >
+        <SendIcon />
         {isPending ? 'Envoi en cours…' : 'Envoyer un message d’essai'}
       </Button>
       {error && <FormError>{describeError(error)}</FormError>}

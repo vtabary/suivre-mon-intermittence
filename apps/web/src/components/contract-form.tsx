@@ -13,6 +13,7 @@ import {
   type WorkEntry,
 } from '@smi/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { PlusIcon, SaveIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { DuplicationButton } from '@/components/duplication-button';
@@ -275,12 +276,14 @@ export function ContractForm({
           setAddedKey(added.key);
         }}
       >
+        <PlusIcon />
         Ajouter une date
       </Button>
       {problem !== undefined && <FormError>{problem}</FormError>}
       {problem === undefined && error && <FormError>{describeError(error)}</FormError>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="lg" disabled={isPending}>
+          <SaveIcon />
           Enregistrer le contrat
         </Button>
         <Button type="button" variant="outline" size="lg" onClick={() => void onClose()}>
@@ -394,6 +397,7 @@ function EntryFields({
             aria-label={`Retirer : ${title}`}
             onClick={onRemove}
           >
+            <Trash2Icon />
             Retirer
           </Button>
         )}

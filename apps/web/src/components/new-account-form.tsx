@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { UserPlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Field, FormError, readField } from '@/components/form';
 import {
@@ -49,6 +50,7 @@ export function NewAccountForm({ defaultEmail, isPending, error, onSubmit }: New
       {mismatch && <FormError>{passwordMismatch}</FormError>}
       {!mismatch && error && <FormError>{describeError(error)}</FormError>}
       <Button type="submit" size="lg" disabled={isPending}>
+        <UserPlusIcon />
         Créer le compte
       </Button>
     </form>

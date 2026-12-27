@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { MailCheckIcon } from 'lucide-react';
 import { useLocation } from 'react-router';
 import { ButtonLink } from '@/components/button-link';
 import { FormError } from '@/components/form';
@@ -45,6 +46,7 @@ export function EmailConfirmationPage() {
                 mutate(token);
               }}
             >
+              <MailCheckIcon />
               Confirmer mon adresse
             </Button>
           </>

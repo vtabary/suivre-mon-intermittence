@@ -1,5 +1,14 @@
 import type { Contract, Employer } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
+import {
+  BadgeCheckIcon,
+  CalendarOffIcon,
+  DownloadIcon,
+  EuroIcon,
+  PencilIcon,
+  PlusIcon,
+  XIcon,
+} from 'lucide-react';
 import { Outlet, useLocation, useSearchParams } from 'react-router';
 import { ButtonLink } from '@/components/button-link';
 import { AnnexeBadge, PaymentBadge } from '@/components/contract-badges';
@@ -35,18 +44,23 @@ export function ContractsPage() {
       <div className="grid gap-6">
         <div className="flex flex-wrap gap-2">
           <ButtonLink size="lg" to={{ pathname: newContractPath, search }} preventScrollReset>
+            <PlusIcon />
             Ajouter un contrat
           </ButtonLink>
           <ButtonLink variant="outline" size="lg" to={paymentsPath}>
+            <EuroIcon />
             Suivre les paiements
           </ButtonLink>
           <ButtonLink variant="outline" size="lg" to={creditedPeriodsPath}>
+            <CalendarOffIcon />
             Absences et formations
           </ButtonLink>
           <ButtonLink variant="outline" size="lg" to={entitlementsPath}>
+            <BadgeCheckIcon />
             Droits
           </ButtonLink>
           <ButtonLink variant="outline" size="lg" to={exportPath}>
+            <DownloadIcon />
             Exporter les dates
           </ButtonLink>
         </div>
@@ -100,6 +114,7 @@ function FilteredContracts({ contracts, employers }: FilteredContractsProps) {
         </p>
         {isFiltering(filter) && (
           <ButtonLink variant="outline" size="lg" to={contractsPath} replace>
+            <XIcon />
             Effacer les filtres
           </ButtonLink>
         )}
@@ -155,6 +170,7 @@ function ContractItem({ contract, employerName, search }: ContractItemProps) {
         preventScrollReset
         aria-label={`Modifier ${employerName}, ${period}`}
       >
+        <PencilIcon />
         Modifier
       </ButtonLink>
     </li>

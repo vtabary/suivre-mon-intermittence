@@ -1,3 +1,4 @@
+import { CopyIcon } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,6 +41,7 @@ export function CopyField({ label, value }: CopyFieldProps) {
           }}
         />
         <Button type="button" className="h-11" onClick={() => void copy()}>
+          <CopyIcon />
           Copier
         </Button>
       </div>

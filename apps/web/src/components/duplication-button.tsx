@@ -1,4 +1,5 @@
 import { contractDateMax, contractDateMin, contractMaxEntries } from '@smi/schemas';
+import { CopyPlusIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ export function DuplicationButton(props: DuplicationButtonProps) {
       <DialogTrigger
         render={<Button variant="outline" size="lg" aria-label={`Dupliquer : ${props.title}`} />}
       >
+        <CopyPlusIcon />
         Dupliquer
       </DialogTrigger>
       <DialogContent>
@@ -115,6 +117,7 @@ function DayChoice({
             onDuplicate(days.map(toCivilDate).sort());
           }}
         >
+          <PlusIcon />
           {days.length > 1 ? `Ajouter ${String(days.length)} dates` : 'Ajouter la date'}
         </Button>
       </DialogFooter>

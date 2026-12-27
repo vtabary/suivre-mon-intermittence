@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { RefreshCwIcon } from 'lucide-react';
 import { AppLayout } from '@/layout/app-layout';
 import { Loading } from '@/layout/loading';
 import { WelcomeLayout } from '@/layout/welcome-layout';
@@ -22,6 +23,7 @@ export function SessionGate() {
         description="Le serveur ne répond pas correctement. Vérifiez qu’il est lancé et que vous êtes sur son réseau."
       >
         <Button size="lg" disabled={isFetching} onClick={() => void refetch()}>
+          <RefreshCwIcon />
           Réessayer
         </Button>
       </WelcomeLayout>

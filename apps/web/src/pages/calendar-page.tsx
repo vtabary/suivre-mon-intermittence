@@ -1,6 +1,6 @@
 import type { Contract, CreditedPeriod, Employer } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { CalendarCheckIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { Outlet, useSearchParams, type To } from 'react-router';
 import { ButtonLink } from '@/components/button-link';
@@ -113,6 +113,7 @@ function CalendarViews({ contracts, employers, periods, anniversary }: CalendarV
           replace
           preventScrollReset
         >
+          <CalendarCheckIcon />
           Aujourd’hui
         </ButtonLink>
       </div>

@@ -1,3 +1,4 @@
+import { RefreshCwIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -58,6 +59,7 @@ export function ServerStatus() {
         <p role="status">{detail}</p>
         {variant === 'destructive' && (
           <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}>
+            <RefreshCwIcon />
             Réessayer
           </Button>
         )}

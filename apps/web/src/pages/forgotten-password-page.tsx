@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { ArrowLeftIcon, MailIcon } from 'lucide-react';
 import { ButtonLink } from '@/components/button-link';
 import { Field, FormError, readField } from '@/components/form';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ export function ForgottenPasswordPage() {
 
   const signInLink = (
     <ButtonLink variant="outline" size="lg" to="/">
+      <ArrowLeftIcon />
       Revenir à la connexion
     </ButtonLink>
   );
@@ -62,6 +64,7 @@ export function ForgottenPasswordPage() {
         <Field label="Adresse e-mail" name="email" type="email" autoComplete="username" />
         {error && <FormError>{describeError(error)}</FormError>}
         <Button type="submit" size="lg" disabled={isPending}>
+          <MailIcon />
           Recevoir un lien
         </Button>
         {signInLink}

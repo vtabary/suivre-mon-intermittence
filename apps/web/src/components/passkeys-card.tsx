@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { PlusIcon } from 'lucide-react';
 import { DeletionButton } from '@/components/deletion-button';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
@@ -70,6 +71,7 @@ function Passkeys() {
             addition.mutate();
           }}
         >
+          <PlusIcon />
           Ajouter une passkey
         </Button>
       </CardContent>

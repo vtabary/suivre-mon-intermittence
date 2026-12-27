@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { LogInIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { FormError } from '@/components/form';
@@ -94,6 +95,7 @@ function NewPasswordForm({ token, isPending, error, onSubmit }: NewPasswordFormP
         {mismatch && <FormError>{passwordMismatch}</FormError>}
         {!mismatch && error && <FormError>{describeError(error)}</FormError>}
         <Button type="submit" size="lg" disabled={isPending}>
+          <LogInIcon />
           Enregistrer et se connecter
         </Button>
       </form>
