@@ -3,6 +3,7 @@ import { EmailStatusCard } from '@/components/email-status-card';
 import { InvitationsCard } from '@/components/invitations-card';
 import { OidcStatusCard } from '@/components/oidc-status-card';
 import { RegistrationCard } from '@/components/registration-card';
+import { ServerStatus } from '@/components/server-status';
 import { Page } from '@/layout/page';
 import { useAccount } from '@/lib/session';
 import { NotFoundPage } from '@/pages/not-found-page';
@@ -13,6 +14,7 @@ export function AdminPage() {
   return (
     <Page title="Administration">
       <div className="grid gap-6">
+        <ServerStatus />
         <RegistrationCard />
         <InvitationsCard />
         <AccountsCard />

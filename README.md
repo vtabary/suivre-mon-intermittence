@@ -87,7 +87,7 @@ Dans la page « Administration », l'interrupteur « Inscriptions libres » perm
 
 ### Gérer les comptes
 
-La page « Administration » liste les comptes et permet de :
+La page « Administration » affiche l'état du serveur et de sa base de données, liste les comptes et permet de :
 
 - **désactiver un compte** : il est aussitôt déconnecté de tous ses appareils et ne peut plus se connecter. Ses données sont conservées, et il peut être réactivé ;
 - **réinitialiser une double authentification**, si la personne a perdu son appareil : l'application d'authentification, les codes de secours et les passkeys du compte sont supprimés, et tous ses appareils déconnectés. Son mot de passe suffit alors pour se connecter ;
@@ -193,7 +193,7 @@ En cas de mot de passe oublié, utiliser « Mot de passe oublié ? » sur l'écr
 - « Faites » réunit les jours passés, « Prévues » aujourd'hui et les jours à venir, y compris les contrats en attente de signature. « Manquantes » est ce qu'il restera à trouver une fois les dates prévues faites.
 - Les heures sont comptées à la date anniversaire du dernier [droit](#droits) saisi, ou plus tard si un contrat est en cours ce jour-là. Un contrat qui se termine après cet examen n'est pas compté.
 - Sans droit saisi, ou une fois la date anniversaire passée, elles sont comptées à ce jour si elles suffisent, sinon après le dernier contrat prévu. Si aucun des deux ne suffit, l'application garde le calcul qui retient le plus d'heures.
-- Le détail indique la période de recherche et ce qui l'allonge ou la raccourcit. Quand le plafond d'un mois change parce que la période n'en couvre qu'une partie, il en donne la raison, les jours couverts, le calcul et les heures écartées.
+- « Détail du calcul », à déplier, indique la période de recherche et ce qui l'allonge ou la raccourcit. Quand le plafond d'un mois change parce que la période n'en couvre qu'une partie, il en donne la raison, les jours couverts, le calcul et les heures écartées.
 - « Télécharger en image (PNG) » enregistre la jauge, les trois chiffres, la date du jour, la date anniversaire et la mention « à titre indicatif », aux couleurs du thème affiché. L'image est créée par le navigateur, sans rien envoyer.
 - « Annexe de la prochaine année » donne l'annexe du prochain droit et la répartition des heures, par exemple « Annexe 10 : 320 h, annexe 8 : 210 h ». Si les dates prévues changent l'annexe, les deux résultats s'affichent : selon les dates faites, puis avec les dates prévues. Le résultat est « provisoire » tant que les dates faites n'atteignent pas les heures exigées.
 - L'annexe retenue est celle qui compte le plus d'heures, chacune avec ses propres plafonds mensuels. L'enseignement, les formations et les absences ne la changent pas. À égalité, la règle ne dit pas laquelle retenir : l'application le signale sans trancher.
@@ -386,7 +386,7 @@ docker stop smi-test
 
 ### Interface
 
-L'interface s'adapte au téléphone et à l'ordinateur. L'accueil affiche le tableau de bord et l'état du serveur, et les réglages permettent de choisir un thème clair, sombre ou identique à celui de l'appareil.
+L'interface s'adapte au téléphone et à l'ordinateur. L'accueil affiche le tableau de bord, et les réglages permettent de choisir un thème clair, sombre ou identique à celui de l'appareil.
 
 En développement, elle transmet au serveur les requêtes vers `/api`. Dans l'image Docker, c'est le serveur qui distribue l'interface compilée.
 

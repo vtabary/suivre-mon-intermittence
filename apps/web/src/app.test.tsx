@@ -1681,14 +1681,14 @@ describe('e-mails', () => {
 
     answers['GET /api/auth/get-session'] = () => Response.json(confirmed);
     renderApp();
-    expect(await screen.findByText('En service')).toBeDefined();
+    expect(await screen.findByText('Vos heures pour le prochain droit')).toBeDefined();
     expect(screen.queryByRole('button', { name })).toBeNull();
     cleanup();
 
     answers['GET /api/auth/get-session'] = () => Response.json(signedIn);
     answers['GET /api/sign-in-options'] = () => Response.json(signInOptions);
     renderApp();
-    expect(await screen.findByText('En service')).toBeDefined();
+    expect(await screen.findByText('Vos heures pour le prochain droit')).toBeDefined();
     expect(screen.queryByRole('button', { name })).toBeNull();
   });
 
@@ -2059,6 +2059,11 @@ describe('dashboard', () => {
     expect(figure('Faites')).toBe('24 h');
     expect(figure('Prévues')).toBe('12 h');
     expect(figure('Manquantes')).toBe('471 h');
+    expect(screen.getAllByText(/titre indicatif, non validé/)).toHaveLength(2);
+    const toggle = screen.getByRole('button', { name: 'Détail du calcul' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('list', { name: 'Détail des heures' })).toBeNull();
+    await userEvent.click(toggle);
     const detail = within(screen.getByRole('list', { name: 'Détail des heures' }));
     expect(detail.getAllByRole('listitem')).toHaveLength(3);
     expect(screen.getAllByText(/titre indicatif, non validé/)).toHaveLength(3);
@@ -2112,20 +2117,20 @@ describe('dashboard', () => {
 
 describe('server status', () => {
   it('shows a working server', async () => {
-    renderApp();
+    renderApp('/administration');
     expect(await screen.findByText('Vérification…')).toBeDefined();
     expect(await screen.findByText('En service')).toBeDefined();
   });
 
   it('shows a database failure, reported with a 503', async () => {
     answers['GET /api/health'] = () => Response.json(broken, { status: 503 });
-    renderApp();
+    renderApp('/administration');
     expect(await screen.findByText('En panne')).toBeDefined();
   });
 
   it('shows an unreachable server, then recovers on retry', async () => {
     answers['GET /api/health'] = () => Promise.reject(new TypeError('Failed to fetch'));
-    renderApp();
+    renderApp('/administration');
     expect(await screen.findByText('Injoignable')).toBeDefined();
     answers['GET /api/health'] = () => Response.json(healthy);
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
@@ -2134,8 +2139,14 @@ describe('server status', () => {
 
   it('treats an unexpected answer as an unreachable server', async () => {
     answers['GET /api/health'] = () => new Response('Bad gateway', { status: 502 });
-    renderApp();
+    renderApp('/administration');
     expect(await screen.findByText('Injoignable')).toBeDefined();
+  });
+
+  it('stays out of the home page', async () => {
+    renderApp();
+    expect(await screen.findByText('Vos heures pour le prochain droit')).toBeDefined();
+    expect(screen.queryByText('État du serveur')).toBeNull();
   });
 });
 

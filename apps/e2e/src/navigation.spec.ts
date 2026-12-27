@@ -1,7 +1,7 @@
 import { expect, test } from './test.ts';
 
 test('shows a working server', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/administration');
   await expect(page.getByText('En service')).toBeVisible();
 });
 

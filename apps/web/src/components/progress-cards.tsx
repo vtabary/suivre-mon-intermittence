@@ -18,6 +18,12 @@ import { ButtonLink } from '@/components/button-link';
 import { AnnexeBadge } from '@/components/contract-badges';
 import { FormError } from '@/components/form';
 import { Hint } from '@/components/hint';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -328,76 +334,81 @@ interface DetailCardProps {
   isAgeKnown: boolean;
 }
 
-/** Shows how the hours are counted, month by month. */
+/** Shows how the hours are counted, month by month. Folded at first: few people need it. */
 function DetailCard({ search, openings, isAgeKnown }: DetailCardProps) {
   const { period, count } = search;
   const { months, teaching, training, absences, annexe, capAnnexe } = count;
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>Détail du calcul</h2>
-        </CardTitle>
-        <CardDescription>
-          Période de recherche : {formatPeriod(period.start, period.end)}, dates prévues comprises.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4">
-        <div className="grid gap-1">
-          {explainPeriod(search, openings).map((line) => (
-            <Hint key={line}>{line}</Hint>
-          ))}
-        </div>
-        <ul aria-label="Détail des heures" className="divide-y text-sm">
-          {months.map((month) => (
-            <DetailItem
-              key={month.month}
-              name={formatMonth(month.month)}
-              hours={month.hours}
-              detail={`${formatHours(month.workedHours)} saisies · plafond ${formatHours(month.cap)}`}
-            >
-              {explainMonth(month, period, count).map((line) => (
-                <Hint key={line}>{line}</Hint>
-              ))}
-            </DetailItem>
-          ))}
-          <CappedItem name="Enseignement" value={teaching}>
-            {!isAgeKnown && (
-              <Hint>
-                Le plafond dépend de votre âge : indiquez votre date de naissance dans les réglages.
-              </Hint>
-            )}
-          </CappedItem>
-          <CappedItem name="Formations" value={training}>
-            <Hint>
-              Plafond : deux tiers des heures exigées, moins les heures d’enseignement retenues.
-            </Hint>
-          </CappedItem>
-          {absences.days > 0 && (
-            <DetailItem
-              name="Absences"
-              hours={absences.hours}
-              detail={`${plural(absences.days, 'jour', 'jours')} × ${String(ABSENCE_DAY_HOURS)} h`}
-            />
-          )}
-          <li className="flex justify-between gap-4 pt-3 font-medium">
-            <span>Total retenu</span>
-            <span>{formatHours(count.hours)}</span>
-          </li>
-        </ul>
-        {months.length > 0 && (
-          <Hint>
-            {annexe === null
-              ? `Les annexes 8 et 10 comptent autant d’heures : la règle ne dit pas laquelle retenir. Le total le plus bas est affiché, avec les plafonds de l’annexe ${String(capAnnexe)}.`
-              : `Plafonds mensuels : ceux de l’${annexeLabels[capAnnexe === 10 ? '10' : '8'].replace('Annexe', 'annexe')}, qui compte le plus d’heures. Ils s’appliquent à toutes les heures des annexes 8 et 10.`}{' '}
-            Un cachet compte pour {DAILY_CACHET_HOURS} h. Des heures qui couvrent plusieurs jours
-            comptent toutes à leur premier jour.
-          </Hint>
-        )}
+      <CardContent>
+        <Accordion>
+          <AccordionItem>
+            <AccordionTrigger className="min-h-11 items-center py-0 text-base font-semibold">
+              Détail du calcul
+            </AccordionTrigger>
+            <AccordionContent className="grid gap-4 pt-2 pb-0 [&_p:not(:last-child)]:mb-0">
+              <p className="text-muted-foreground">
+                Période de recherche : {formatPeriod(period.start, period.end)}, dates prévues
+                comprises.
+              </p>
+              <div className="grid gap-1">
+                {explainPeriod(search, openings).map((line) => (
+                  <Hint key={line}>{line}</Hint>
+                ))}
+              </div>
+              <ul aria-label="Détail des heures" className="divide-y text-sm">
+                {months.map((month) => (
+                  <DetailItem
+                    key={month.month}
+                    name={formatMonth(month.month)}
+                    hours={month.hours}
+                    detail={`${formatHours(month.workedHours)} saisies · plafond ${formatHours(month.cap)}`}
+                  >
+                    {explainMonth(month, period, count).map((line) => (
+                      <Hint key={line}>{line}</Hint>
+                    ))}
+                  </DetailItem>
+                ))}
+                <CappedItem name="Enseignement" value={teaching}>
+                  {!isAgeKnown && (
+                    <Hint>
+                      Le plafond dépend de votre âge : indiquez votre date de naissance dans les
+                      réglages.
+                    </Hint>
+                  )}
+                </CappedItem>
+                <CappedItem name="Formations" value={training}>
+                  <Hint>
+                    Plafond : deux tiers des heures exigées, moins les heures d’enseignement
+                    retenues.
+                  </Hint>
+                </CappedItem>
+                {absences.days > 0 && (
+                  <DetailItem
+                    name="Absences"
+                    hours={absences.hours}
+                    detail={`${plural(absences.days, 'jour', 'jours')} × ${String(ABSENCE_DAY_HOURS)} h`}
+                  />
+                )}
+                <li className="flex justify-between gap-4 pt-3 font-medium">
+                  <span>Total retenu</span>
+                  <span>{formatHours(count.hours)}</span>
+                </li>
+              </ul>
+              {months.length > 0 && (
+                <Hint>
+                  {annexe === null
+                    ? `Les annexes 8 et 10 comptent autant d’heures : la règle ne dit pas laquelle retenir. Le total le plus bas est affiché, avec les plafonds de l’annexe ${String(capAnnexe)}.`
+                    : `Plafonds mensuels : ceux de l’${annexeLabels[capAnnexe === 10 ? '10' : '8'].replace('Annexe', 'annexe')}, qui compte le plus d’heures. Ils s’appliquent à toutes les heures des annexes 8 et 10.`}{' '}
+                  Un cachet compte pour {DAILY_CACHET_HOURS} h. Des heures qui couvrent plusieurs
+                  jours comptent toutes à leur premier jour.
+                </Hint>
+              )}
+              <Disclaimer />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       </CardContent>
-      <CardFooter>
-        <Disclaimer />
-      </CardFooter>
     </Card>
   );
 }
