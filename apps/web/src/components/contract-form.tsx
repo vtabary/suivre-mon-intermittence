@@ -20,6 +20,7 @@ import { Field, FormError, SelectField, SwitchField } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/api';
 import {
+  annexeHints,
   annexeLabels,
   contractsQuery,
   createContract,
@@ -202,11 +203,7 @@ export function ContractForm({
       <SelectField
         label="Annexe"
         value={draft.annexe}
-        hint={
-          draft.annexe === 'teaching'
-            ? 'Compte dans les 507 h seulement si l’établissement est agréé et l’enseignement lié à votre métier : 70 h au plus, ou 120 h dès 50 ans.'
-            : undefined
-        }
+        hint={annexeHints[draft.annexe]}
         options={annexeSchema.options.map((annexe) => [annexe, annexeLabels[annexe]])}
         onValueChange={(annexe) => {
           change({ annexe: annexeSchema.parse(annexe) });
@@ -367,7 +364,7 @@ function EntryFields({
       {annexe === '10' && (
         <SwitchField
           label="Répétition"
-          hint="Plutôt qu’une représentation."
+          hint="Plutôt qu’une représentation. Compte de la même façon, sans limite propre aux répétitions."
           checked={entry.rehearsal}
           onCheckedChange={(rehearsal) => {
             onChange({ rehearsal });

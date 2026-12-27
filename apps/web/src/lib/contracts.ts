@@ -1,4 +1,13 @@
 import {
+  DAILY_CACHET_HOURS,
+  MONTHLY_CACHETS,
+  MONTHLY_HOURS,
+  MONTHLY_HOURS_SEVERAL_EMPLOYERS,
+  REQUIRED_HOURS,
+  TEACHING_HOURS,
+  TEACHING_HOURS_FROM_50,
+} from '@smi/rules';
+import {
   contractSchema,
   contractsSchema,
   type Annexe,
@@ -19,6 +28,14 @@ export const annexeLabels: Record<Annexe, string> = {
   '8': 'Annexe 8 (techniciens)',
   teaching: 'Enseignement',
   general: 'Régime général',
+};
+
+/** Tells how each annexe counts towards the required hours, and up to which limit. */
+export const annexeHints: Record<Annexe, string> = {
+  '10': `Compte dans les ${String(REQUIRED_HOURS)} h une fois le contrat terminé : 12 h par cachet, ou les heures déclarées, répétitions comprises. Au plus ${String(MONTHLY_CACHETS)} cachets par mois, soit ${String(MONTHLY_CACHETS * DAILY_CACHET_HOURS)} h.`,
+  '8': `Compte dans les ${String(REQUIRED_HOURS)} h une fois le contrat terminé, en heures réelles. Au plus ${String(MONTHLY_HOURS)} h par mois, ou ${String(MONTHLY_HOURS_SEVERAL_EMPLOYERS)} h avec plusieurs employeurs dans le mois.`,
+  teaching: `Compte dans les ${String(REQUIRED_HOURS)} h seulement si l’établissement est agréé et l’enseignement lié à votre métier : ${String(TEACHING_HOURS)} h au plus, ou ${String(TEACHING_HOURS_FROM_50)} h dès 50 ans.`,
+  general: `Ne compte pas dans les ${String(REQUIRED_HOURS)} h des annexes 8 et 10.`,
 };
 
 /** Status that is shown. Nobody chooses "finished": a signed contract becomes so after its end. */

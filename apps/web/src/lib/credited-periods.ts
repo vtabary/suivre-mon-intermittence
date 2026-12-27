@@ -1,3 +1,4 @@
+import { REQUIRED_HOURS, trainingCap } from '@smi/rules';
 import {
   creditedPeriodSchema,
   creditedPeriodsSchema,
@@ -31,9 +32,8 @@ export const periodKindHints: Record<CreditedPeriodKind, string> = {
   workAccident:
     'Arrêt indemnisé par la sécurité sociale, y compris après la fin du contrat. Compte pour 5 h par jour.',
   longTermIllness:
-    'Arrêt indemnisé par la sécurité sociale. Compte pour 5 h par jour, à condition d’avoir déjà ouvert des droits en annexe 8 ou 10.',
-  training:
-    'Sauf si elle est rémunérée par l’assurance chômage. Compte pour 338 h au plus, heures d’enseignement comprises.',
+    'Arrêt indemnisé par la sécurité sociale. Compte pour 5 h par jour, à condition d’avoir déjà ouvert un droit en annexe 8 ou 10, saisi dans la page « Droits ». Sinon, elle est traitée comme une maladie entre deux contrats.',
+  training: `Sauf si elle est rémunérée par l’assurance chômage. Compte au plus pour les deux tiers des heures exigées, soit ${String(trainingCap(REQUIRED_HOURS))} h sur ${String(REQUIRED_HOURS)}, heures d’enseignement comprises.`,
 };
 
 export const creditedPeriodsQuery = queryOptions({

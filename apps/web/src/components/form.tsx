@@ -1,5 +1,6 @@
 import { cn } from 'cn';
 import { useId, type ComponentProps, type ReactNode } from 'react';
+import { Hint } from '@/components/hint';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -25,11 +26,7 @@ export function Field({ label, hint, ...props }: FieldProps) {
     <div className="grid gap-2">
       <Label htmlFor={id}>{label}</Label>
       <Input id={id} required className="h-11" aria-describedby={hint && hintId} {...props} />
-      {hint && (
-        <p id={hintId} className="text-sm text-muted-foreground">
-          {hint}
-        </p>
-      )}
+      {hint && <Hint id={hintId}>{hint}</Hint>}
     </div>
   );
 }
@@ -91,11 +88,7 @@ export function SelectField({
           ))}
         </SelectContent>
       </Select>
-      {hint && (
-        <p id={hintId} className="text-sm text-muted-foreground">
-          {hint}
-        </p>
-      )}
+      {hint && <Hint id={hintId}>{hint}</Hint>}
     </div>
   );
 }
@@ -130,11 +123,7 @@ export function RadioField({ label, options, hint, ...props }: RadioFieldProps) 
           </Label>
         ))}
       </RadioGroup>
-      {hint && (
-        <p id={hintId} className="text-sm text-muted-foreground">
-          {hint}
-        </p>
-      )}
+      {hint && <Hint id={hintId}>{hint}</Hint>}
     </div>
   );
 }
@@ -150,9 +139,7 @@ export function SwitchField({ label, hint, ...props }: SwitchFieldProps) {
     <div className="flex min-h-11 items-center justify-between gap-4">
       <div className="grid gap-1">
         <Label htmlFor={id}>{label}</Label>
-        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
-          {hint}
-        </p>
+        <Hint id={`${id}-hint`}>{hint}</Hint>
       </div>
       <Switch id={id} aria-describedby={`${id}-hint`} {...props} />
     </div>

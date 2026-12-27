@@ -1,5 +1,6 @@
 import { CalendarIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { Hint } from '@/components/hint';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
@@ -130,11 +131,7 @@ export function DateField({
         </Popover>
       </div>
       {name !== undefined && <input ref={hidden} type="hidden" name={name} value={date} />}
-      {hint && (
-        <p id={hintId} className="text-sm text-muted-foreground">
-          {hint}
-        </p>
-      )}
+      {hint && <Hint id={hintId}>{hint}</Hint>}
     </div>
   );
 }

@@ -197,6 +197,8 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 
 Ordre : A → B → C → D, puis E et F sont indépendants l'un de l'autre. G peut commencer dès l'étape 22, et l'étape 38 est à avancer si vous utilisez l'application pour de vrai dès ce moment.
 
+L'interface explique les règles et les limites là où elles s'appliquent (plafonds, conditions, exceptions), à côté du champ ou du résultat, avec les valeurs de `libs/rules`.
+
 L'interface rappelle partout où un résultat est affiché que le calcul est donné à titre indicatif, qu'il n'est pas validé par les services de France Travail (ni par l'administration fiscale pour les impôts), et que seuls France Travail et l'administration fiscale font foi. Chaque calcul montre son détail.
 
 ## A faire plus tard

@@ -425,6 +425,7 @@ describe('credited periods', () => {
     expect(screen.getByText(/5 h par jour/)).toBeDefined();
     expect(screen.queryByLabelText('Heures')).toBeNull();
     await choose('Nature', 'Formation');
+    expect(screen.getByText(/deux tiers des heures exigées, soit 338 h sur 507/)).toBeDefined();
     setDate('Premier jour', '2026-09-01');
     setDate('Dernier jour', '2026-09-05');
     await userEvent.type(screen.getByLabelText('Heures'), '500');
@@ -504,6 +505,8 @@ describe('entitlements', () => {
     renderApp('/contrats');
     await userEvent.click(await screen.findByRole('link', { name: 'Droits' }));
     expect(await screen.findByText('Aucun droit pour le moment.')).toBeDefined();
+    expect(screen.getByText(/par exemple 549 h sur 395 jours/)).toBeDefined();
+    expect(screen.getByText(/de 338 à 506 h/)).toBeDefined();
     await choose('Annexe', 'Annexe 10 (artistes)');
     setDate('Fin de contrat retenue', '2025-03-10');
     expect(screen.getByText('Date anniversaire : 10 mars 2026')).toBeDefined();

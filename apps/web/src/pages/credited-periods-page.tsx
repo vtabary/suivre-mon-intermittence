@@ -29,7 +29,9 @@ export function CreditedPeriodsPage() {
       <div className="grid gap-6">
         <p className="text-sm text-muted-foreground">
           Ces périodes comptent dans la recherche des 507 h. Les heures d’enseignement, elles, se
-          saisissent comme un contrat.
+          saisissent comme un contrat. Tous les jours comptent, week-ends compris, et un jour
+          présent dans deux absences ne compte qu’une fois. Choisissez une nature pour voir ses
+          règles.
         </p>
         <Card>
           <CardHeader>

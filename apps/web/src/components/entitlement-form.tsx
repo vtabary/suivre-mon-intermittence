@@ -10,6 +10,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { Field, FormError, SelectField } from '@/components/form';
+import { Hint } from '@/components/hint';
 import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/api';
 import { annexeLabels } from '@/lib/contracts';
@@ -150,10 +151,10 @@ export function EntitlementForm({ entitlement, onSaved, onCancel }: EntitlementF
                 Modifier
               </Button>
             </div>
-            <p className="text-sm text-muted-foreground">
+            <Hint>
               Un an après la fin de contrat. À modifier si votre notification en donne une autre,
               par exemple après une clause de rattrapage.
-            </p>
+            </Hint>
           </div>
         )
       )}
