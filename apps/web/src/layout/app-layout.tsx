@@ -9,6 +9,7 @@ import { contractsPath } from '@/lib/contracts';
 import { employersPath } from '@/lib/employers';
 import { useAccount } from '@/lib/session';
 
+const adminPath = '/administration';
 const navigation = [
   { to: '/', label: 'Accueil', icon: HouseIcon },
   { to: calendarPath, label: 'Calendrier', icon: CalendarDaysIcon },
@@ -17,7 +18,7 @@ const navigation = [
 ];
 const adminNavigation = [
   ...navigation,
-  { to: '/administration', label: 'Administration', icon: UsersIcon },
+  { to: adminPath, label: 'Administration', icon: UsersIcon },
 ];
 
 /**
@@ -36,7 +37,7 @@ export function AppLayout() {
       >
         Aller au contenu
       </a>
-      <div className="md:sticky md:top-0 md:h-dvh md:border-r md:bg-card">
+      <div className="md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:overflow-y-auto md:border-r md:bg-card">
         <p className="hidden items-center gap-3 px-6 py-6 leading-tight font-bold tracking-tight md:flex">
           <Logo className="h-9 shrink-0" />
           <span>
@@ -47,11 +48,15 @@ export function AppLayout() {
         </p>
         <nav
           aria-label="Navigation principale"
-          className="fixed inset-x-0 bottom-0 z-10 border-t bg-card pb-[env(safe-area-inset-bottom)] md:static md:border-t-0 md:px-3 md:pb-0"
+          className="fixed inset-x-0 bottom-0 z-10 border-t bg-card pb-[env(safe-area-inset-bottom)] md:static md:flex-1 md:border-t-0 md:px-3 md:pb-3"
         >
-          <ul className="flex md:flex-col md:gap-1">
+          <ul className="flex md:h-full md:flex-col md:gap-1">
             {links.map(({ to, label, icon: Icon }) => (
-              <li key={to} className="flex-1">
+              <li
+                key={to}
+                // At the bottom of the side column, away from the everyday pages.
+                className={cn('flex-1 md:flex-none', to === adminPath && 'md:mt-auto')}
+              >
                 <NavLink
                   to={to}
                   className={({ isActive }) =>
