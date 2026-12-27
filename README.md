@@ -194,6 +194,7 @@ En cas de mot de passe oublié, utiliser « Mot de passe oublié ? » sur l'écr
 - Les heures sont comptées à la date anniversaire du dernier [droit](#droits) saisi, ou plus tard si un contrat est en cours ce jour-là. Un contrat qui se termine après cet examen n'est pas compté.
 - Sans droit saisi, ou une fois la date anniversaire passée, elles sont comptées à ce jour si elles suffisent, sinon après le dernier contrat prévu. Si aucun des deux ne suffit, l'application garde le calcul qui retient le plus d'heures.
 - Le détail indique la période de recherche et ce qui l'allonge ou la raccourcit. Quand le plafond d'un mois change parce que la période n'en couvre qu'une partie, il en donne la raison, les jours couverts, le calcul et les heures écartées.
+- « Télécharger en image (PNG) » enregistre la jauge, les trois chiffres, la date du jour, la date anniversaire et la mention « à titre indicatif », aux couleurs du thème affiché. L'image est créée par le navigateur, sans rien envoyer.
 - La clause de rattrapage est signalée de 338 à 506 h. L'ancienneté qu'elle exige reste à vérifier.
 
 ### Ajouter et modifier

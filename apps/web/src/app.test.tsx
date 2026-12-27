@@ -4,14 +4,17 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toCivilDate } from '@/lib/date';
-import { downloadText } from '@/lib/download';
+import { downloadBlob, downloadText } from '@/lib/download';
 import { openWebsite } from '@/lib/navigation';
+import { drawProgress } from '@/lib/progress-image';
 import { createQueryClient } from '@/lib/query-client';
 import { setThemePreference } from '@/lib/theme';
 import { routes } from '@/routes';
 
 vi.mock('@/lib/download');
 vi.mock('@/lib/navigation');
+// jsdom has no canvas.
+vi.mock('@/lib/progress-image');
 
 // Before the imports: the client of Better Auth keeps the `fetch` that it finds.
 const fetchMock = vi.hoisted(() => {
@@ -117,7 +120,9 @@ beforeEach(() => {
     'GET /api/admin/accounts': () => Response.json([]),
     'GET /api/admin/invitations': () => Response.json([]),
   };
+  vi.mocked(downloadBlob).mockReset();
   vi.mocked(downloadText).mockReset();
+  vi.mocked(drawProgress).mockReset();
   vi.mocked(openWebsite).mockReset();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
@@ -2056,6 +2061,22 @@ describe('dashboard', () => {
     const detail = within(screen.getByRole('list', { name: 'Détail des heures' }));
     expect(detail.getAllByRole('listitem')).toHaveLength(3);
     expect(screen.getAllByText(/titre indicatif, non validé/)).toHaveLength(2);
+  });
+
+  it('saves the progress as an image, or explains the failure', async () => {
+    const image = new Blob();
+    vi.mocked(drawProgress).mockRejectedValueOnce(new Error('No canvas'));
+    vi.mocked(drawProgress).mockResolvedValueOnce(image);
+    renderApp();
+    const button = await screen.findByRole('button', { name: 'Télécharger en image (PNG)' });
+    await userEvent.click(button);
+    expect((await screen.findByRole('alert')).textContent).toContain('image');
+    expect(downloadBlob).not.toHaveBeenCalled();
+    await userEvent.click(button);
+    await waitFor(() => {
+      expect(downloadBlob).toHaveBeenCalledWith(`progression-${dayFromNow(0)}.png`, image);
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('explains that the data cannot be read', async () => {

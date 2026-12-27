@@ -9,6 +9,7 @@ import {
   type HoursCount,
   type MonthHours,
   type Period,
+  type Progress,
   type RightsSearch,
 } from '@smi/rules';
 import {
@@ -126,4 +127,24 @@ export function explainMonth(
     lines.push(`${formatHours(workedHours - hours)} au-delà du plafond ne comptent pas.`);
   }
   return lines;
+}
+
+export const progressTitle = 'Vos heures pour le prochain droit';
+export const progressDisclaimer =
+  'Calcul à titre indicatif, non validé par les services de France Travail : seul France Travail fait foi.';
+
+/** Sums up the hours, and what is still to find. */
+export function describeProgress(progress: Progress): string {
+  const { requiredHours, doneHours, plannedHours, missingHours } = progress;
+  const total = `${formatHours(doneHours + plannedHours)} sur ${formatHours(requiredHours)} exigées.`;
+  if (missingHours === 0) return total;
+  const cachets = plural(Math.ceil(missingHours / DAILY_CACHET_HOURS), 'cachet', 'cachets');
+  return `${total} Il reste à trouver ${formatHours(missingHours)}, soit ${cachets} de ${String(DAILY_CACHET_HOURS)} h, hors plafonds mensuels.`;
+}
+
+/** Percentages of the required hours, which the bar cannot exceed. */
+export function meterShares({ requiredHours, doneHours, plannedHours }: Progress) {
+  const share = (hours: number) => (Math.min(hours, requiredHours) / requiredHours) * 100;
+  const done = share(doneHours);
+  return { done, planned: share(doneHours + plannedHours) - done };
 }

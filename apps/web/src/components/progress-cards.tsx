@@ -12,11 +12,12 @@ import {
 import { countDays, type Entitlement } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ButtonLink } from '@/components/button-link';
 import { FormError } from '@/components/form';
 import { Hint } from '@/components/hint';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -30,10 +31,22 @@ import { describeError } from '@/lib/api';
 import { annexeLabels, contractsPath, contractsQuery } from '@/lib/contracts';
 import { creditedPeriodsQuery } from '@/lib/credited-periods';
 import { formatMonth, formatPeriod, today } from '@/lib/date';
+import { downloadBlob } from '@/lib/download';
 import { entitlementsPath, entitlementsQuery } from '@/lib/entitlements';
 import { plural } from '@/lib/payments';
 import { profileQuery } from '@/lib/profile';
-import { explainMonth, explainPeriod, formatDate, formatHours, toCareer } from '@/lib/progress';
+import {
+  describeProgress,
+  explainMonth,
+  explainPeriod,
+  formatDate,
+  formatHours,
+  meterShares,
+  progressDisclaimer,
+  progressTitle,
+  toCareer,
+} from '@/lib/progress';
+import { drawProgress } from '@/lib/progress-image';
 
 /** Hours done, planned and missing for the next rights, with the detail of the calculation. */
 export function ProgressCards() {
@@ -68,12 +81,7 @@ export function ProgressCards() {
   );
 }
 
-const Disclaimer = () => (
-  <p className="text-sm text-muted-foreground">
-    Calcul à titre indicatif, non validé par les services de France Travail : seul France Travail
-    fait foi.
-  </p>
-);
+const Disclaimer = () => <p className="text-sm text-muted-foreground">{progressDisclaimer}</p>;
 
 interface SummaryCardProps {
   progress: Progress;
@@ -84,12 +92,23 @@ interface SummaryCardProps {
 
 function SummaryCard({ progress, latest, today }: SummaryCardProps) {
   const { search, requiredHours, doneHours, plannedHours, missingHours } = progress;
-  const missingCachets = Math.ceil(missingHours / DAILY_CACHET_HOURS);
+  const [hasImageFailed, setHasImageFailed] = useState(false);
+  const saveImage = async () => {
+    setHasImageFailed(false);
+    try {
+      const anniversary = latest?.anniversaryDate;
+      const isOver = anniversary === undefined || anniversary < today;
+      const image = { progress, today, anniversary: isOver ? undefined : anniversary };
+      downloadBlob(`progression-${today}.png`, await drawProgress(image));
+    } catch {
+      setHasImageFailed(true);
+    }
+  };
   return (
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>Vos heures pour le prochain droit</h2>
+          <h2>{progressTitle}</h2>
         </CardTitle>
         <CardDescription>
           <Deadline progress={progress} latest={latest} today={today} />
@@ -103,18 +122,13 @@ function SummaryCard({ progress, latest, today }: SummaryCardProps) {
               : `${formatHours(requiredHours)} atteintes avec les dates prévues`}
           </Badge>
         )}
-        <Meter done={doneHours} planned={plannedHours} required={requiredHours} />
+        <Meter progress={progress} />
         <dl className="grid grid-cols-3 gap-2">
           <Figure name="Faites" hours={doneHours} swatch={doneFill} />
           <Figure name="Prévues" hours={plannedHours} swatch={plannedFill} />
           <Figure name="Manquantes" hours={missingHours} swatch="bg-muted" />
         </dl>
-        <p className="text-sm">
-          {formatHours(doneHours + plannedHours)} sur {formatHours(requiredHours)} exigées
-          {missingHours > 0 &&
-            `. Il reste à trouver ${formatHours(missingHours)}, soit ${plural(missingCachets, 'cachet', 'cachets')} de ${String(DAILY_CACHET_HOURS)} h, hors plafonds mensuels`}
-          .
-        </p>
+        <p className="text-sm">{describeProgress(progress)}</p>
         {!search && (
           <p className="text-sm text-muted-foreground">
             Aucun contrat d’annexe 8 ou 10 ne peut encore ouvrir ce droit.
@@ -134,7 +148,11 @@ function SummaryCard({ progress, latest, today }: SummaryCardProps) {
           <ButtonLink variant="outline" size="lg" to={entitlementsPath}>
             {latest ? 'Voir les droits' : 'Saisir votre droit'}
           </ButtonLink>
+          <Button type="button" variant="outline" size="lg" onClick={() => void saveImage()}>
+            Télécharger en image (PNG)
+          </Button>
         </div>
+        {hasImageFailed && <FormError>Votre navigateur n’a pas pu créer l’image.</FormError>}
       </CardContent>
       <CardFooter>
         <Disclaimer />
@@ -193,18 +211,12 @@ function CatchUpNotice({ progress: { catchUp } }: { progress: Progress }) {
 const doneFill = 'bg-primary';
 const plannedFill = 'border border-dashed border-primary bg-primary/25';
 
-interface MeterProps {
-  done: number;
-  planned: number;
-  required: number;
-}
-
 /** Share of the required hours. The figures below say the same to screen readers. */
-function Meter({ done, planned, required }: MeterProps) {
-  const share = (hours: number) => (Math.min(hours, required) / required) * 100;
+function Meter({ progress }: { progress: Progress }) {
+  const { done, planned } = meterShares(progress);
   const parts: [string, number][] = [
-    [doneFill, share(done)],
-    [plannedFill, share(done + planned) - share(done)],
+    [doneFill, done],
+    [plannedFill, planned],
   ];
   return (
     <div aria-hidden="true" className="flex h-4 gap-0.5 overflow-hidden rounded-sm bg-muted">

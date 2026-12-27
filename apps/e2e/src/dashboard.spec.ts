@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from './test.ts';
 
 const dayFromNow = (count: number) =>
@@ -53,6 +54,15 @@ test('shows the hours of the next rights, and their anniversary', async ({ page 
   await expect(figure('Manquantes')).toContainText('471 h');
   await expect(page.getByLabel('Détail des heures').getByRole('listitem')).toHaveCount(3);
   await expect(page.getByText('non validé par les services de France Travail')).toHaveCount(2);
+
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Télécharger en image (PNG)' }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/^progression-.*\.png$/);
+  const image = await readFile(await download.path());
+  expect(image.subarray(1, 4).toString()).toBe('PNG');
+  // Width of the image, in its header.
+  expect(image.readUInt32BE(16)).toBe(1600);
 
   // Neither page overflows on the narrowest screens.
   await page.setViewportSize({ width: 320, height: 640 });
