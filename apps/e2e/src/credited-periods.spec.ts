@@ -5,6 +5,7 @@ test('adds a training, changes it, then deletes it', async ({ page }, testInfo) 
   const year = testInfo.project.name.includes('mobile') ? '2031' : '2030';
   await page.goto('/contrats');
   await page.getByRole('link', { name: 'Absences et formations' }).click();
+  await page.getByRole('link', { name: 'Ajouter une période' }).click();
   await choose(page, 'Nature', 'Formation');
   await page.getByRole('textbox', { name: 'Premier jour' }).fill(`${year}-09-01`);
   await page.getByRole('textbox', { name: 'Dernier jour' }).fill(`${year}-09-05`);
@@ -18,7 +19,7 @@ test('adds a training, changes it, then deletes it', async ({ page }, testInfo) 
   const items = page.getByLabel('Vos périodes').getByRole('listitem');
   const item = items.filter({ hasText: `sept. ${year}` });
   await expect(item).toContainText('32,5 h');
-  await item.getByRole('button', { name: 'Modifier' }).click();
+  await item.getByRole('link', { name: 'Modifier' }).click();
   const form = page.getByRole('form', { name: 'Modifier la période' });
   await choose(form, 'Nature', 'Maternité');
   await form.getByRole('button', { name: 'Enregistrer' }).click();

@@ -5,6 +5,7 @@ test('adds rights, changes them, then deletes them', async ({ page }, testInfo) 
   const year = testInfo.project.name.includes('mobile') ? 2021 : 2020;
   await page.goto('/contrats');
   await page.getByRole('link', { name: 'Droits' }).click();
+  await page.getByRole('link', { name: 'Ajouter un droit' }).click();
   await choose(page, 'Annexe', 'Annexe 10 (artistes)');
   await page.getByRole('textbox', { name: 'Fin de contrat retenue' }).fill(`${String(year)}-03-15`);
   await expect(page.getByText(`Date anniversaire : 15 mars ${String(year + 1)}`)).toBeVisible();
@@ -18,7 +19,7 @@ test('adds rights, changes them, then deletes them', async ({ page }, testInfo) 
   const items = page.getByLabel('Vos droits').getByRole('listitem');
   const item = items.filter({ hasText: `fin de contrat le 15 mars ${String(year)}` });
   await expect(item).toContainText(/52,43\s€ brut par jour/);
-  await item.getByRole('button', { name: 'Modifier' }).click();
+  await item.getByRole('link', { name: 'Modifier' }).click();
   const form = page.getByRole('form', { name: 'Modifier le droit' });
   await choose(form, 'Annexe', 'Annexe 8 (techniciens)');
   await form.getByRole('button', { name: 'Enregistrer' }).click();

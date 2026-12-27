@@ -1,6 +1,6 @@
 import type { Contract } from '@smi/schemas';
 import { cn } from 'cn';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Link } from 'react-router';
 import { contractDayColor, EntryMark, PeriodMark } from '@/components/calendar-marks';
 import { AnnexeBadge, PaymentBadge } from '@/components/contract-badges';
@@ -16,15 +16,15 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import {
+  contractAddress,
   isDone,
   listWeeks,
   monthOf,
   newContractAddress,
   periodAddress,
-  returnToMonth,
   type CalendarDay,
 } from '@/lib/calendar';
-import { annexeLabels, contractsPath, shownStatus, statusLabels, summarize } from '@/lib/contracts';
+import { annexeLabels, shownStatus, statusLabels, summarize } from '@/lib/contracts';
 import { periodKindLabels } from '@/lib/credited-periods';
 import { formatDay, formatPeriod, writeDate } from '@/lib/date';
 import { formatDecimal } from '@/lib/number';
@@ -109,6 +109,7 @@ function Day({ date, ...props }: CalendarProps & { date: string }) {
     return (
       <Link
         to={newContractAddress(date)}
+        preventScrollReset
         aria-label={`Ajouter un contrat le ${formatDay(date)}`}
         className={dayClass}
         {...current}
@@ -187,17 +188,13 @@ function DayDetail({ date, day, nameOf, today }: DayDetailProps) {
           {payment}
         </p>
       </div>
-      <Button asChild variant="outline" size="lg">
-        <Link
-          to={{
-            pathname: `${contractsPath}/${contract.id}`,
-            search: returnToMonth(monthOf(date)),
-          }}
-          aria-label={`Modifier ${nameOf(contract.employerId)}, ${summary}`}
-        >
-          Modifier
-        </Link>
-      </Button>
+      <DrawerLink
+        variant="outline"
+        to={contractAddress(contract.id, monthOf(date))}
+        aria-label={`Modifier ${nameOf(contract.employerId)}, ${summary}`}
+      >
+        Modifier
+      </DrawerLink>
     </li>
   );
   return (
@@ -239,14 +236,13 @@ function DayDetail({ date, day, nameOf, today }: DayDetailProps) {
                   {hours !== null && ` · ${formatDecimal(hours)} h`}
                 </p>
               </div>
-              <Button asChild variant="outline" size="lg">
-                <Link
-                  to={periodAddress(id, monthOf(date))}
-                  aria-label={`Modifier ${periodKindLabels[kind]}`}
-                >
-                  Modifier
-                </Link>
-              </Button>
+              <DrawerLink
+                variant="outline"
+                to={periodAddress(id, monthOf(date))}
+                aria-label={`Modifier ${periodKindLabels[kind]}`}
+              >
+                Modifier
+              </DrawerLink>
             </li>
           ))}
         </ul>
@@ -257,10 +253,21 @@ function DayDetail({ date, day, nameOf, today }: DayDetailProps) {
             Fermer
           </Button>
         </DialogClose>
-        <Button asChild size="lg">
-          <Link to={newContractAddress(date)}>Ajouter un contrat</Link>
-        </Button>
+        <DrawerLink to={newContractAddress(date)}>Ajouter un contrat</DrawerLink>
       </DialogFooter>
     </>
   );
 }
+
+interface DrawerLinkProps extends ComponentProps<typeof Link> {
+  variant?: 'default' | 'outline';
+}
+
+/** Opens a drawer in place of the dialog, which closes. */
+const DrawerLink = ({ variant = 'default', ...props }: DrawerLinkProps) => (
+  <DialogClose asChild>
+    <Button asChild variant={variant} size="lg">
+      <Link preventScrollReset {...props} />
+    </Button>
+  </DialogClose>
+);

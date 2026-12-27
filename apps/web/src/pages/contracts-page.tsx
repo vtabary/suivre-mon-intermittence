@@ -1,6 +1,6 @@
 import type { Contract, Employer } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { Link, Outlet, useLocation, useSearchParams } from 'react-router';
 import { AnnexeBadge, PaymentBadge } from '@/components/contract-badges';
 import { ContractFilterForm } from '@/components/contract-filter-form';
 import { FormError } from '@/components/form';
@@ -28,13 +28,16 @@ import { paymentOfContract, paymentsPath } from '@/lib/payments';
 export function ContractsPage() {
   const contracts = useQuery(contractsQuery);
   const employers = useQuery(employersQuery);
+  const { search } = useLocation();
   const error = contracts.error ?? employers.error;
   return (
     <Page title="Contrats">
       <div className="grid gap-6">
         <div className="flex flex-wrap gap-2">
           <Button asChild size="lg">
-            <Link to={newContractPath}>Ajouter un contrat</Link>
+            <Link to={{ pathname: newContractPath, search }} preventScrollReset>
+              Ajouter un contrat
+            </Link>
           </Button>
           <Button asChild variant="outline" size="lg">
             <Link to={paymentsPath}>Suivre les paiements</Link>
@@ -61,6 +64,7 @@ export function ContractsPage() {
           </CardContent>
         </Card>
       </div>
+      <Outlet />
     </Page>
   );
 }
@@ -151,6 +155,7 @@ function ContractItem({ contract, employerName, search }: ContractItemProps) {
       <Button asChild variant="outline" size="lg">
         <Link
           to={{ pathname: `${contractsPath}/${id}`, search }}
+          preventScrollReset
           aria-label={`Modifier ${employerName}, ${period}`}
         >
           Modifier

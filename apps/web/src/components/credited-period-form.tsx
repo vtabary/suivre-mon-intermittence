@@ -11,6 +11,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { Field, FormError, SelectField } from '@/components/form';
+import type { Close } from '@/components/form-drawer';
 import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/api';
 import {
@@ -36,11 +37,10 @@ const emptyDraft: PeriodDraft = { kind: '', startDate: '', endDate: '', hours: '
 interface CreditedPeriodFormProps {
   /** Period to change. Without it, the form creates one. */
   period?: CreditedPeriod;
-  onSaved?: () => void;
-  onCancel?: () => void;
+  onClose: Close;
 }
 
-export function CreditedPeriodForm({ period, onSaved, onCancel }: CreditedPeriodFormProps) {
+export function CreditedPeriodForm({ period, onClose }: CreditedPeriodFormProps) {
   const client = useQueryClient();
   const [draft, setDraft] = useState<PeriodDraft>(() =>
     period
@@ -48,13 +48,12 @@ export function CreditedPeriodForm({ period, onSaved, onCancel }: CreditedPeriod
       : emptyDraft,
   );
   const [problem, setProblem] = useState<string>();
-  const { mutate, isPending, data, error } = useMutation({
+  const { mutate, isPending, error } = useMutation({
     mutationFn: (body: CreditedPeriodRequest) =>
       period ? updateCreditedPeriod(period.id, body) : createCreditedPeriod(body),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: creditedPeriodsQuery.queryKey });
-      setDraft(emptyDraft);
-      onSaved?.();
+      await onClose();
     },
   });
   const change = (changes: Partial<PeriodDraft>) => {
@@ -129,16 +128,13 @@ export function CreditedPeriodForm({ period, onSaved, onCancel }: CreditedPeriod
       )}
       {problem !== undefined && <FormError>{problem}</FormError>}
       {problem === undefined && error && <FormError>{describeError(error)}</FormError>}
-      {problem === undefined && data && !period && <p role="status">La période a été ajoutée.</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="lg" disabled={isPending}>
           {period ? 'Enregistrer' : 'Ajouter'}
         </Button>
-        {onCancel && (
-          <Button type="button" variant="outline" size="lg" onClick={onCancel}>
-            Annuler
-          </Button>
-        )}
+        <Button type="button" variant="outline" size="lg" onClick={() => void onClose()}>
+          Annuler
+        </Button>
       </div>
     </form>
   );

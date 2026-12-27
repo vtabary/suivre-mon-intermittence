@@ -186,6 +186,10 @@ Facultatives, elles s'activent par chacun dans ses réglages. La double authenti
 
 En cas de mot de passe oublié, utiliser « Mot de passe oublié ? » sur l'écran de connexion si l'envoi d'e-mails est configuré et l'adresse confirmée. Sinon, demander un lien de réinitialisation à l'administrateur. Sans envoi d'e-mails, il n'existe pas de moyen de récupérer le mot de passe de l'administrateur lui-même.
 
+### Ajouter et modifier
+
+Employeurs, contrats, absences, formations et droits se saisissent dans un tiroir, qui s'ouvre par-dessus la liste ou le calendrier. « Annuler », la croix, la touche Échap et le retour en arrière le ferment sans enregistrer ; sur un téléphone, on peut aussi faire glisser sa poignée vers le bas. Un clic à côté ne le ferme pas, pour ne pas perdre la saisie.
+
 ### Profil et employeurs
 
 **Le profil**, dans les réglages, réunit ce dont les calculs auront besoin : date de naissance, CSG et régime local d'Alsace-Moselle. Tout peut être changé ensuite. Sans indication, l'application retient le taux plein de CSG et le régime général.
@@ -377,6 +381,8 @@ Couleur des boutons : `destructive` (rouge) pour une action qui supprime, retire
 Les composants de `apps/web/src/components/ui` viennent de [shadcn/ui](https://ui.shadcn.com). Pour en ajouter un, lancer `pnpm dlx shadcn@latest add <composant>` depuis `apps/web`, puis `pnpm format`.
 
 Le logo est dans `apps/web/src/components/logo.tsx`, le favicon et l'icône pour téléphone dans `apps/web/public`. `apps/web/assets/app-icon.svg` est la source de `apple-touch-icon.png` (180 × 180 px), à régénérer si elle change.
+
+Les formulaires d'ajout et de modification s'ouvrent dans un tiroir (`FormDrawer`, à partir du composant « drawer » de shadcn), par-dessus la page : depuis le bas sur un téléphone, depuis la droite sur un écran plus large. Chaque tiroir est une route enfant de la page qu'il recouvre, pour que le retour en arrière le ferme et que son adresse puisse être rechargée.
 
 ### Tests de bout en bout
 

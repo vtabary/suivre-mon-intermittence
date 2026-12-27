@@ -7,6 +7,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Field, FormError, readField } from '@/components/form';
+import type { Close } from '@/components/form-drawer';
 import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/api';
 import { createEmployer, employersQuery, formatSiret, updateEmployer } from '@/lib/employers';
@@ -14,17 +15,19 @@ import { createEmployer, employersQuery, formatSiret, updateEmployer } from '@/l
 interface EmployerFormProps {
   /** Employer to change. Without it, the form creates one. */
   employer?: Employer;
-  onSaved?: () => void;
-  onCancel?: () => void;
+  onClose: Close;
 }
 
-export function EmployerForm({ employer, onSaved, onCancel }: EmployerFormProps) {
+export function EmployerForm({ employer, onClose }: EmployerFormProps) {
   const client = useQueryClient();
   const [invalidSiret, setInvalidSiret] = useState(false);
-  const { mutate, isPending, data, error } = useMutation({
+  const { mutate, isPending, error } = useMutation({
     mutationFn: (body: EmployerRequest) =>
       employer ? updateEmployer(employer.id, body) : createEmployer(body),
-    onSuccess: () => client.invalidateQueries({ queryKey: employersQuery.queryKey }),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: employersQuery.queryKey });
+      await onClose();
+    },
   });
 
   return (
@@ -38,22 +41,14 @@ export function EmployerForm({ employer, onSaved, onCancel }: EmployerFormProps)
         const siret = typed === '' ? null : siretSchema.safeParse(typed).data;
         setInvalidSiret(siret === undefined);
         if (siret === undefined) return;
-        mutate(
-          { name: readField(form, 'name'), siret },
-          {
-            onSuccess: () => {
-              form.reset();
-              onSaved?.();
-            },
-          },
-        );
+        mutate({ name: readField(form, 'name'), siret });
       }}
     >
       <Field
         label="Nom"
         name="name"
         autoComplete="off"
-        autoFocus={employer !== undefined}
+        autoFocus
         maxLength={employerNameMaxLength}
         defaultValue={employer?.name}
       />
@@ -71,20 +66,13 @@ export function EmployerForm({ employer, onSaved, onCancel }: EmployerFormProps)
         <FormError>Ce numéro SIRET n’est pas valide. Vérifiez ses 14 chiffres.</FormError>
       )}
       {!invalidSiret && error && <FormError>{describeError(error)}</FormError>}
-      {!invalidSiret && data && !employer && (
-        <p role="status" className="break-words">
-          {data.name} a été ajouté.
-        </p>
-      )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="lg" disabled={isPending}>
           {employer ? 'Enregistrer' : 'Ajouter'}
         </Button>
-        {onCancel && (
-          <Button type="button" variant="outline" size="lg" onClick={onCancel}>
-            Annuler
-          </Button>
-        )}
+        <Button type="button" variant="outline" size="lg" onClick={() => void onClose()}>
+          Annuler
+        </Button>
       </div>
     </form>
   );

@@ -1,9 +1,10 @@
 import { linkPaths, oidcFailurePath } from '@smi/schemas';
 import type { RouteObject } from 'react-router';
 import { SessionGate } from '@/layout/session-gate';
-import { calendarPath } from '@/lib/calendar';
+import { calendarContractsPath, calendarPath, calendarPeriodsPath } from '@/lib/calendar';
 import { contractsPath, newContractPath } from '@/lib/contracts';
 import { creditedPeriodsPath } from '@/lib/credited-periods';
+import { employersPath, newEmployerPath } from '@/lib/employers';
 import { entitlementsPath } from '@/lib/entitlements';
 import { exportPath } from '@/lib/export';
 import { forgottenPasswordPath } from '@/lib/password-resets';
@@ -11,11 +12,14 @@ import { paymentsPath } from '@/lib/payments';
 import { registrationPath } from '@/lib/session';
 import { AdminPage } from '@/pages/admin-page';
 import { CalendarPage } from '@/pages/calendar-page';
-import { ContractPage } from '@/pages/contract-page';
+import { ContractDrawer } from '@/pages/contract-drawer';
 import { ContractsPage } from '@/pages/contracts-page';
+import { CreditedPeriodDrawer } from '@/pages/credited-period-drawer';
 import { CreditedPeriodsPage } from '@/pages/credited-periods-page';
 import { EmailConfirmationPage } from '@/pages/email-confirmation-page';
+import { EmployerDrawer } from '@/pages/employer-drawer';
 import { EmployersPage } from '@/pages/employers-page';
+import { EntitlementDrawer } from '@/pages/entitlement-drawer';
 import { EntitlementsPage } from '@/pages/entitlements-page';
 import { ExportPage } from '@/pages/export-page';
 import { ForgottenPasswordPage } from '@/pages/forgotten-password-page';
@@ -38,15 +42,56 @@ export const routes: RouteObject[] = [
     Component: SessionGate,
     children: [
       { path: '/', Component: HomePage },
-      { path: calendarPath, Component: CalendarPage },
-      { path: contractsPath, Component: ContractsPage },
-      { path: newContractPath, Component: ContractPage },
+      // A drawer is a child of the page that it covers.
+      {
+        path: calendarPath,
+        Component: CalendarPage,
+        children: [
+          {
+            path: `${calendarContractsPath}/nouveau`,
+            element: <ContractDrawer parent={calendarPath} />,
+          },
+          {
+            path: `${calendarContractsPath}/:id`,
+            element: <ContractDrawer parent={calendarPath} />,
+          },
+          {
+            path: `${calendarPeriodsPath}/:id`,
+            element: <CreditedPeriodDrawer parent={calendarPath} />,
+          },
+        ],
+      },
+      {
+        path: contractsPath,
+        Component: ContractsPage,
+        children: [
+          { path: newContractPath, element: <ContractDrawer parent={contractsPath} /> },
+          { path: `${contractsPath}/:id`, element: <ContractDrawer parent={contractsPath} /> },
+        ],
+      },
       { path: paymentsPath, Component: PaymentsPage },
-      { path: creditedPeriodsPath, Component: CreditedPeriodsPage },
-      { path: entitlementsPath, Component: EntitlementsPage },
+      {
+        path: creditedPeriodsPath,
+        Component: CreditedPeriodsPage,
+        children: ['nouvelle', ':id'].map((path) => ({
+          path,
+          element: <CreditedPeriodDrawer parent={creditedPeriodsPath} />,
+        })),
+      },
+      {
+        path: entitlementsPath,
+        Component: EntitlementsPage,
+        children: ['nouveau', ':id'].map((path) => ({ path, Component: EntitlementDrawer })),
+      },
       { path: exportPath, Component: ExportPage },
-      { path: `${contractsPath}/:id`, Component: ContractPage },
-      { path: '/employeurs', Component: EmployersPage },
+      {
+        path: employersPath,
+        Component: EmployersPage,
+        children: [newEmployerPath, `${employersPath}/:id`].map((path) => ({
+          path,
+          Component: EmployerDrawer,
+        })),
+      },
       { path: '/reglages', Component: SettingsPage },
       { path: '/administration', Component: AdminPage },
       // Requires to be signed in: whoever only holds the link confirms nothing.

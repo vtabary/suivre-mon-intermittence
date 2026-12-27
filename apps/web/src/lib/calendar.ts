@@ -6,16 +6,14 @@ import {
   type Contract,
   type CreditedPeriod,
 } from '@smi/schemas';
-import { newContractPath } from '@/lib/contracts';
-import { creditedPeriodsPath } from '@/lib/credited-periods';
 import type { ContractEntry } from '@/lib/payments';
 
 export const calendarPath = '/calendrier';
 
 /** Names of the parameters in the addresses. */
 export const calendarParams = { month: 'mois', year: 'annee' };
-/** In the address of a contract: month of the calendar to go back to, and day of a new contract. */
-const contractParams = { month: 'calendrier', date: 'date' };
+/** In the address of a new contract: its day. */
+const dateParam = 'date';
 
 /** Month of a civil date, formatted as YYYY-MM. */
 export const monthOf = (date: string) => date.slice(0, 7);
@@ -72,34 +70,32 @@ export const yearAddress = (year: string) => ({
   search: `?${calendarParams.year}=${year}`,
 });
 
-/** Address of a new contract on a day, which then goes back to the calendar. */
+/** Addresses of the drawers that open over a month of the calendar. */
+export const calendarContractsPath = `${calendarPath}/contrats`;
+export const calendarPeriodsPath = `${calendarPath}/periodes`;
+
 export const newContractAddress = (date: string) => ({
-  pathname: newContractPath,
-  search: `?${contractParams.date}=${date}&${contractParams.month}=${monthOf(date)}`,
+  pathname: `${calendarContractsPath}/nouveau`,
+  search: `${monthAddress(monthOf(date)).search}&${dateParam}=${date}`,
 });
-
-/** Part of the address of a contract that makes it go back to the calendar. */
-export const returnToMonth = (month: string) => `?${contractParams.month}=${month}`;
-
-/** Reads what the calendar wrote in the address of a contract. */
-export const readContractParams = (params: URLSearchParams) => ({
-  month: readMonth(params.get(contractParams.month)),
-  date: readDate(params.get(contractParams.date) ?? ''),
+export const contractAddress = (id: string, month: string) => ({
+  pathname: `${calendarContractsPath}/${encodeURIComponent(id)}`,
+  search: monthAddress(month).search,
 });
-
-/** In the address of the periods: the one to change. */
-const periodParam = 'periode';
-
-/** Address of a period to change, which then goes back to the calendar. */
 export const periodAddress = (id: string, month: string) => ({
-  pathname: creditedPeriodsPath,
-  search: `?${new URLSearchParams({ [periodParam]: id, [contractParams.month]: month }).toString()}`,
+  pathname: `${calendarPeriodsPath}/${encodeURIComponent(id)}`,
+  search: monthAddress(month).search,
 });
 
-export const readPeriodParams = (params: URLSearchParams) => ({
-  id: params.get(periodParam),
-  month: readMonth(params.get(contractParams.month)),
-});
+/** Reads the day of a new contract. */
+export const readNewDate = (params: URLSearchParams) => readDate(params.get(dateParam) ?? '');
+
+/** Rest of the address, which belongs to the page below. */
+export function withoutNewDate(params: URLSearchParams): string {
+  const kept = new URLSearchParams(params);
+  kept.delete(dateParam);
+  return kept.size === 0 ? '' : `?${kept.toString()}`;
+}
 
 /** What a day of the calendar shows. */
 export interface CalendarDay {

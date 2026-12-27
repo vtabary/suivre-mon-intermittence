@@ -4,22 +4,23 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   // Every test project uses the same account.
   const employer = `Festival ${testInfo.project.name}`;
   await page.goto('/employeurs');
+  await page.getByRole('link', { name: 'Ajouter un employeur' }).click();
   await page.getByLabel('Nom').fill(employer);
   await page.getByRole('button', { name: 'Ajouter' }).click();
-  await expect(page.getByText(`${employer} a été ajouté.`)).toBeVisible();
+  await expect(page.getByRole('link', { name: `Modifier ${employer}` })).toBeVisible();
 
   await page.getByRole('link', { name: 'Contrats' }).click();
   await page.getByRole('link', { name: 'Ajouter un contrat' }).click();
   await choose(page, 'Employeur', employer);
-  await page.getByLabel('Libellé').fill('L’École des femmes');
+  const drawer = page.getByRole('dialog', { name: /un contrat|le contrat/ });
+  await drawer.getByLabel('Libellé').fill('L’École des femmes');
   await choose(page, 'Annexe', 'Annexe 10 (artistes)');
   await page.getByRole('textbox', { name: 'Début du contrat' }).fill('2026-06-01');
   await expect(page.getByLabel('Date', { exact: true })).toHaveValue('01/06/2026');
   await page.getByLabel('Brut en euros').fill('150,50');
   // The form fits the width of the screen.
-  expect(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(
-    true,
-  );
+  const fitsWidth = `[document.documentElement, ...document.querySelectorAll('[role=dialog] > header + div')].every((one) => one.scrollWidth <= one.clientWidth)`;
+  expect(await page.evaluate(fitsWidth)).toBe(true);
   await page.getByRole('button', { name: 'Enregistrer le contrat' }).click();
 
   const item = page.getByLabel('Vos contrats').getByRole('listitem').filter({ hasText: employer });
@@ -61,19 +62,25 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await page.reload();
   await expect(item).toContainText('1 cachet · 7,5 h · brut à compléter');
 
+  // Going back closes the drawer, and a click beside it does not.
+  await item.getByRole('link', { name: 'Modifier' }).click();
+  await expect(drawer).toBeVisible();
+  await page.mouse.click(5, 5);
+  await expect(drawer).toBeVisible();
+  await page.goBack();
+  await expect(drawer).toBeHidden();
+  await expect(page).toHaveURL('/contrats');
+
   // Several dates at once, in the calendar.
   await item.getByRole('link', { name: 'Modifier' }).click();
   await page.getByRole('textbox', { name: 'Fin du contrat' }).fill('2026-06-30');
   await page.getByRole('button', { name: 'Dupliquer : Date 1' }).click();
-  const calendar = page.getByRole('dialog');
+  const calendar = page.getByRole('dialog', { name: 'Dupliquer : Date 1' });
   await calendar.getByRole('button', { name: /12 juin 2026/ }).click();
   await calendar.getByRole('button', { name: /20 juin 2026/ }).click();
   // The calendar fits the width of the screen.
-  expect(
-    await page.evaluate(
-      `[...document.querySelectorAll('[role=dialog]')].every((one) => one.scrollWidth <= one.clientWidth)`,
-    ),
-  ).toBe(true);
+  const box = `document.querySelector('[data-slot=dialog-content]')`;
+  expect(await page.evaluate(`${box}.scrollWidth <= ${box}.clientWidth`)).toBe(true);
   await calendar.getByRole('button', { name: 'Ajouter 2 dates' }).click();
   await expect(calendar).toBeHidden();
   await expect(page.getByRole('group', { name: 'Date 4' })).toBeVisible();

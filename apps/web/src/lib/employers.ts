@@ -2,6 +2,9 @@ import { employerSchema, employersSchema, type EmployerRequest } from '@smi/sche
 import { queryOptions } from '@tanstack/react-query';
 import { send, sendAndRead } from '@/lib/api';
 
+export const employersPath = '/employeurs';
+export const newEmployerPath = `${employersPath}/nouveau`;
+
 export const employersQuery = queryOptions({
   queryKey: ['employers'],
   queryFn: ({ signal }) => sendAndRead(employersSchema, '/api/employers', { signal }),

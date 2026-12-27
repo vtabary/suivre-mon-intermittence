@@ -1,30 +1,30 @@
 import type { Employer } from '@smi/schemas';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Link, Outlet } from 'react-router';
 import { DeletionButton } from '@/components/deletion-button';
-import { EmployerForm } from '@/components/employer-form';
 import { FormError } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
-import { deleteEmployer, employersQuery, formatSiret } from '@/lib/employers';
+import {
+  deleteEmployer,
+  employersPath,
+  employersQuery,
+  formatSiret,
+  newEmployerPath,
+} from '@/lib/employers';
 
 export function EmployersPage() {
   const { data: employers, error } = useQuery(employersQuery);
   return (
     <Page title="Employeurs">
       <div className="grid gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>Ajouter un employeur</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <EmployerForm />
-          </CardContent>
-        </Card>
+        <Button asChild size="lg" className="justify-self-start">
+          <Link to={newEmployerPath} preventScrollReset>
+            Ajouter un employeur
+          </Link>
+        </Button>
         <Card>
           <CardHeader>
             <CardTitle>
@@ -46,24 +46,14 @@ export function EmployersPage() {
           </CardContent>
         </Card>
       </div>
+      <Outlet />
     </Page>
   );
 }
 
 function EmployerItem({ employer }: { employer: Employer }) {
   const client = useQueryClient();
-  const [editing, setEditing] = useState(false);
   const { id, name, siret } = employer;
-  if (editing) {
-    const close = () => {
-      setEditing(false);
-    };
-    return (
-      <li className="py-4">
-        <EmployerForm employer={employer} onSaved={close} onCancel={close} />
-      </li>
-    );
-  }
   return (
     <li className="flex min-h-16 flex-wrap items-center justify-between gap-4 py-2">
       <div className="min-w-0">
@@ -71,15 +61,10 @@ function EmployerItem({ employer }: { employer: Employer }) {
         {siret && <p className="text-sm text-muted-foreground">SIRET {formatSiret(siret)}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          size="lg"
-          aria-label={`Modifier ${name}`}
-          onClick={() => {
-            setEditing(true);
-          }}
-        >
-          Modifier
+        <Button asChild variant="outline" size="lg">
+          <Link to={`${employersPath}/${id}`} preventScrollReset aria-label={`Modifier ${name}`}>
+            Modifier
+          </Link>
         </Button>
         <DeletionButton
           label={`Supprimer ${name}`}

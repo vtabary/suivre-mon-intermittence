@@ -9,9 +9,8 @@ import {
 } from '@smi/rules';
 import type { Entitlement } from '@smi/schemas';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Link, Outlet } from 'react-router';
 import { DeletionButton } from '@/components/deletion-button';
-import { EntitlementForm } from '@/components/entitlement-form';
 import { FormError } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,7 +19,12 @@ import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
 import { annexeLabels } from '@/lib/contracts';
 import { formatPeriod, today } from '@/lib/date';
-import { currentEntitlement, deleteEntitlement, entitlementsQuery } from '@/lib/entitlements';
+import {
+  currentEntitlement,
+  deleteEntitlement,
+  entitlementsPath,
+  entitlementsQuery,
+} from '@/lib/entitlements';
 import { formatCents } from '@/lib/number';
 
 export function EntitlementsPage() {
@@ -35,16 +39,11 @@ export function EntitlementsPage() {
           dix dernières années sont utiles aussi : cinq ouvertures donnent l’ancienneté exigée par
           la clause de rattrapage.
         </p>
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>Ajouter un droit</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <EntitlementForm />
-          </CardContent>
-        </Card>
+        <Button asChild size="lg" className="justify-self-start">
+          <Link to={`${entitlementsPath}/nouveau`} preventScrollReset>
+            Ajouter un droit
+          </Link>
+        </Button>
         <Card>
           <CardHeader>
             <CardTitle>
@@ -71,6 +70,7 @@ export function EntitlementsPage() {
         </Card>
         <EntitlementRules />
       </div>
+      <Outlet />
     </Page>
   );
 }
@@ -131,17 +131,6 @@ interface EntitlementItemProps {
 
 function EntitlementItem({ entitlement, isCurrent }: EntitlementItemProps) {
   const client = useQueryClient();
-  const [editing, setEditing] = useState(false);
-  if (editing) {
-    const close = () => {
-      setEditing(false);
-    };
-    return (
-      <li className="py-4">
-        <EntitlementForm entitlement={entitlement} onSaved={close} onCancel={close} />
-      </li>
-    );
-  }
   const { annexe, contractEndDate, anniversaryDate, dailyAllowanceCents } = entitlement;
   const name = `${annexeLabels[annexe]}, fin de contrat le ${formatDate(contractEndDate)}`;
   return (
@@ -159,15 +148,14 @@ function EntitlementItem({ entitlement, isCurrent }: EntitlementItemProps) {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          size="lg"
-          aria-label={`Modifier : ${name}`}
-          onClick={() => {
-            setEditing(true);
-          }}
-        >
-          Modifier
+        <Button asChild variant="outline" size="lg">
+          <Link
+            to={`${entitlementsPath}/${entitlement.id}`}
+            preventScrollReset
+            aria-label={`Modifier : ${name}`}
+          >
+            Modifier
+          </Link>
         </Button>
         <DeletionButton
           label="Supprimer le droit"

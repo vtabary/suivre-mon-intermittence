@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { Field, FormError, SelectField } from '@/components/form';
 import { Hint } from '@/components/hint';
+import type { Close } from '@/components/form-drawer';
 import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/api';
 import { annexeLabels } from '@/lib/contracts';
@@ -45,11 +46,10 @@ const usualAnniversary = (contractEndDate: string) =>
 interface EntitlementFormProps {
   /** Rights to change. Without them, the form adds some. */
   entitlement?: Entitlement;
-  onSaved?: () => void;
-  onCancel?: () => void;
+  onClose: Close;
 }
 
-export function EntitlementForm({ entitlement, onSaved, onCancel }: EntitlementFormProps) {
+export function EntitlementForm({ entitlement, onClose }: EntitlementFormProps) {
   const client = useQueryClient();
   const [draft, setDraft] = useState(() => (entitlement ? toDraft(entitlement) : emptyDraft));
   // The anniversary is deduced from the end of the contract, unless the notification differs.
@@ -59,14 +59,12 @@ export function EntitlementForm({ entitlement, onSaved, onCancel }: EntitlementF
       entitlement.anniversaryDate !== usualAnniversary(entitlement.contractEndDate),
   );
   const [problem, setProblem] = useState<string>();
-  const { mutate, isPending, data, error } = useMutation({
+  const { mutate, isPending, error } = useMutation({
     mutationFn: (body: EntitlementRequest) =>
       entitlement ? updateEntitlement(entitlement.id, body) : createEntitlement(body),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: entitlementsQuery.queryKey });
-      setDraft(emptyDraft);
-      setHasOwnAnniversary(false);
-      onSaved?.();
+      await onClose();
     },
   });
   const change = (changes: Partial<EntitlementDraft>) => {
@@ -171,16 +169,13 @@ export function EntitlementForm({ entitlement, onSaved, onCancel }: EntitlementF
       />
       {problem !== undefined && <FormError>{problem}</FormError>}
       {problem === undefined && error && <FormError>{describeError(error)}</FormError>}
-      {problem === undefined && data && !entitlement && <p role="status">Le droit a été ajouté.</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="lg" disabled={isPending}>
           {entitlement ? 'Enregistrer' : 'Ajouter'}
         </Button>
-        {onCancel && (
-          <Button type="button" variant="outline" size="lg" onClick={onCancel}>
-            Annuler
-          </Button>
-        )}
+        <Button type="button" variant="outline" size="lg" onClick={() => void onClose()}>
+          Annuler
+        </Button>
       </div>
     </form>
   );

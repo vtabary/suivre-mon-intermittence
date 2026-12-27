@@ -2,7 +2,7 @@ import type { Contract, CreditedPeriod, Employer } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
-import { Link, useSearchParams, type To } from 'react-router';
+import { Link, Outlet, useSearchParams, type To } from 'react-router';
 import { CalendarLegend } from '@/components/calendar-marks';
 import { FormError } from '@/components/form';
 import { MonthCalendar } from '@/components/month-calendar';
@@ -51,6 +51,7 @@ export function CalendarPage() {
           !error && <Loading />
         )}
       </div>
+      <Outlet />
     </Page>
   );
 }

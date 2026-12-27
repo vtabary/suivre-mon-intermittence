@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { DuplicationButton } from '@/components/duplication-button';
 import { Field, FormError, SelectField, SwitchField } from '@/components/form';
+import type { Close } from '@/components/form-drawer';
 import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/api';
 import {
@@ -107,7 +108,7 @@ interface ContractFormProps {
   defaultAnnexe?: Annexe | undefined;
   /** Day suggested for a new contract. */
   defaultDate?: string | undefined;
-  onSaved: () => void;
+  onClose: Close;
 }
 
 export function ContractForm({
@@ -115,7 +116,7 @@ export function ContractForm({
   contract,
   defaultAnnexe = '10',
   defaultDate = '',
-  onSaved,
+  onClose,
 }: ContractFormProps) {
   const client = useQueryClient();
   const [draft, setDraft] = useState(() => ({
@@ -136,7 +137,7 @@ export function ContractForm({
       contract ? updateContract(contract.id, body) : createContract(body),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: contractsQuery.queryKey });
-      onSaved();
+      await onClose();
     },
   });
 
@@ -278,9 +279,14 @@ export function ContractForm({
       </Button>
       {problem !== undefined && <FormError>{problem}</FormError>}
       {problem === undefined && error && <FormError>{describeError(error)}</FormError>}
-      <Button type="submit" size="lg" className="justify-self-start" disabled={isPending}>
-        Enregistrer le contrat
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="lg" disabled={isPending}>
+          Enregistrer le contrat
+        </Button>
+        <Button type="button" variant="outline" size="lg" onClick={() => void onClose()}>
+          Annuler
+        </Button>
+      </div>
     </form>
   );
 }

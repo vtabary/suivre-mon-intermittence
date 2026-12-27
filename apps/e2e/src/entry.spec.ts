@@ -24,15 +24,16 @@ test('adds an employer, then changes it', async ({ page }, testInfo) => {
   const name = `Théâtre ${testInfo.project.name}`;
   await page.goto('/');
   await page.getByRole('link', { name: 'Employeurs' }).click();
+  await page.getByRole('link', { name: 'Ajouter un employeur' }).click();
   await page.getByLabel('Nom').fill(name);
   await page.getByRole('button', { name: 'Ajouter' }).click();
-  await expect(page.getByText(`${name} a été ajouté.`)).toBeVisible();
 
-  await page.getByRole('button', { name: `Modifier ${name}` }).click();
+  await page.getByRole('link', { name: `Modifier ${name}` }).click();
   const form = page.getByRole('form', { name: `Modifier ${name}` });
   await expect(form.getByLabel('Nom')).toBeFocused();
   await form.getByLabel('Nom').fill(`${name} municipal`);
   await form.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(form).toBeHidden();
   await page.reload();
   await expect(page.getByLabel('Vos employeurs').getByText(`${name} municipal`)).toBeVisible();
 });

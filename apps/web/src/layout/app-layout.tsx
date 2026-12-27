@@ -11,13 +11,14 @@ import { NavLink, Outlet, ScrollRestoration } from 'react-router';
 import { Logo } from '@/components/logo';
 import { calendarPath } from '@/lib/calendar';
 import { contractsPath } from '@/lib/contracts';
+import { employersPath } from '@/lib/employers';
 import { useAccount } from '@/lib/session';
 
 const navigation = [
   { to: '/', label: 'Accueil', icon: HouseIcon },
   { to: calendarPath, label: 'Calendrier', icon: CalendarDaysIcon },
   { to: contractsPath, label: 'Contrats', icon: FileTextIcon },
-  { to: '/employeurs', label: 'Employeurs', icon: BuildingIcon },
+  { to: employersPath, label: 'Employeurs', icon: BuildingIcon },
   { to: '/reglages', label: 'Réglages', icon: SettingsIcon },
 ];
 const adminNavigation = [

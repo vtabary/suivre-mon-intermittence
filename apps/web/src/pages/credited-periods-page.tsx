@@ -1,18 +1,15 @@
 import type { CreditedPeriod } from '@smi/schemas';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
-import { CreditedPeriodForm } from '@/components/credited-period-form';
-import { DeletionButton } from '@/components/deletion-button';
+import { useQuery } from '@tanstack/react-query';
+import { Link, Outlet } from 'react-router';
 import { FormError } from '@/components/form';
+import { PeriodDeletion } from '@/components/period-deletion';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
-import { monthAddress, readPeriodParams } from '@/lib/calendar';
 import {
   creditedPeriodsQuery,
-  deleteCreditedPeriod,
+  creditedPeriodsPath,
   periodKindLabels,
 } from '@/lib/credited-periods';
 import { formatPeriod } from '@/lib/date';
@@ -20,10 +17,6 @@ import { formatDecimal } from '@/lib/number';
 
 export function CreditedPeriodsPage() {
   const { data: periods, error } = useQuery(creditedPeriodsQuery);
-  const [params] = useSearchParams();
-  const { id, month } = readPeriodParams(params);
-  const asked = periods?.find((period) => period.id === id);
-  if (asked && month !== undefined) return <CalendarPeriod period={asked} month={month} />;
   return (
     <Page title="Absences et formations">
       <div className="grid gap-6">
@@ -33,16 +26,11 @@ export function CreditedPeriodsPage() {
           présent dans deux absences ne compte qu’une fois. Choisissez une nature pour voir ses
           règles.
         </p>
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>Ajouter une période</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <CreditedPeriodForm />
-          </CardContent>
-        </Card>
+        <Button asChild size="lg" className="justify-self-start">
+          <Link to={`${creditedPeriodsPath}/nouvelle`} preventScrollReset>
+            Ajouter une période
+          </Link>
+        </Button>
         <Card>
           <CardHeader>
             <CardTitle>
@@ -64,67 +52,12 @@ export function CreditedPeriodsPage() {
           </CardContent>
         </Card>
       </div>
+      <Outlet />
     </Page>
-  );
-}
-
-/** Period opened from a month of the calendar, which comes back once it is changed. */
-function CalendarPeriod({ period, month }: { period: CreditedPeriod; month: string }) {
-  const navigate = useNavigate();
-  const address = monthAddress(month);
-  return (
-    <Page title="Modifier la période">
-      <div className="grid gap-6">
-        <Button asChild variant="outline" size="lg" className="justify-self-start">
-          <Link to={address}>Retour au calendrier</Link>
-        </Button>
-        <Card>
-          <CardContent>
-            <CreditedPeriodForm period={period} onSaved={() => void navigate(address)} />
-          </CardContent>
-        </Card>
-        <PeriodDeletion period={period} onLeave={() => navigate(address)} />
-      </div>
-    </Page>
-  );
-}
-
-interface PeriodDeletionProps {
-  period: CreditedPeriod;
-  shortLabel?: string;
-  /** Leaves a page that no longer exists once the list is up to date. */
-  onLeave?: () => void | Promise<void>;
-}
-
-function PeriodDeletion({ period, onLeave, ...props }: PeriodDeletionProps) {
-  const client = useQueryClient();
-  const dates = formatPeriod(period.startDate, period.endDate);
-  return (
-    <DeletionButton
-      label="Supprimer la période"
-      description={`${periodKindLabels[period.kind]}, ${dates} : cette période sera supprimée définitivement.`}
-      onDelete={() => deleteCreditedPeriod(period.id)}
-      onDeleted={async () => {
-        await onLeave?.();
-        await client.invalidateQueries({ queryKey: creditedPeriodsQuery.queryKey });
-      }}
-      {...props}
-    />
   );
 }
 
 function PeriodItem({ period }: { period: CreditedPeriod }) {
-  const [editing, setEditing] = useState(false);
-  if (editing) {
-    const close = () => {
-      setEditing(false);
-    };
-    return (
-      <li className="py-4">
-        <CreditedPeriodForm period={period} onSaved={close} onCancel={close} />
-      </li>
-    );
-  }
   const kind = periodKindLabels[period.kind];
   const dates = formatPeriod(period.startDate, period.endDate);
   return (
@@ -137,15 +70,14 @@ function PeriodItem({ period }: { period: CreditedPeriod }) {
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          size="lg"
-          aria-label={`Modifier : ${kind}, ${dates}`}
-          onClick={() => {
-            setEditing(true);
-          }}
-        >
-          Modifier
+        <Button asChild variant="outline" size="lg">
+          <Link
+            to={`${creditedPeriodsPath}/${period.id}`}
+            preventScrollReset
+            aria-label={`Modifier : ${kind}, ${dates}`}
+          >
+            Modifier
+          </Link>
         </Button>
         <PeriodDeletion period={period} shortLabel="Supprimer" />
       </div>

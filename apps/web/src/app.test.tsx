@@ -87,6 +87,12 @@ async function choose(label: string, option: string) {
   await userEvent.click(screen.getByRole('option', { name: option }));
 }
 
+/** The drawer slides out before the page below can be used again. */
+const waitForDrawerToClose = () =>
+  waitFor(() => {
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
 /** Answers the dialog that a deletion opens. */
 const confirmDeletion = () =>
   userEvent.click(
@@ -324,6 +330,7 @@ describe('employers', () => {
       return Response.json(theatre, { status: 201 });
     };
     renderApp('/employeurs');
+    await userEvent.click(await screen.findByRole('link', { name: 'Ajouter un employeur' }));
     expect(await screen.findByText('Aucun employeur pour le moment.')).toBeDefined();
     const name = screen.getByLabelText<HTMLInputElement>('Nom');
     const siret = screen.getByLabelText('SIRET (facultatif)');
@@ -335,8 +342,7 @@ describe('employers', () => {
     await userEvent.type(siret, '{Backspace}4');
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
     expect(await screen.findByText('SIRET 732 829 320 00074')).toBeDefined();
-    expect(screen.getByText('Théâtre a été ajouté.')).toBeDefined();
-    expect(name.value).toBe('');
+    await waitForDrawerToClose();
     expect(sentBody('POST /api/employers')).toEqual({ name: 'Théâtre', siret: theatre.siret });
   });
 
@@ -345,8 +351,8 @@ describe('employers', () => {
     answers['GET /api/employers'] = () => Response.json(employers);
     answers['PUT /api/employers/a'] = refuse(409, 'SIRET_ALREADY_USED');
     renderApp('/employeurs');
-    await userEvent.click(await screen.findByRole('button', { name: 'Modifier Théâtre' }));
-    const form = within(screen.getByRole('form', { name: 'Modifier Théâtre' }));
+    await userEvent.click(await screen.findByRole('link', { name: 'Modifier Théâtre' }));
+    const form = within(await screen.findByRole('form', { name: 'Modifier Théâtre' }));
     await userEvent.type(form.getByLabelText('Nom'), ' municipal');
     await userEvent.click(form.getByRole('button', { name: 'Enregistrer' }));
     expect((await form.findByRole('alert')).textContent).toContain('déjà ce numéro SIRET');
@@ -357,7 +363,7 @@ describe('employers', () => {
       return Response.json(changed);
     };
     await userEvent.click(form.getByRole('button', { name: 'Enregistrer' }));
-    expect(await screen.findByRole('button', { name: 'Modifier Théâtre municipal' })).toBeDefined();
+    expect(await screen.findByRole('link', { name: 'Modifier Théâtre municipal' })).toBeDefined();
     expect(sentBody('PUT /api/employers/a')).toEqual({
       name: 'Théâtre municipal',
       siret: theatre.siret,
@@ -367,9 +373,16 @@ describe('employers', () => {
   it('leaves one unchanged when the form is cancelled', async () => {
     answers['GET /api/employers'] = () => Response.json([theatre]);
     renderApp('/employeurs');
-    await userEvent.click(await screen.findByRole('button', { name: 'Modifier Théâtre' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-    expect(screen.getByRole('button', { name: 'Modifier Théâtre' })).toBeDefined();
+    await userEvent.click(await screen.findByRole('link', { name: 'Modifier Théâtre' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
+    await waitForDrawerToClose();
+    const opener = screen.getByRole('link', { name: 'Modifier Théâtre' });
+    expect(document.activeElement).toBe(opener);
+    // The drawer also closes with the keyboard.
+    await userEvent.click(opener);
+    await screen.findByRole('dialog', { name: 'Modifier l’employeur' });
+    await userEvent.keyboard('{Escape}');
+    await waitForDrawerToClose();
   });
 
   it('deletes one once confirmed, unless a contract uses it', async () => {
@@ -421,6 +434,7 @@ describe('credited periods', () => {
     renderApp('/contrats');
     await userEvent.click(await screen.findByRole('link', { name: 'Absences et formations' }));
     expect(await screen.findByText('Aucune période pour le moment.')).toBeDefined();
+    await userEvent.click(screen.getByRole('link', { name: 'Ajouter une période' }));
     await choose('Nature', 'Maternité');
     expect(screen.getByText(/5 h par jour/)).toBeDefined();
     expect(screen.queryByLabelText('Heures')).toBeNull();
@@ -439,7 +453,6 @@ describe('credited periods', () => {
     const list = await screen.findByRole('list', { name: 'Vos périodes' });
     expect(list.textContent).toContain('32,5 h');
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByLabelText<HTMLInputElement>('Premier jour').value).toBe('');
     expect(sentBody('POST /api/credited-periods')).toEqual({
       kind: 'training',
       startDate: '2026-09-01',
@@ -452,13 +465,13 @@ describe('credited periods', () => {
     answers['GET /api/credited-periods'] = () => Response.json([training]);
     answers['PUT /api/credited-periods/a'] = () => Response.json(training);
     renderApp('/contrats/absences');
-    await userEvent.click(await screen.findByRole('button', { name: /^Modifier : Formation/ }));
-    const form = within(screen.getByRole('form', { name: 'Modifier la période' }));
+    await userEvent.click(await screen.findByRole('link', { name: /^Modifier : Formation/ }));
+    const form = within(await screen.findByRole('form', { name: 'Modifier la période' }));
     expect(form.getByLabelText<HTMLInputElement>('Heures').value).toBe('32,5');
     await userEvent.click(form.getByRole('combobox', { name: 'Nature' }));
     await userEvent.click(screen.getByRole('option', { name: 'Adoption' }));
     await userEvent.click(form.getByRole('button', { name: 'Enregistrer' }));
-    expect(await screen.findByRole('button', { name: /^Modifier : Formation/ })).toBeDefined();
+    expect(await screen.findByRole('link', { name: /^Modifier : Formation/ })).toBeDefined();
     expect(sentBody('PUT /api/credited-periods/a')).toEqual({
       kind: 'adoption',
       startDate: '2026-09-01',
@@ -507,6 +520,7 @@ describe('entitlements', () => {
     expect(await screen.findByText('Aucun droit pour le moment.')).toBeDefined();
     expect(screen.getByText(/par exemple 549 h sur 395 jours/)).toBeDefined();
     expect(screen.getByText(/de 338 à 506 h/)).toBeDefined();
+    await userEvent.click(screen.getByRole('link', { name: 'Ajouter un droit' }));
     await choose('Annexe', 'Annexe 10 (artistes)');
     setDate('Fin de contrat retenue', '2025-03-10');
     expect(screen.getByText('Date anniversaire : 10 mars 2026')).toBeDefined();
@@ -530,7 +544,7 @@ describe('entitlements', () => {
 
   it('keep the anniversary that was typed, and explain a refusal', async () => {
     answers['POST /api/entitlements'] = refuse(409, 'ENTITLEMENT_ALREADY_EXISTS');
-    renderApp('/contrats/droits');
+    renderApp('/contrats/droits/nouveau');
     await choose('Annexe', 'Annexe 8 (techniciens)');
     setDate('Fin de contrat retenue', '2025-03-10');
     await userEvent.click(screen.getByRole('button', { name: 'Modifier la date anniversaire' }));
@@ -558,20 +572,19 @@ describe('entitlements', () => {
       'listitem',
     );
     expect(items.map((item) => item.textContent.includes('En cours'))).toEqual([true, false]);
-    await userEvent.click(screen.getByRole('button', { name: /^Modifier : .* 15 mars 2025$/ }));
-    const form = within(screen.getByRole('form', { name: 'Modifier le droit' }));
+    await userEvent.click(screen.getByRole('link', { name: /^Modifier : .* 15 mars 2025$/ }));
+    const form = within(await screen.findByRole('form', { name: 'Modifier le droit' }));
     // It is only a field when it differs from the usual one.
     expect(form.queryByLabelText('Date anniversaire')).toBeNull();
     await userEvent.clear(form.getByLabelText(/^Allocation/));
     await userEvent.click(form.getByRole('button', { name: 'Enregistrer' }));
-    await waitFor(() => {
-      expect(screen.queryByRole('form', { name: 'Modifier le droit' })).toBeNull();
-    });
+    await waitForDrawerToClose();
     expect(sentBody(`PUT /api/entitlements/${id}`)).toEqual({
       ...values,
       dailyAllowanceCents: null,
     });
-    await userEvent.click(screen.getByRole('button', { name: /^Modifier : .* 10 janv. 2026$/ }));
+    await userEvent.click(screen.getByRole('link', { name: /^Modifier : .* 10 janv. 2026$/ }));
+    await screen.findByRole('dialog');
     expect(field('Date anniversaire').value).toBe('10/01/2099');
   });
 
@@ -628,7 +641,7 @@ describe('contracts', () => {
     answers['GET /api/employers'] = () => Response.json([]);
     renderApp('/contrats/nouveau');
     await userEvent.click(await screen.findByRole('link', { name: 'Ajouter un employeur' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Employeurs' })).toBeDefined();
+    expect(await screen.findByRole('dialog', { name: 'Ajouter un employeur' })).toBeDefined();
   });
 
   it('adds one, whose dates follow its start', async () => {
@@ -675,7 +688,9 @@ describe('contracts', () => {
     const lastEntered = { ...contract, annexe: '8', createdAt: '2026-12-24T10:00:00.000Z' };
     answers['GET /api/contracts'] = () => Response.json([latest, lastEntered]);
     renderApp('/contrats/nouveau');
-    expect((await screen.findByLabelText('Annexe')).textContent).toBe('Annexe 8 (techniciens)');
+    expect((await screen.findByRole('combobox', { name: 'Annexe' })).textContent).toBe(
+      'Annexe 8 (techniciens)',
+    );
     // Only annexe 10 has cachets paid by the day.
     expect(screen.queryByLabelText('Déclaration')).toBeNull();
     expect(screen.getByLabelText('Heures')).toBeDefined();
@@ -889,7 +904,8 @@ describe('contracts', () => {
       await userEvent.click(await screen.findByRole('link', { name: /Modifier Théâtre/ }));
       await screen.findByLabelText('Début du contrat');
       await save();
-      expect(await screen.findByText('1 sur 2 contrats')).toBeDefined();
+      await waitForDrawerToClose();
+      expect(screen.getByText('1 sur 2 contrats')).toBeDefined();
       expect(field('Employeur').textContent).toBe('Théâtre');
       expect(field('À partir du').value).toBe('02/06/2026');
     });
@@ -1086,7 +1102,7 @@ describe('contracts', () => {
       expect(dialog.getByText('Terminé')).toBeDefined();
       await userEvent.click(dialog.getByRole('link', { name: /^Modifier Théâtre/ }));
       expect(await screen.findByLabelText('Début du contrat')).toBeDefined();
-      await userEvent.click(screen.getByRole('link', { name: 'Retour au calendrier' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
       expect(await screen.findByRole('heading', { name: 'juin 2026' })).toBeDefined();
     });
 
@@ -1129,7 +1145,7 @@ describe('contracts', () => {
       const dialog = within(screen.getByRole('dialog'));
       expect(dialog.getByText('Aucune date saisie ce jour.')).toBeDefined();
       await userEvent.click(dialog.getByRole('link', { name: 'Modifier Maternité' }));
-      expect(await screen.findByRole('link', { name: 'Retour au calendrier' })).toBeDefined();
+      expect(await screen.findByRole('dialog', { name: 'Modifier la période' })).toBeDefined();
       await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
       expect(await screen.findByRole('heading', { name: 'juin 2026' })).toBeDefined();
     });
@@ -1182,7 +1198,7 @@ describe('contracts', () => {
 
   it('explains that one does not exist', async () => {
     renderApp('/contrats/unknown');
-    expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeDefined();
+    expect(await screen.findByText('Cet élément n’existe pas, ou a été supprimé.')).toBeDefined();
   });
 });
 
