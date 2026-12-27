@@ -1,0 +1,129 @@
+import {
+  DAILY_CACHET_HOURS,
+  daysInPeriod,
+  EXTENSION_DAYS,
+  EXTENSION_HOURS,
+  REFERENCE_PERIOD_DAYS,
+  REQUIRED_HOURS,
+  type Career,
+  type HoursCount,
+  type MonthHours,
+  type Period,
+  type RightsSearch,
+} from '@smi/rules';
+import {
+  countDays,
+  type Contract,
+  type CreditedPeriod,
+  type Entitlement,
+  type Profile,
+} from '@smi/schemas';
+import { formatPeriod } from '@/lib/date';
+import { formatDecimal } from '@/lib/number';
+import { plural } from '@/lib/payments';
+
+interface CareerData {
+  contracts: Contract[];
+  periods: CreditedPeriod[];
+  entitlements: Entitlement[];
+  profile: Profile;
+}
+
+/** Gives the rules what was entered. The contracts of the general scheme do not count. */
+export function toCareer({ contracts, periods, entitlements, profile }: CareerData): Career {
+  const career: Required<Career> = {
+    works: [],
+    contracts: [],
+    teaching: [],
+    trainings: [],
+    absences: [],
+    openings: entitlements.map(({ contractEndDate }) => contractEndDate),
+    birthDate: profile.birthDate,
+  };
+
+  for (const { annexe, employerId, startDate, endDate, entries } of contracts) {
+    if (annexe === 'general') continue;
+    if (annexe !== 'teaching') career.contracts.push({ start: startDate, end: endDate });
+    for (const { date, hours } of entries) {
+      const day = { date, contractEnd: endDate };
+      if (annexe === 'teaching') {
+        career.teaching.push({ ...day, hours: hours ?? 0 });
+      } else if (hours === null) {
+        // Only a cachet of annexe 10 has no hours of its own.
+        career.works.push({ ...day, employerId, annexe: 10, basis: 'day' });
+      } else {
+        const own = annexe === '8' ? 8 : 10;
+        career.works.push({ ...day, employerId, annexe: own, basis: 'hours', hours });
+      }
+    }
+  }
+  for (const { kind, startDate: start, endDate: end, hours } of periods) {
+    if (kind === 'training') career.trainings.push({ start, end, hours: hours ?? 0 });
+    else career.absences.push({ kind, start, end });
+  }
+  return career;
+}
+
+export const formatHours = (hours: number) => `${formatDecimal(hours)} h`;
+export const formatDate = (date: string) => formatPeriod(date, date);
+
+const neutralizedCount = ({ start, end, neutralizedDays }: Period, month = '') =>
+  [...(neutralizedDays ?? [])].filter((day) => day >= start && day <= end && day.startsWith(month))
+    .length;
+
+/** Tells why the hours are searched over these days. */
+export function explainPeriod({ period, requiredHours }: RightsSearch, openings: string[]) {
+  const steps = (requiredHours - REQUIRED_HOURS) / EXTENSION_HOURS;
+  const sickDays = neutralizedCount(period);
+  const isCut = openings.some((opening) => countDays(opening, period.start) === 2);
+  return [
+    `Elle se termine à la fin d’un contrat d’annexe 8 ou 10 et couvre ${String(REFERENCE_PERIOD_DAYS)} jours au plus, sauf exception ci-dessous.`,
+    isCut &&
+      'Elle commence au lendemain de la fin de contrat retenue pour votre droit précédent : les heures déjà utilisées ne comptent plus.',
+    sickDays > 0 &&
+      `Elle est allongée par ${plural(sickDays, 'jour', 'jours')} de maladie entre deux contrats.`,
+    steps > 0 &&
+      `Elle est allongée de ${String(steps * EXTENSION_DAYS)} jours au plus, car il manquait des heures : ${formatHours(requiredHours)} sont exigées au lieu de ${String(REQUIRED_HOURS)}.`,
+  ].filter((line) => line !== false);
+}
+
+/** Tells why the cap of a month differs from the usual one, and what the cap leaves out. */
+export function explainMonth(
+  { month, workedHours, cap, wholeMonthCap, hours }: MonthHours,
+  period: Period,
+  { capAnnexe }: Pick<HoursCount, 'capAnnexe'>,
+): string[] {
+  const lines: string[] = [];
+  if (cap !== wholeMonthCap) {
+    const { count } = daysInPeriod(month, period);
+    const sickDays = neutralizedCount(period, month);
+    const isWhole = (bounds: Period) => daysInPeriod(month, bounds).isWholeMonth;
+    const reasons = [
+      !isWhole({ start: period.start, end: `${month}-31` }) &&
+        `la période commence le ${formatDate(period.start)}`,
+      !isWhole({ start: `${month}-01`, end: period.end }) &&
+        `la période s’arrête le ${formatDate(period.end)}`,
+      sickDays > 0 &&
+        `${plural(sickDays, 'jour', 'jours')} de maladie entre deux contrats ${sickDays > 1 ? 'sont retirés' : 'est retiré'}`,
+    ]
+      .filter((reason) => reason !== false)
+      .join(', ');
+    const covered = plural(count, 'jour couvert', 'jours couverts');
+    const isCachets = capAnnexe === 10;
+    const whole = isCachets ? wholeMonthCap / DAILY_CACHET_HOURS : wholeMonthCap;
+    const reduced = isCachets
+      ? `${plural(cap / DAILY_CACHET_HOURS, 'cachet', 'cachets')} (${formatHours(cap)})`
+      : formatHours(cap);
+    const wholeText = isCachets ? String(whole) : formatHours(whole);
+    const exact = formatDecimal((whole * count) / 20.8);
+    const rounding = isCachets ? `, arrondi à ${String(cap / DAILY_CACHET_HOURS)}` : '';
+    lines.push(
+      `${reasons.charAt(0).toUpperCase()}${reasons.slice(1)} : ${covered}, donc ${reduced} au plus au lieu de ${wholeText}.`,
+      `Calcul : ${formatDecimal(whole)} ÷ 20,8 × ${plural(count, 'jour', 'jours')} = ${exact}${rounding}.`,
+    );
+  }
+  if (workedHours > hours) {
+    lines.push(`${formatHours(workedHours - hours)} au-delà du plafond ne comptent pas.`);
+  }
+  return lines;
+}

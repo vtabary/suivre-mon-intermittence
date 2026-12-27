@@ -83,7 +83,17 @@ describe('indexDays', () => {
     endDate: '2026-06-13',
     hours: null,
   };
-  const dayOf = indexDays([contract], listEntries([contract], '2026-06-11'), [period]);
+  const dayOf = indexDays(
+    [contract],
+    listEntries([contract], '2026-06-11'),
+    [period],
+    '2026-06-14',
+  );
+
+  it('marks the anniversary', () => {
+    expect(dayOf('2026-06-14').isAnniversary).toBe(true);
+    expect(dayOf('2026-06-13').isAnniversary).toBe(false);
+  });
 
   it.each([
     ['2026-06-09', 0, 0, 0],

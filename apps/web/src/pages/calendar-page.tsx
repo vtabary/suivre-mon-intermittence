@@ -30,6 +30,7 @@ import { contractsQuery, summarizeWork } from '@/lib/contracts';
 import { creditedPeriodsQuery } from '@/lib/credited-periods';
 import { formatMonth, today } from '@/lib/date';
 import { employersQuery } from '@/lib/employers';
+import { entitlementsQuery } from '@/lib/entitlements';
 import { describeGross, listEntries, sumUp, type ContractEntry } from '@/lib/payments';
 
 /** Shows the dates of a month or of a year, which the address of the page keeps. */
@@ -37,16 +38,18 @@ export function CalendarPage() {
   const contracts = useQuery(contractsQuery);
   const employers = useQuery(employersQuery);
   const periods = useQuery(creditedPeriodsQuery);
-  const error = contracts.error ?? employers.error ?? periods.error;
+  const entitlements = useQuery(entitlementsQuery);
+  const error = contracts.error ?? employers.error ?? periods.error ?? entitlements.error;
   return (
     <Page title="Calendrier">
       <div className="grid gap-6">
         {error && <FormError>{describeError(error)}</FormError>}
-        {contracts.data && employers.data && periods.data ? (
+        {contracts.data && employers.data && periods.data && entitlements.data ? (
           <CalendarViews
             contracts={contracts.data}
             employers={employers.data}
             periods={periods.data}
+            anniversary={entitlements.data[0]?.anniversaryDate}
           />
         ) : (
           !error && <Loading />
@@ -61,9 +64,11 @@ interface CalendarViewsProps {
   contracts: Contract[];
   employers: Employer[];
   periods: CreditedPeriod[];
+  /** Of the latest rights, which replace the previous ones. */
+  anniversary: string | undefined;
 }
 
-function CalendarViews({ contracts, employers, periods }: CalendarViewsProps) {
+function CalendarViews({ contracts, employers, periods, anniversary }: CalendarViewsProps) {
   const [params] = useSearchParams();
   const titleId = useId();
   const now = today();
@@ -76,7 +81,7 @@ function CalendarViews({ contracts, employers, periods }: CalendarViewsProps) {
   const all = listEntries(contracts, now);
   const entries = all.filter(({ entry }) => entry.date.startsWith(`${period}-`));
   const names = new Map(employers.map(({ id, name }) => [id, name]));
-  const dayOf = indexDays(contracts, all, periods);
+  const dayOf = indexDays(contracts, all, periods, anniversary);
 
   const move = (count: number) => {
     if (year === undefined) {
@@ -143,6 +148,7 @@ function CalendarViews({ contracts, employers, periods }: CalendarViewsProps) {
               year={year}
               entries={entries}
               periods={periods}
+              anniversary={anniversary}
               dayOf={dayOf}
               today={now}
             />

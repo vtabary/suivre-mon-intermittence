@@ -1,4 +1,4 @@
-import { monthOf } from '../civil-date.ts';
+import { firstDayOf, lastDayOf, monthOf } from '../civil-date.ts';
 import { ABSENCE_DAY_HOURS, creditedDays, type Absence } from './absences.ts';
 import { creditedHours, REQUIRED_HOURS, type Annexe, type Cachet } from './credited-hours.ts';
 import {
@@ -44,6 +44,8 @@ export interface MonthHours {
   /** Before the cap. */
   workedHours: number;
   cap: number;
+  /** Cap of the month if the period covered all of it. */
+  wholeMonthCap: number;
   /** What is left once the cap is applied. */
   hours: number;
 }
@@ -59,6 +61,8 @@ export interface HoursCount {
   absences: { days: number; hours: number };
   /** Months with work, the earliest first. */
   months: MonthHours[];
+  /** Annexe whose monthly caps were applied. */
+  capAnnexe: Annexe;
   /** Hours of work of each annexe on its own, each under its own cap. */
   hoursByAnnexe: Record<Annexe, number>;
   /**
@@ -69,7 +73,7 @@ export interface HoursCount {
 }
 
 /** Removes the errors of floating-point sums. Hours have up to two decimals. */
-const roundHours = (hours: number) => Math.round(hours * 100) / 100;
+export const roundHours = (hours: number) => Math.round(hours * 100) / 100;
 
 const sum = (values: number[]) => roundHours(values.reduce((total, value) => total + value, 0));
 
@@ -85,7 +89,9 @@ function capMonths(works: Work[], period: Period, annexe: Annexe): MonthHours[] 
       const employerCount = new Set(monthWorks.map(({ employerId }) => employerId)).size;
       const workedHours = sum(monthWorks.map(creditedHours));
       const cap = roundHours(monthlyCap(annexe, month, period, employerCount));
-      return { month, workedHours, cap, hours: Math.min(workedHours, cap) };
+      const wholeMonth = { start: firstDayOf(month), end: lastDayOf(month) };
+      const wholeMonthCap = monthlyCap(annexe, month, wholeMonth, employerCount);
+      return { month, workedHours, cap, wholeMonthCap, hours: Math.min(workedHours, cap) };
     })
     .sort((a, b) => a.month.localeCompare(b.month));
 }
@@ -143,6 +149,7 @@ export function countHours(
       training,
       absences: { days, hours: absenceHours },
       months,
+      capAnnexe: one,
     };
   });
   const lowest = results.reduce((a, b) => (b.hours < a.hours ? b : a));

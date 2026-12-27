@@ -1108,6 +1108,28 @@ describe('contracts', () => {
       expect(await screen.findByRole('heading', { name: 'juin 2026' })).toBeDefined();
     });
 
+    it('marks the anniversary of the latest rights only', async () => {
+      const rights = (contractEndDate: string, anniversaryDate: string) => ({
+        id: anniversaryDate,
+        annexe: '10',
+        contractEndDate,
+        anniversaryDate,
+        dailyAllowanceCents: null,
+      });
+      answers['GET /api/entitlements'] = () =>
+        Response.json([rights('2025-06-12', '2026-06-12'), rights('2025-06-10', '2026-06-10')]);
+      renderApp('/calendrier?annee=2026');
+      const month = await screen.findByRole('link', { name: /juin 2026.*Date anniversaire/ });
+      expect(screen.getAllByText(/^Date anniversaire/)).toHaveLength(1);
+      await userEvent.click(month);
+      expect(
+        screen.getByRole('link', {
+          name: 'Ajouter un contrat le vendredi 12 juin 2026, date anniversaire',
+        }),
+      ).toBeDefined();
+      expect(screen.getAllByRole('link', { name: /, date anniversaire$/ })).toHaveLength(1);
+    });
+
     it('shows the days of a contract that have no date', async () => {
       renderApp('/calendrier?mois=2026-06');
       await userEvent.click(
@@ -1972,6 +1994,74 @@ describe('passkeys', () => {
     renderApp('/reglages');
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une passkey' }));
     expect((await screen.findByRole('alert')).textContent).toContain('moins de 24 heures');
+  });
+});
+
+describe('dashboard', () => {
+  const dayFromNow = (count: number) => {
+    const day = new Date();
+    day.setDate(day.getDate() + count);
+    return toCivilDate(day);
+  };
+  const cachets = (id: string, day: string, count: number) => ({
+    id,
+    employerId: 'a',
+    label: '',
+    annexe: '10',
+    status: 'signed',
+    startDate: day,
+    endDate: day,
+    createdAt: date,
+    entries: Array.from({ length: count }, (_, index) => ({
+      id: `${id}${String(index)}`,
+      date: day,
+      basis: 'day',
+      hours: null,
+      rehearsal: false,
+      grossCents: null,
+      paidOn: null,
+    })),
+  });
+  const figure = (name: string) =>
+    screen.getByText(name, { selector: 'dt' }).nextElementSibling?.textContent.replace(/\s/g, ' ');
+
+  it('invites to enter the rights when there is nothing', async () => {
+    renderApp();
+    expect(await screen.findByText(/^Aucun droit saisi/)).toBeDefined();
+    expect(figure('Faites')).toBe('0 h');
+    expect(figure('Manquantes')).toBe('507 h');
+    expect(screen.getByRole('link', { name: 'Saisir votre droit' })).toBeDefined();
+    expect(screen.getByText(/titre indicatif, non validé/)).toBeDefined();
+    expect(screen.queryByText('Détail du calcul')).toBeNull();
+  });
+
+  it('separates the hours done, planned and missing, with their detail', async () => {
+    answers['GET /api/entitlements'] = () =>
+      Response.json([
+        {
+          id: 'r',
+          annexe: '10',
+          contractEndDate: dayFromNow(-265),
+          anniversaryDate: dayFromNow(100),
+          dailyAllowanceCents: null,
+        },
+      ]);
+    answers['GET /api/contracts'] = () =>
+      Response.json([cachets('b', dayFromNow(60), 1), cachets('a', dayFromNow(-60), 2)]);
+    renderApp();
+    expect(await screen.findByText(/dans 100 jours/)).toBeDefined();
+    expect(figure('Faites')).toBe('24 h');
+    expect(figure('Prévues')).toBe('12 h');
+    expect(figure('Manquantes')).toBe('471 h');
+    const detail = within(screen.getByRole('list', { name: 'Détail des heures' }));
+    expect(detail.getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getAllByText(/titre indicatif, non validé/)).toHaveLength(2);
+  });
+
+  it('explains that the data cannot be read', async () => {
+    answers['GET /api/entitlements'] = refuse(500, 'INTERNAL');
+    renderApp();
+    expect(await screen.findByRole('alert')).toBeDefined();
   });
 });
 

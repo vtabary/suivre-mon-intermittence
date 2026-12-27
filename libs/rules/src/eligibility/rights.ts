@@ -1,7 +1,14 @@
 import { addDays, addYears } from '../civil-date.ts';
 import { neutralizedDays, type Absence, type DateRange } from './absences.ts';
-import { countHours, type HoursCount, type OtherHours, type Work } from './count-hours.ts';
+import {
+  countHours,
+  roundHours,
+  type HoursCount,
+  type OtherHours,
+  type Work,
+} from './count-hours.ts';
 import { REQUIRED_HOURS } from './credited-hours.ts';
+import { trainingHours } from './learning.ts';
 import { lengthen, referencePeriod, type Period } from './reference-period.ts';
 
 /** Days added at once to the reference period of a readmission, and hours that each step requires. */
@@ -138,4 +145,95 @@ export function findCatchUp(examination: string, career: Career): CatchUp | null
   const openings = new Set(career.openings.filter((one) => one > tenYearsBefore && one <= opening))
     .size;
   return { period, count: counted, openings };
+}
+
+/** What separates a person from their next rights. */
+export interface Progress {
+  /** Day on which the rights are examined. */
+  examination: string;
+  /** Search on that day, planned work included. Null without any contract that can open rights. */
+  search: RightsSearch | null;
+  requiredHours: number;
+  /** Hours that count, from the days already over. */
+  doneHours: number;
+  /** Hours that the planned work adds to them. */
+  plannedHours: number;
+  /** Hours still to find once the planned work is done. */
+  missingHours: number;
+  /** Only looked for at an anniversary. */
+  catchUp: CatchUp | null;
+}
+
+/** Keeps what comes before a day. */
+function careerBefore(day: string, career: Career): Career {
+  const last = addDays(day, -1);
+  const cut = <T extends DateRange>(ranges: T[] = []) =>
+    ranges
+      .filter(({ start }) => start <= last)
+      .map((range) => (range.end > last ? { ...range, end: last } : range));
+  return {
+    ...career,
+    works: career.works.filter(({ date }) => date < day),
+    teaching: career.teaching?.filter(({ date }) => date < day) ?? [],
+    absences: cut(career.absences),
+    trainings: (career.trainings ?? [])
+      .filter(({ start }) => start <= last)
+      .map((training) => ({
+        start: training.start,
+        end: training.end > last ? last : training.end,
+        hours: trainingHours([training], { start: training.start, end: last }),
+      })),
+  };
+}
+
+/**
+ * Splits the hours of the next search between what is done, planned and missing. The current day
+ * is not over: its work is still planned.
+ *
+ * The examination follows the anniversary of the current rights. Without rights, or once that day
+ * is over, nothing sets it: it is today when the hours done are enough, or follows the last
+ * planned contract. When neither is enough, the one with the most hours is kept.
+ */
+export function trackProgress(
+  today: string,
+  career: Career,
+  anniversary: string | null = null,
+): Progress {
+  const planned = anniversary === null ? '' : examinationDate(anniversary, career.contracts);
+  const isScheduled = planned >= today;
+  let examination = planned;
+  let search: RightsSearch | null;
+  if (isScheduled) {
+    search = findRights(examination, career);
+  } else {
+    examination = today;
+    search = findRights(examination, career);
+    const lastEnd = career.contracts.reduce((last, { end }) => (end > last ? end : last), '');
+    if (!search?.isMet && lastEnd >= today) {
+      const later = findRights(addDays(lastEnd, 1), career);
+      if (later && (later.isMet || later.count.hours >= (search?.count.hours ?? 0))) {
+        examination = addDays(lastEnd, 1);
+        search = later;
+      }
+    }
+  }
+
+  const requiredHours = search?.requiredHours ?? REQUIRED_HOURS;
+  const total = search?.count.hours ?? 0;
+  // On their own, the hours done can belong to the other annexe, whose caps may be higher.
+  const doneHours = search
+    ? Math.min(
+        prepare(careerBefore(today, career), examination).count(search.period, requiredHours).hours,
+        total,
+      )
+    : 0;
+  return {
+    examination,
+    search,
+    requiredHours,
+    doneHours,
+    plannedHours: roundHours(total - doneHours),
+    missingHours: roundHours(Math.max(requiredHours - total, 0)),
+    catchUp: isScheduled ? findCatchUp(examination, career) : null,
+  };
 }

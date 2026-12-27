@@ -12,19 +12,28 @@ import {
 } from '@/lib/calendar';
 import { summarizeWork } from '@/lib/contracts';
 import { periodKindLabels } from '@/lib/credited-periods';
-import { formatMonth } from '@/lib/date';
+import { formatMonth, formatPeriod } from '@/lib/date';
 import { filterEntries, plural, type ContractEntry } from '@/lib/payments';
 
 interface YearCalendarProps {
   year: string;
   entries: ContractEntry[];
   periods: CreditedPeriod[];
+  /** Last day of the latest rights. */
+  anniversary: string | undefined;
   dayOf: (date: string) => CalendarDay;
   today: string;
 }
 
 /** Overview of the months of a year, which open one by one. */
-export function YearCalendar({ year, entries, periods, dayOf, today }: YearCalendarProps) {
+export function YearCalendar({
+  year,
+  entries,
+  periods,
+  anniversary,
+  dayOf,
+  today,
+}: YearCalendarProps) {
   return (
     <ul aria-label="Mois" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
       {listMonths(year).map((month) => {
@@ -59,6 +68,11 @@ export function YearCalendar({ year, entries, periods, dayOf, today }: YearCalen
               {kinds.size > 0 && (
                 <span className="text-xs text-muted-foreground">{[...kinds].join(' · ')}</span>
               )}
+              {anniversary !== undefined && monthOf(anniversary) === month && (
+                <span className="text-xs font-medium">
+                  Date anniversaire : {formatPeriod(anniversary, anniversary)}
+                </span>
+              )}
               {lateCount > 0 && (
                 <span className="text-xs font-medium text-red-700 dark:text-red-300">
                   {plural(lateCount, 'date reste', 'dates restent')} à payer
@@ -78,7 +92,7 @@ interface SmallDayProps extends Pick<YearCalendarProps, 'dayOf' | 'today'> {
 
 function SmallDay({ date, dayOf, today }: SmallDayProps) {
   if (date === undefined) return <span />;
-  const { entries, otherContracts, periods } = dayOf(date);
+  const { entries, otherContracts, periods, isAnniversary } = dayOf(date);
   const annexe = entries[0]?.contract.annexe;
   const kind = periods[0]?.kind;
   const done = isDone(date, today);
@@ -91,6 +105,7 @@ function SmallDay({ date, dayOf, today }: SmallDayProps) {
           : kind !== undefined
             ? periodColors(kind, done)
             : otherContracts.length > 0 && contractDayColor,
+        isAnniversary && 'ring-2 ring-primary',
         date === today && 'font-bold underline underline-offset-2',
       )}
     >

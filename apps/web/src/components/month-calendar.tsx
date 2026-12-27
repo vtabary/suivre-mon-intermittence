@@ -3,7 +3,12 @@ import { cn } from 'cn';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ButtonLink } from '@/components/button-link';
-import { contractDayColor, EntryMark, PeriodMark } from '@/components/calendar-marks';
+import {
+  AnniversaryMark,
+  contractDayColor,
+  EntryMark,
+  PeriodMark,
+} from '@/components/calendar-marks';
 import { AnnexeBadge, PaymentBadge } from '@/components/contract-badges';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -93,7 +98,7 @@ function Day({ date, ...props }: CalendarProps & { date: string }) {
   const { dayOf, nameOf, today } = props;
   const [open, setOpen] = useState(false);
   const day = dayOf(date);
-  const { entries, otherContracts, periods } = day;
+  const { entries, otherContracts, periods, isAnniversary } = day;
   const isToday = date === today;
   const number = (
     <span
@@ -112,16 +117,18 @@ function Day({ date, ...props }: CalendarProps & { date: string }) {
       <Link
         to={newContractAddress(date)}
         preventScrollReset
-        aria-label={`Ajouter un contrat le ${formatDay(date)}`}
+        aria-label={`Ajouter un contrat le ${formatDay(date)}${isAnniversary ? ', date anniversaire' : ''}`}
         className={dayClass}
         {...current}
       >
         {number}
+        {isAnniversary && <AnniversaryMark />}
       </Link>
     );
   }
   const description = [
     formatDay(date),
+    ...(isAnniversary ? ['date anniversaire'] : []),
     ...entries.map(({ contract, state }) =>
       [
         nameOf(contract.employerId),
@@ -156,6 +163,7 @@ function Day({ date, ...props }: CalendarProps & { date: string }) {
         {...current}
       >
         {number}
+        {isAnniversary && <AnniversaryMark />}
         {marks.slice(0, maxMarks)}
         {marks.length > maxMarks && (
           <span className="text-center text-xs sm:text-left">+{marks.length - maxMarks}</span>
@@ -184,7 +192,7 @@ interface DayDetailProps extends Omit<CalendarProps, 'dayOf'> {
 }
 
 function DayDetail({ date, day, nameOf, today, onLeave }: DayDetailProps) {
-  const { entries, otherContracts, periods } = day;
+  const { entries, otherContracts, periods, isAnniversary } = day;
   const item = (key: string, contract: Contract, summary: string, payment?: ReactNode) => (
     <li key={key} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
       <div className="grid min-w-0 gap-1 text-sm">
@@ -217,6 +225,9 @@ function DayDetail({ date, day, nameOf, today, onLeave }: DayDetailProps) {
           ? `Aucune date saisie ce jour${otherContracts.length > 0 ? ', compris dans un contrat' : ''}.`
           : `${plural(entries.length, 'date saisie', 'dates saisies')} ce jour.`}
       </DialogDescription>
+      {isAnniversary && (
+        <p className="text-sm font-medium">Date anniversaire : dernier jour de votre droit.</p>
+      )}
       <ul aria-label="Contrats du jour" className="divide-y empty:hidden">
         {entries.map(({ entry, contract, state }) =>
           item(

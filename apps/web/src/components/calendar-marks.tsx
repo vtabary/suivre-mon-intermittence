@@ -1,6 +1,6 @@
 import type { Annexe, CreditedPeriodKind } from '@smi/schemas';
 import { cn } from 'cn';
-import { CircleAlertIcon, CircleCheckIcon, CircleIcon } from 'lucide-react';
+import { CircleAlertIcon, CircleCheckIcon, CircleIcon, FlagIcon } from 'lucide-react';
 import { annexeColors } from '@/components/contract-badges';
 import { annexeLabels } from '@/lib/contracts';
 import { periodKindLabels } from '@/lib/credited-periods';
@@ -81,6 +81,16 @@ export function PeriodMark({ kind, done }: { kind: CreditedPeriodKind; done: boo
   );
 }
 
+/** Last day of the latest rights. */
+export function AnniversaryMark() {
+  return (
+    <span className={cn(markClass, 'bg-primary text-primary-foreground')}>
+      <FlagIcon aria-hidden="true" className="size-3 shrink-0" />
+      <span className="hidden truncate sm:inline">Anniv.</span>
+    </span>
+  );
+}
+
 /** Day of a contract without any entry. */
 export const contractDayColor = 'bg-muted';
 
@@ -126,6 +136,12 @@ export function CalendarLegend() {
           {label}
         </li>
       ))}
+      <li>
+        <span aria-hidden="true" className="rounded-sm bg-primary p-0.5 text-primary-foreground">
+          <FlagIcon className="size-3" />
+        </span>
+        Date anniversaire du dernier droit saisi
+      </li>
       <li>
         <span aria-hidden="true" className={cn('h-4 w-6 rounded-sm border', contractDayColor)} />
         Jour d’un contrat, sans date saisie

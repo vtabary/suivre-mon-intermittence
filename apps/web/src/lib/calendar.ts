@@ -104,6 +104,8 @@ export interface CalendarDay {
   otherContracts: Contract[];
   /** Absences and trainings. */
   periods: CreditedPeriod[];
+  /** Last day of the latest rights. */
+  isAnniversary: boolean;
 }
 
 /** Gives access to what each day shows. */
@@ -111,6 +113,7 @@ export function indexDays(
   contracts: Contract[],
   entries: ContractEntry[],
   periods: CreditedPeriod[],
+  anniversary?: string,
 ) {
   const byDate = Map.groupBy(entries, ({ entry }) => entry.date);
   const includes = (one: { startDate: string; endDate: string }, date: string) =>
@@ -124,6 +127,7 @@ export function indexDays(
           includes(contract, date) && !found.some((one) => one.contract.id === contract.id),
       ),
       periods: periods.filter((period) => includes(period, date)),
+      isAnniversary: date === anniversary,
     };
   };
 }

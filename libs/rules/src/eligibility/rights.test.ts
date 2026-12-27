@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Work } from './count-hours.ts';
-import { anniversaryOf, examinationDate, findCatchUp, findRights, type Career } from './rights.ts';
+import {
+  anniversaryOf,
+  examinationDate,
+  findCatchUp,
+  findRights,
+  trackProgress,
+  type Career,
+} from './rights.ts';
 
 /** Cachets of a contract of one day. */
 const cachets = (count: number, date: string): Work[] =>
@@ -233,5 +240,98 @@ describe('findCatchUp', () => {
       '2022-12-30',
     ];
     expect(findCatchUp(examination, career(works, { openings }))?.openings).toBe(5);
+  });
+});
+
+describe('trackProgress', () => {
+  const works = [...cachets(20, '2026-03-05'), ...cachets(10, '2026-09-10')];
+  const openings = ['2026-01-10'];
+
+  it('separates the hours done, planned and missing at the anniversary', () => {
+    expect(trackProgress('2026-06-01', career(works, { openings }), '2027-01-10')).toMatchObject({
+      examination: '2027-01-11',
+      requiredHours: 507,
+      doneHours: 240,
+      plannedHours: 120,
+      missingHours: 147,
+      catchUp: { count: { hours: 360 } },
+    });
+  });
+
+  it('considers the current day as planned', () => {
+    const at = (today: string) => trackProgress(today, career(works, { openings }), '2027-01-10');
+    expect(at('2026-03-05')).toMatchObject({ doneHours: 0, plannedHours: 360 });
+    expect(at('2026-03-06')).toMatchObject({ doneHours: 240, plannedHours: 120 });
+  });
+
+  it('splits the absences and the trainings in progress', () => {
+    const progress = trackProgress(
+      '2026-04-11',
+      career(works, {
+        openings,
+        absences: [{ kind: 'maternity', start: '2026-04-01', end: '2026-04-20' }],
+        trainings: [{ start: '2026-04-06', end: '2026-04-15', hours: 20 }],
+      }),
+      '2027-01-10',
+    );
+    expect(progress).toMatchObject({ doneHours: 240 + 50 + 10, plannedHours: 120 + 50 + 10 });
+  });
+
+  it('never gives more hours done than hours in all', () => {
+    const hours = (date: string, count: number): Work => ({
+      annexe: 8,
+      basis: 'hours',
+      hours: count,
+      date,
+      contractEnd: date,
+      employerId: 'a',
+    });
+    // The planned hours give the majority to annexe 8, whose cap is lower: 208 hours in March.
+    const done = [...cachets(14, '2026-03-05'), hours('2026-03-31', 160)];
+    const today = '2026-06-01';
+    expect(trackProgress(today, career(done, { openings }), '2027-01-10').doneHours).toBe(328);
+    const mixed = career([...done, hours('2026-09-10', 10)], { openings });
+    const progress = trackProgress(today, mixed, '2027-01-10');
+    expect(progress.search?.count).toMatchObject({ hours: 218, annexe: 8 });
+    expect(progress).toMatchObject({ doneHours: 218, plannedHours: 0, missingHours: 289 });
+  });
+
+  it('starts from nothing', () => {
+    expect(trackProgress('2026-06-01', career([]))).toEqual({
+      examination: '2026-06-01',
+      search: null,
+      requiredHours: 507,
+      doneHours: 0,
+      plannedHours: 0,
+      missingHours: 507,
+      catchUp: null,
+    });
+  });
+
+  it('follows the last planned contract without current rights', () => {
+    expect(trackProgress('2026-06-01', career(works))).toMatchObject({
+      examination: '2026-09-11',
+      doneHours: 240,
+      plannedHours: 120,
+      catchUp: null,
+    });
+    // The rights are over, and their hours are still used.
+    expect(trackProgress('2027-02-01', career(works, { openings }), '2027-01-10')).toMatchObject({
+      examination: '2027-02-01',
+      doneHours: 360,
+      catchUp: null,
+    });
+  });
+
+  it('keeps the hours done when they are enough, or when a late contract would lose them', () => {
+    const enough = [...cachets(28, '2026-03-05'), ...cachets(20, '2026-04-28')];
+    expect(
+      trackProgress('2026-06-01', career([...enough, ...cachets(1, '2027-12-05')])),
+    ).toMatchObject({ examination: '2026-06-01', doneHours: 576, missingHours: 0 });
+    const late = [...cachets(20, '2026-03-31'), ...cachets(1, '2027-12-05')];
+    expect(trackProgress('2026-06-01', career(late))).toMatchObject({
+      examination: '2026-06-01',
+      doneHours: 240,
+    });
   });
 });

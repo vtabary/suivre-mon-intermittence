@@ -186,6 +186,16 @@ Facultatives, elles s'activent par chacun dans ses réglages. La double authenti
 
 En cas de mot de passe oublié, utiliser « Mot de passe oublié ? » sur l'écran de connexion si l'envoi d'e-mails est configuré et l'adresse confirmée. Sinon, demander un lien de réinitialisation à l'administrateur. Sans envoi d'e-mails, il n'existe pas de moyen de récupérer le mot de passe de l'administrateur lui-même.
 
+### Tableau de bord
+
+**L'accueil** montre où en sont les heures du prochain droit : faites, prévues et manquantes sur les 507 h exigées, avec le détail du calcul mois par mois. **Ce calcul est donné à titre indicatif, il n'est pas validé par les services de France Travail**, qui seuls font foi.
+
+- « Faites » réunit les jours passés, « Prévues » aujourd'hui et les jours à venir, y compris les contrats en attente de signature. « Manquantes » est ce qu'il restera à trouver une fois les dates prévues faites.
+- Les heures sont comptées à la date anniversaire du dernier [droit](#droits) saisi, ou plus tard si un contrat est en cours ce jour-là. Un contrat qui se termine après cet examen n'est pas compté.
+- Sans droit saisi, ou une fois la date anniversaire passée, elles sont comptées à ce jour si elles suffisent, sinon après le dernier contrat prévu. Si aucun des deux ne suffit, l'application garde le calcul qui retient le plus d'heures.
+- Le détail indique la période de recherche et ce qui l'allonge ou la raccourcit. Quand le plafond d'un mois change parce que la période n'en couvre qu'une partie, il en donne la raison, les jours couverts, le calcul et les heures écartées.
+- La clause de rattrapage est signalée de 338 à 506 h. L'ancienneté qu'elle exige reste à vérifier.
+
 ### Ajouter et modifier
 
 Employeurs, contrats, absences, formations et droits se saisissent dans un tiroir, qui s'ouvre par-dessus la liste ou le calendrier. « Annuler », la croix, la touche Échap et le retour en arrière le ferment sans enregistrer ; sur un téléphone, on peut aussi faire glisser sa poignée vers le bas. Un clic à côté ne le ferme pas, pour ne pas perdre la saisie.
@@ -226,7 +236,7 @@ Supprimer un contrat supprime aussi ses dates, définitivement. Comme pour un em
 
 ### Absences et formations
 
-**« Absences et formations »**, dans la page « Contrats », enregistre les périodes qui comptent dans la recherche des 507 h sans être du travail. Elles serviront aux calculs, qui ne sont pas encore affichés.
+**« Absences et formations »**, dans la page « Contrats », enregistre les périodes qui comptent dans la recherche des 507 h sans être du travail. Elles sont prises en compte dans le [tableau de bord](#tableau-de-bord).
 
 | Nature | Effet |
 |---|---|
@@ -245,7 +255,7 @@ Supprimer un contrat supprime aussi ses dates, définitivement. Comme pour un em
 
 ### Droits
 
-**« Droits »**, dans la page « Contrats », enregistre les droits ouverts en annexe 8 ou 10, tels que France Travail les a notifiés. Ils serviront aux calculs, qui ne sont pas encore affichés.
+**« Droits »**, dans la page « Contrats », enregistre les droits ouverts en annexe 8 ou 10, tels que France Travail les a notifiés. Le plus récent donne la date anniversaire du [tableau de bord](#tableau-de-bord).
 
 - Un droit a une annexe, la fin du contrat retenu pour l'ouvrir, une date anniversaire et, si on le souhaite, une allocation journalière brute.
 - La date anniversaire est le dernier jour du droit. L'application la calcule, un an après la fin de contrat. « Modifier » permet d'en indiquer une autre si la notification diffère, par exemple après une clause de rattrapage.
@@ -272,8 +282,9 @@ Dans la liste des contrats, « Payé » (en vert) signale que toutes les dates l
 - Chaque date porte son annexe, un symbole pour son paiement et, sur un grand écran, son employeur. Elle est colorée une fois passée, et en pointillés jusque-là, le jour même compris. Une légende rappelle ces repères sous le mois.
 - Les autres jours d'un contrat, sans date saisie, sont grisés : par exemple quand des heures couvrent plusieurs jours.
 - Les absences sont en jaune orangé et les formations en bleu-vert, sur chacun de leurs jours. Cliquer sur l'un d'eux permet de modifier la période.
+- Un drapeau marque la date anniversaire du dernier droit saisi. La vue « Année » l'entoure et l'écrit sous le mois.
 - Dans la vue « Année », un point rouge signale une date d'un contrat passé qui reste à payer. Cliquer sur un mois l'ouvre.
-- Les totaux séparent les dates passées des autres. Ils additionnent ce qui a été saisi, cachets d'un côté et heures de l'autre : ce ne sont pas encore les heures retenues pour les 507 h.
+- Les totaux séparent les dates passées des autres. Ils additionnent ce qui a été saisi, cachets d'un côté et heures de l'autre : ce ne sont pas les heures retenues pour les 507 h, que donne le [tableau de bord](#tableau-de-bord).
 
 ### Export des dates
 
@@ -281,7 +292,7 @@ Dans la liste des contrats, « Payé » (en vert) signale que toutes les dates l
 
 - La période, bornes incluses, l'employeur, l'annexe et le paiement sont facultatifs : sans eux, toutes les dates sont exportées. Quand des heures couvrent plusieurs jours, c'est le premier qui compte.
 - Le fichier a une ligne par date, de la plus ancienne à la plus récente : date, employeur, libellé du contrat, base (cachet ou heures), répétition (oui ou non), heures, annexe, brut en euros et jour du paiement. Une case vide signale un contrat sans libellé, un brut à compléter ou une date à payer.
-- Un cachet compte pour 12 h. Les heures sont celles saisies, avant les plafonds mensuels : ce ne sont pas encore les heures retenues pour les 507 h.
+- Un cachet compte pour 12 h. Les heures sont celles saisies, avant les plafonds mensuels : ce ne sont pas les heures retenues pour les 507 h, que donne le [tableau de bord](#tableau-de-bord).
 - Un nom d'employeur ou un libellé qui commence par `=`, `+`, `-` ou `@` est précédé d'une apostrophe, pour que le tableur ne le prenne pas pour une formule.
 
 ### Confidentialité
@@ -372,7 +383,7 @@ docker stop smi-test
 
 ### Interface
 
-L'interface s'adapte au téléphone et à l'ordinateur. L'accueil affiche l'état du serveur, et les réglages permettent de choisir un thème clair, sombre ou identique à celui de l'appareil.
+L'interface s'adapte au téléphone et à l'ordinateur. L'accueil affiche le tableau de bord et l'état du serveur, et les réglages permettent de choisir un thème clair, sombre ou identique à celui de l'appareil.
 
 En développement, elle transmet au serveur les requêtes vers `/api`. Dans l'image Docker, c'est le serveur qui distribue l'interface compilée.
 
@@ -409,13 +420,14 @@ Chaque projet déclare une étiquette `scope:…` dans son `package.json`. ESLin
 
 ### Calcul des heures
 
-`libs/rules` compte les heures retenues pour les 507 h. L'interface ne s'en sert pas encore.
+`libs/rules` compte les heures retenues pour les 507 h. Le tableau de bord les affiche ; `apps/web/src/lib/progress.ts` lui transmet les données saisies et rédige les explications.
 
 - `referencePeriod` donne les 365 jours qui se terminent à une fin de contrat, ce jour compris.
 - `neutralizedDays` donne les jours de maladie entre deux contrats, que `referencePeriod` saute : la période commence plus tôt d'autant. Les mois concernés deviennent des mois partiels.
 - `countHours` additionne les heures des annexes 8 et 10 sur cette période, avec le détail par mois, la répartition par annexe et l'annexe retenue. À égalité, aucune annexe n'est retenue et le total le plus bas est donné. Il ajoute l'enseignement, les formations et les absences, qui ont leurs propres limites et ne changent pas l'annexe retenue.
 - `findRights` cherche les heures qui ouvrent un droit le jour d'un examen : à partir de la dernière fin de contrat, puis des précédentes, dans les 12 mois. Après un premier droit, la période peut s'allonger par tranches de 30 jours, contre 42 h de plus à chaque fois, sans remonter avant le droit précédent. Si rien ne suffit, la recherche sur 365 jours depuis le dernier contrat est donnée.
 - `findCatchUp` signale la clause de rattrapage, de 338 à 506 h, avec le nombre de droits ouverts en dix ans.
+- `trackProgress` sépare ces heures entre faites, prévues et manquantes.
 - `anniversaryOf` et `examinationDate` donnent la date anniversaire et le jour de l'examen, reporté à la fin des contrats d'annexe 8 ou 10 en cours ce jour-là.
 
 Les plafonds mensuels sont de 28 cachets (336 h) en annexe 10, et de 208 h en annexe 8, ou 250 h avec plusieurs employeurs dans le mois. Si la période ne couvre qu'une partie du mois, le plafond est divisé par 20,8 puis multiplié par le nombre de jours couverts, sans jamais dépasser 28 cachets en annexe 10.

@@ -164,7 +164,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 19. [x] **Moteur de base** : fenêtre de 365 jours, cachets, plafonds mensuels, prorata. *Fini quand* les cas limites passent.
 20. [x] **Heures particulières** : enseignement, formation, maternité, maladie, accident du travail, ALD ; saisie de ces périodes.
 21. [x] **Droits et date anniversaire** : saisie du droit en cours, historique, réadmission allongée, rattrapage.
-22. [ ] **Tableau de bord** : heures faites, prévues, manquantes, repère de la date anniversaire dans le calendrier. Le détail par mois explique le prorata dès qu'un plafond est réduit : pourquoi le mois est partiel, combien de jours sont couverts, le calcul et les heures écartées (ex. « La période s'arrête le 10 novembre : 10 jours couverts, donc 13 cachets au plus au lieu de 28 »). Mention visible à côté du résultat : calcul à titre indicatif, non validé par les services de France Travail. **→ Première version utile, à essayer avec vos vraies données.**
+22. [x] **Tableau de bord** : heures faites, prévues, manquantes, repère de la date anniversaire dans le calendrier. Le détail par mois explique le prorata dès qu'un plafond est réduit : pourquoi le mois est partiel, combien de jours sont couverts, le calcul et les heures écartées (ex. « La période s'arrête le 10 novembre : 10 jours couverts, donc 13 cachets au plus au lieu de 28 »). Mention visible à côté du résultat : calcul à titre indicatif, non validé par les services de France Travail. **→ Première version utile, à essayer avec vos vraies données.**
 23. [ ] **Annexe de la prochaine année** : répartition des heures, annexe selon dates faites et selon dates prévues.
 
 **E. Allocation**

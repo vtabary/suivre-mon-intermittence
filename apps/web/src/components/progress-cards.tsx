@@ -1,0 +1,361 @@
+import {
+  ABSENCE_DAY_HOURS,
+  CATCH_UP_HOURS,
+  CATCH_UP_OPENINGS,
+  DAILY_CACHET_HOURS,
+  REQUIRED_HOURS,
+  trackProgress,
+  type CappedHours,
+  type Progress,
+  type RightsSearch,
+} from '@smi/rules';
+import { countDays, type Entitlement } from '@smi/schemas';
+import { useQuery } from '@tanstack/react-query';
+import { cn } from 'cn';
+import type { ReactNode } from 'react';
+import { ButtonLink } from '@/components/button-link';
+import { FormError } from '@/components/form';
+import { Hint } from '@/components/hint';
+import { Badge } from '@/components/ui/badge';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Loading } from '@/layout/loading';
+import { describeError } from '@/lib/api';
+import { annexeLabels, contractsPath, contractsQuery } from '@/lib/contracts';
+import { creditedPeriodsQuery } from '@/lib/credited-periods';
+import { formatMonth, formatPeriod, today } from '@/lib/date';
+import { entitlementsPath, entitlementsQuery } from '@/lib/entitlements';
+import { plural } from '@/lib/payments';
+import { profileQuery } from '@/lib/profile';
+import { explainMonth, explainPeriod, formatDate, formatHours, toCareer } from '@/lib/progress';
+
+/** Hours done, planned and missing for the next rights, with the detail of the calculation. */
+export function ProgressCards() {
+  const contracts = useQuery(contractsQuery);
+  const periods = useQuery(creditedPeriodsQuery);
+  const entitlements = useQuery(entitlementsQuery);
+  const profile = useQuery(profileQuery);
+  const error = contracts.error ?? periods.error ?? entitlements.error ?? profile.error;
+  if (error) return <FormError>{describeError(error)}</FormError>;
+  if (!contracts.data || !periods.data || !entitlements.data || !profile.data) return <Loading />;
+
+  const now = today();
+  const career = toCareer({
+    contracts: contracts.data,
+    periods: periods.data,
+    entitlements: entitlements.data,
+    profile: profile.data,
+  });
+  const latest = entitlements.data[0];
+  const progress = trackProgress(now, career, latest?.anniversaryDate ?? null);
+  return (
+    <>
+      <SummaryCard progress={progress} latest={latest} today={now} />
+      {progress.search && (
+        <DetailCard
+          search={progress.search}
+          openings={career.openings}
+          isAgeKnown={profile.data.birthDate !== null}
+        />
+      )}
+    </>
+  );
+}
+
+const Disclaimer = () => (
+  <p className="text-sm text-muted-foreground">
+    Calcul à titre indicatif, non validé par les services de France Travail : seul France Travail
+    fait foi.
+  </p>
+);
+
+interface SummaryCardProps {
+  progress: Progress;
+  /** Rights that the next ones will replace. */
+  latest: Entitlement | undefined;
+  today: string;
+}
+
+function SummaryCard({ progress, latest, today }: SummaryCardProps) {
+  const { search, requiredHours, doneHours, plannedHours, missingHours } = progress;
+  const missingCachets = Math.ceil(missingHours / DAILY_CACHET_HOURS);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>Vos heures pour le prochain droit</h2>
+        </CardTitle>
+        <CardDescription>
+          <Deadline progress={progress} latest={latest} today={today} />
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        {missingHours === 0 && (
+          <Badge className="justify-self-start">
+            {doneHours >= requiredHours
+              ? `${formatHours(requiredHours)} atteintes`
+              : `${formatHours(requiredHours)} atteintes avec les dates prévues`}
+          </Badge>
+        )}
+        <Meter done={doneHours} planned={plannedHours} required={requiredHours} />
+        <dl className="grid grid-cols-3 gap-2">
+          <Figure name="Faites" hours={doneHours} swatch={doneFill} />
+          <Figure name="Prévues" hours={plannedHours} swatch={plannedFill} />
+          <Figure name="Manquantes" hours={missingHours} swatch="bg-muted" />
+        </dl>
+        <p className="text-sm">
+          {formatHours(doneHours + plannedHours)} sur {formatHours(requiredHours)} exigées
+          {missingHours > 0 &&
+            `. Il reste à trouver ${formatHours(missingHours)}, soit ${plural(missingCachets, 'cachet', 'cachets')} de ${String(DAILY_CACHET_HOURS)} h, hors plafonds mensuels`}
+          .
+        </p>
+        {!search && (
+          <p className="text-sm text-muted-foreground">
+            Aucun contrat d’annexe 8 ou 10 ne peut encore ouvrir ce droit.
+          </p>
+        )}
+        <CatchUpNotice progress={progress} />
+        <Hint>
+          « Faites » : les jours passés. « Prévues » : aujourd’hui et les jours à venir, même si le
+          contrat attend une signature. « Manquantes » : ce qu’il restera à trouver une fois les
+          dates prévues faites. Un contrat ne compte que s’il est terminé avant l’examen de vos
+          droits.
+        </Hint>
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink variant="outline" size="lg" to={contractsPath}>
+            Voir les contrats
+          </ButtonLink>
+          <ButtonLink variant="outline" size="lg" to={entitlementsPath}>
+            {latest ? 'Voir les droits' : 'Saisir votre droit'}
+          </ButtonLink>
+        </div>
+      </CardContent>
+      <CardFooter>
+        <Disclaimer />
+      </CardFooter>
+    </Card>
+  );
+}
+
+/** Tells when the hours are counted. */
+function Deadline({ progress: { examination, search }, latest, today }: SummaryCardProps) {
+  if (latest && examination > latest.anniversaryDate && latest.anniversaryDate >= today) {
+    const left = countDays(today, latest.anniversaryDate) - 1;
+    const isPostponed = countDays(latest.anniversaryDate, examination) > 2;
+    return (
+      <>
+        Date anniversaire : {formatDate(latest.anniversaryDate)} (
+        {left === 0 ? 'aujourd’hui' : `dans ${plural(left, 'jour', 'jours')}`}).{' '}
+        {isPostponed
+          ? `Un contrat est en cours à cette date : l’examen de vos droits attend le ${formatDate(examination)}.`
+          : 'Vos droits sont examinés le lendemain.'}
+      </>
+    );
+  }
+  const from = !search
+    ? ''
+    : examination === today
+      ? ' Les heures sont comptées à ce jour.'
+      : ` Les heures sont comptées au ${formatDate(examination)}, après votre dernier contrat prévu.`;
+  return latest ? (
+    <>
+      Votre date anniversaire est passée ({formatDate(latest.anniversaryDate)}). Si un nouveau droit
+      a été ouvert, saisissez-le : ses heures ne peuvent pas servir une seconde fois.{from}
+    </>
+  ) : (
+    <>
+      Aucun droit saisi : le calcul est celui d’une première ouverture. Si vous êtes déjà indemnisé,
+      saisissez votre droit pour connaître votre date anniversaire.{from}
+    </>
+  );
+}
+
+function CatchUpNotice({ progress: { catchUp } }: { progress: Progress }) {
+  if (!catchUp) return null;
+  const { openings, count } = catchUp;
+  return (
+    <p className="rounded-lg border p-3 text-sm">
+      <strong>Clause de rattrapage possible :</strong> {formatHours(count.hours)} à la date
+      anniversaire, dates prévues comprises, soit entre {CATCH_UP_HOURS} et {REQUIRED_HOURS - 1} h.
+      Il faut aussi {CATCH_UP_OPENINGS} droits ouverts, ou 2 535 h, en dix ans :{' '}
+      {plural(openings, 'droit est saisi', 'droits sont saisis')} sur cette durée.
+    </p>
+  );
+}
+
+// Same convention as the calendar: filled once done, dashed until then.
+const doneFill = 'bg-primary';
+const plannedFill = 'border border-dashed border-primary bg-primary/25';
+
+interface MeterProps {
+  done: number;
+  planned: number;
+  required: number;
+}
+
+/** Share of the required hours. The figures below say the same to screen readers. */
+function Meter({ done, planned, required }: MeterProps) {
+  const share = (hours: number) => (Math.min(hours, required) / required) * 100;
+  const parts: [string, number][] = [
+    [doneFill, share(done)],
+    [plannedFill, share(done + planned) - share(done)],
+  ];
+  return (
+    <div aria-hidden="true" className="flex h-4 gap-0.5 overflow-hidden rounded-sm bg-muted">
+      {parts.map(
+        ([fill, width]) =>
+          width > 0 && (
+            <span
+              key={fill}
+              className={cn('rounded-sm', fill)}
+              style={{ width: `${String(width)}%` }}
+            />
+          ),
+      )}
+    </div>
+  );
+}
+
+interface FigureProps {
+  name: string;
+  hours: number;
+  swatch: string;
+}
+
+function Figure({ name, hours, swatch }: FigureProps) {
+  return (
+    <div className="grid min-w-0 content-start gap-1">
+      <dt className="flex items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
+        <span aria-hidden="true" className={cn('size-3 shrink-0 rounded-sm', swatch)} />
+        {name}
+      </dt>
+      <dd className="text-xl font-semibold sm:text-3xl">{formatHours(hours)}</dd>
+    </div>
+  );
+}
+
+interface DetailCardProps {
+  search: RightsSearch;
+  openings: string[];
+  isAgeKnown: boolean;
+}
+
+/** Shows how the hours are counted, month by month. */
+function DetailCard({ search, openings, isAgeKnown }: DetailCardProps) {
+  const { period, count } = search;
+  const { months, teaching, training, absences, annexe, capAnnexe } = count;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>Détail du calcul</h2>
+        </CardTitle>
+        <CardDescription>
+          Période de recherche : {formatPeriod(period.start, period.end)}, dates prévues comprises.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <div className="grid gap-1">
+          {explainPeriod(search, openings).map((line) => (
+            <Hint key={line}>{line}</Hint>
+          ))}
+        </div>
+        <ul aria-label="Détail des heures" className="divide-y text-sm">
+          {months.map((month) => (
+            <DetailItem
+              key={month.month}
+              name={formatMonth(month.month)}
+              hours={month.hours}
+              detail={`${formatHours(month.workedHours)} saisies · plafond ${formatHours(month.cap)}`}
+            >
+              {explainMonth(month, period, count).map((line) => (
+                <Hint key={line}>{line}</Hint>
+              ))}
+            </DetailItem>
+          ))}
+          <CappedItem name="Enseignement" value={teaching}>
+            {!isAgeKnown && (
+              <Hint>
+                Le plafond dépend de votre âge : indiquez votre date de naissance dans les réglages.
+              </Hint>
+            )}
+          </CappedItem>
+          <CappedItem name="Formations" value={training}>
+            <Hint>
+              Plafond : deux tiers des heures exigées, moins les heures d’enseignement retenues.
+            </Hint>
+          </CappedItem>
+          {absences.days > 0 && (
+            <DetailItem
+              name="Absences"
+              hours={absences.hours}
+              detail={`${plural(absences.days, 'jour', 'jours')} × ${String(ABSENCE_DAY_HOURS)} h`}
+            />
+          )}
+          <li className="flex justify-between gap-4 pt-3 font-medium">
+            <span>Total retenu</span>
+            <span>{formatHours(count.hours)}</span>
+          </li>
+        </ul>
+        {months.length > 0 && (
+          <Hint>
+            {annexe === null
+              ? `Les annexes 8 et 10 comptent autant d’heures : la règle ne dit pas laquelle retenir. Le total le plus bas est affiché, avec les plafonds de l’annexe ${String(capAnnexe)}.`
+              : `Plafonds mensuels : ceux de l’${annexeLabels[capAnnexe === 10 ? '10' : '8'].replace('Annexe', 'annexe')}, qui compte le plus d’heures. Ils s’appliquent à toutes les heures des annexes 8 et 10.`}{' '}
+            Un cachet compte pour {DAILY_CACHET_HOURS} h. Des heures qui couvrent plusieurs jours
+            comptent toutes à leur premier jour.
+          </Hint>
+        )}
+      </CardContent>
+      <CardFooter>
+        <Disclaimer />
+      </CardFooter>
+    </Card>
+  );
+}
+
+interface DetailItemProps {
+  name: string;
+  hours: number;
+  detail: string;
+  children?: ReactNode;
+}
+
+function DetailItem({ name, hours, detail, children }: DetailItemProps) {
+  return (
+    <li className="grid gap-1 py-3 first:pt-0">
+      <p className="flex justify-between gap-4 font-medium">
+        <span className="first-letter:uppercase">{name}</span>
+        <span>{formatHours(hours)}</span>
+      </p>
+      <p className="text-muted-foreground">{detail}</p>
+      {children}
+    </li>
+  );
+}
+
+interface CappedItemProps {
+  name: string;
+  value: CappedHours;
+  children: ReactNode;
+}
+
+/** Only shown when there is something to count. */
+function CappedItem({ name, value: { declaredHours, cap, hours }, children }: CappedItemProps) {
+  if (declaredHours === 0) return null;
+  return (
+    <DetailItem
+      name={name}
+      hours={hours}
+      detail={`${formatHours(declaredHours)} saisies · plafond ${formatHours(cap)}`}
+    >
+      {children}
+    </DetailItem>
+  );
+}

@@ -35,6 +35,7 @@ describe('countHours', () => {
       training: { declaredHours: 0, cap: 338, hours: 0 },
       absences: { days: 0, hours: 0 },
       months: [],
+      capAnnexe: 8,
       hoursByAnnexe: { 8: 0, 10: 0 },
       annexe: null,
     });
@@ -119,8 +120,8 @@ describe('countHours', () => {
     // From 11 February 2022 (18 days) to 10 February 2023 (10 days).
     const works = [hours(8, '2022-02-11', 200), hours(8, '2023-02-01', 200)];
     expect(countHours(works, referencePeriod('2023-02-10')).months).toEqual([
-      { month: '2022-02', workedHours: 200, cap: 180, hours: 180 },
-      { month: '2023-02', workedHours: 200, cap: 100, hours: 100 },
+      { month: '2022-02', workedHours: 200, cap: 180, wholeMonthCap: 208, hours: 180 },
+      { month: '2023-02', workedHours: 200, cap: 100, wholeMonthCap: 208, hours: 100 },
     ]);
   });
 
