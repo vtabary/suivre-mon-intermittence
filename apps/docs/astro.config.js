@@ -31,6 +31,7 @@ export default defineConfig({
           label: 'Installer',
           items: [
             'installer/installation',
+            'installer/sauvegarde',
             'installer/reglages',
             'installer/base-de-donnees',
             'installer/proxy-https',

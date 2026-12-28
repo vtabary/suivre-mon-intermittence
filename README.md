@@ -62,7 +62,7 @@ docker compose up --build --detach
 
 Ouvrir ensuite <http://127.0.0.1:3000> et créer le premier compte, qui sera l'administrateur. **Le faire avant de rendre l'application accessible à d'autres :** tant que ce compte n'existe pas, la première personne qui ouvre la page peut le créer.
 
-Pour mettre à jour, sauvegarder les données, récupérer la nouvelle version du dépôt et relancer la même commande.
+Pour mettre à jour, [sauvegarder les données](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/sauvegarde/), récupérer la nouvelle version du dépôt et relancer la même commande.
 
 Les données sont dans le volume Docker `suivre-mon-intermittence_data`, que **`docker compose down --volumes` efface définitivement**.
 
@@ -70,7 +70,7 @@ Les données sont dans le volume Docker `suivre-mon-intermittence_data`, que **`
 
 La [documentation](https://vtabary.github.io/suivre-mon-intermittence/docs/) est un site à part, dont les pages sont dans [apps/docs](apps/docs/src/content/docs) :
 
-- **Installer :** [installation et données](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/installation/), [réglages](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/reglages/), [base de données](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/base-de-donnees/), [proxy HTTPS](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/proxy-https/), [fournisseur d'identité](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/fournisseur-identite/), [e-mails](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/e-mails/) ;
+- **Installer :** [installation et données](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/installation/), [sauvegarde et restauration](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/sauvegarde/), [réglages](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/reglages/), [base de données](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/base-de-donnees/), [proxy HTTPS](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/proxy-https/), [fournisseur d'identité](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/fournisseur-identite/), [e-mails](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/e-mails/) ;
 - **Administrer :** [invitations et inscriptions](https://vtabary.github.io/suivre-mon-intermittence/docs/administrer/inviter/), [comptes](https://vtabary.github.io/suivre-mon-intermittence/docs/administrer/comptes/) ;
 - **Utiliser :** [premiers pas](https://vtabary.github.io/suivre-mon-intermittence/docs/utiliser/premiers-pas/), puis une page par écran ;
 - **Comprendre :** [calcul des heures](https://vtabary.github.io/suivre-mon-intermittence/docs/comprendre/calcul-des-heures/), [confidentialité](https://vtabary.github.io/suivre-mon-intermittence/docs/compte/confidentialite/).

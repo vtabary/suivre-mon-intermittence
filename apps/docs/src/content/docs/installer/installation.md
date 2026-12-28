@@ -36,7 +36,7 @@ Par défaut, les données sont dans un fichier SQLite. Pour utiliser PostgreSQL,
 
 ## Mettre à jour
 
-L'application change encore souvent. Avant chaque mise à jour, lire le [journal des changements](https://github.com/vtabary/suivre-mon-intermittence/blob/main/CHANGELOG.md) et sauvegarder [les données](#où-sont-les-données).
+L'application change encore souvent. Avant chaque mise à jour, lire le [journal des changements](https://github.com/vtabary/suivre-mon-intermittence/blob/main/CHANGELOG.md) et [sauvegarder les données](/suivre-mon-intermittence/docs/installer/sauvegarde/).
 
 Récupérer ensuite la nouvelle version du dépôt et relancer la même commande :
 
@@ -47,6 +47,6 @@ docker compose up --build --detach
 
 ## Où sont les données
 
-La base de données SQLite est dans le volume Docker `suivre-mon-intermittence_data`, avec le fichier `auth-secret`, créé au premier lancement : cette clé signe les cookies de connexion et chiffre les secrets de la double authentification. Ne pas la communiquer, et **la sauvegarder avec la base**. Si elle est perdue, une autre est créée : tout le monde doit se reconnecter, et les codes de double authentification, y compris ceux de secours, ne fonctionnent plus. L'administrateur peut alors la réinitialiser pour les autres comptes, mais pas pour le sien, qui ne s'ouvrirait plus qu'avec une passkey ou le fournisseur d'identité.
+La base de données SQLite est dans le volume Docker `suivre-mon-intermittence_data`, avec le fichier `auth-secret`, créé au premier lancement : cette clé signe les cookies de connexion et chiffre les secrets de la double authentification. Ne pas la communiquer, et **la [sauvegarder](/suivre-mon-intermittence/docs/installer/sauvegarde/) avec la base**. Si elle est perdue, une autre est créée : tout le monde doit se reconnecter, et les codes de double authentification, y compris ceux de secours, ne fonctionnent plus. L'administrateur peut alors la réinitialiser pour les autres comptes, mais pas pour le sien, qui ne s'ouvrirait plus qu'avec une passkey ou le fournisseur d'identité.
 
 Le volume est conservé quand le conteneur est arrêté, supprimé ou mis à jour. **`docker compose down --volumes` l'efface définitivement.**
