@@ -35,11 +35,20 @@ const itemClass =
   // High enough for a finger.
   'flex min-h-10 w-full cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-base outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-accent-foreground md:min-h-9 md:text-sm [&_svg]:size-4 [&_svg]:shrink-0';
 
-function DropdownMenuItem({ className, ...props }: MenuPrimitive.Item.Props) {
+function DropdownMenuItem({
+  className,
+  variant = 'default',
+  ...props
+}: MenuPrimitive.Item.Props & { variant?: 'default' | 'destructive' }) {
   return (
     <MenuPrimitive.Item
       data-slot="dropdown-menu-item"
-      className={cn(itemClass, className)}
+      className={cn(
+        itemClass,
+        variant === 'destructive' &&
+          'text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive',
+        className,
+      )}
       {...props}
     />
   );

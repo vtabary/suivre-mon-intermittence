@@ -14,6 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { BadgeCheckIcon, DownloadIcon, FileTextIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { ActionsMenu } from '@/components/actions-menu';
 import { ButtonLink } from '@/components/button-link';
 import { AnnexeBadge } from '@/components/contract-badges';
 import { FormError } from '@/components/form';
@@ -25,15 +26,16 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Loading } from '@/layout/loading';
 import { describeError } from '@/lib/api';
 import { annexeLabels, contractsPath, contractsQuery } from '@/lib/contracts';
@@ -123,8 +125,17 @@ function SummaryCard({ progress, latest, today }: SummaryCardProps) {
         <CardDescription>
           <Deadline progress={progress} latest={latest} today={today} />
         </CardDescription>
+        <CardAction>
+          <ActionsMenu label="Actions sur vos heures">
+            <DropdownMenuItem onClick={() => void saveImage()}>
+              <DownloadIcon />
+              Télécharger en image (PNG)
+            </DropdownMenuItem>
+          </ActionsMenu>
+        </CardAction>
       </CardHeader>
       <CardContent className="grid gap-4">
+        {hasImageFailed && <FormError>Votre navigateur n’a pas pu créer l’image.</FormError>}
         {missingHours === 0 && (
           <Badge className="justify-self-start">
             {doneHours >= requiredHours
@@ -160,12 +171,7 @@ function SummaryCard({ progress, latest, today }: SummaryCardProps) {
             <BadgeCheckIcon />
             {latest ? 'Voir les droits' : 'Saisir votre droit'}
           </ButtonLink>
-          <Button type="button" variant="outline" size="lg" onClick={() => void saveImage()}>
-            <DownloadIcon />
-            Télécharger en image (PNG)
-          </Button>
         </div>
-        {hasImageFailed && <FormError>Votre navigateur n’a pas pu créer l’image.</FormError>}
       </CardContent>
       <CardFooter>
         <Disclaimer />

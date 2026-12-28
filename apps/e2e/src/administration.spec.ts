@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './test.ts';
+import { act, expect, test } from './test.ts';
 
 test('opens registration, disables an account, then resets its password', async ({
   page,
@@ -48,7 +48,7 @@ test('opens registration, disables an account, then resets its password', async 
   await expect(guest.getByRole('alert')).toContainText('désactivé');
 
   await page.getByRole('button', { name: `Réactiver ${email}` }).click();
-  await page.getByRole('button', { name: `Réinitialiser le mot de passe de ${email}` }).click();
+  await act(page, `Autres actions pour ${email}`, 'Réinitialiser le mot de passe');
   await guest.goto(await page.getByLabel('Lien de réinitialisation').inputValue());
   await expect(guest.getByText(email)).toBeVisible();
   await fillNewPassword(guest, 'Nouveau mot de passe', 'the second password');

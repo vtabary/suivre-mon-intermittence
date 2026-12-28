@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { choose, expect, test } from './test.ts';
+import { act, choose, expect, test } from './test.ts';
 
 test('marks several dates as paid, then exports them', async ({ page }, testInfo) => {
   // Every test project uses the same account.
@@ -56,7 +56,7 @@ test('marks several dates as paid, then exports them', async ({ page }, testInfo
   await expect(due.filter({ hasText: name })).toContainText('1 date · 150,50 € brut');
 
   await page.goto('/contrats');
-  await page.getByRole('link', { name: 'Exporter les dates' }).click();
+  await act(page, 'Actions sur la liste', 'Exporter les dates');
   await page.getByRole('textbox', { name: 'À partir du' }).fill('2026-06-02');
   await page.getByRole('textbox', { name: 'Jusqu’au' }).fill('2026-06-02');
   await choose(page, 'Employeur', name);

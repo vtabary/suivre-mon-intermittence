@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { openAccountMenu, signOut } from './account.ts';
-import { expect, test } from './test.ts';
+import { act, expect, test } from './test.ts';
 
 const password = 'a long password';
 
@@ -91,9 +91,10 @@ test('protects an account with an application, until the administrator resets it
 
   await test.step('opens with the password after a reset', async () => {
     await page.reload();
-    const name = `Réinitialiser la double authentification de ${email}`;
-    await page.getByRole('button', { name }).click();
-    await expect(page.getByRole('button', { name })).toBeHidden();
+    const removal = page.waitForResponse((answer) => answer.url().endsWith('/second-factors'));
+    const menu = `Autres actions pour ${email}`;
+    await act(page, menu, 'Réinitialiser la double authentification');
+    expect((await removal).ok()).toBe(true);
     await guest.reload();
     await signIn(guest, email);
     await expect(settings).toBeVisible();

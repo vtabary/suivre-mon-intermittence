@@ -9,13 +9,15 @@ import {
   PlusIcon,
   XIcon,
 } from 'lucide-react';
-import { Outlet, useLocation, useSearchParams } from 'react-router';
+import { Link, Outlet, useLocation, useSearchParams } from 'react-router';
+import { ActionsMenu } from '@/components/actions-menu';
 import { ButtonLink } from '@/components/button-link';
 import { AnnexeBadge, PaymentBadge } from '@/components/contract-badges';
 import { ContractFilterForm } from '@/components/contract-filter-form';
 import { FormError } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DropdownMenuLinkItem } from '@/components/ui/dropdown-menu';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
 import { filterContracts, isFiltering, readFilter } from '@/lib/contract-filter';
@@ -59,12 +61,21 @@ export function ContractsPage() {
             <BadgeCheckIcon />
             Droits
           </ButtonLink>
-          <ButtonLink variant="outline" size="lg" to={exportPath}>
-            <DownloadIcon />
-            Exporter les dates
-          </ButtonLink>
         </div>
         <Card>
+          <CardHeader className="items-center">
+            <CardTitle>
+              <h2>Vos contrats</h2>
+            </CardTitle>
+            <CardAction className="row-span-1">
+              <ActionsMenu label="Actions sur la liste">
+                <DropdownMenuLinkItem render={<Link to={exportPath} />}>
+                  <DownloadIcon />
+                  Exporter les dates
+                </DropdownMenuLinkItem>
+              </ActionsMenu>
+            </CardAction>
+          </CardHeader>
           <CardContent className="grid gap-4">
             {error && <FormError>{describeError(error)}</FormError>}
             {contracts.data?.length === 0 && (

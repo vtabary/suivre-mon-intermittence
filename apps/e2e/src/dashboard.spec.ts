@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './test.ts';
+import { act, expect, test } from './test.ts';
 
 const dayFromNow = (count: number) =>
   new Date(Date.now() + count * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -59,7 +59,7 @@ test('shows the hours of the next rights, and their anniversary', async ({ page 
   await expect(page.getByText('Provisoire', { exact: true })).toBeVisible();
 
   const downloading = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Télécharger en image (PNG)' }).click();
+  await act(page, 'Actions sur vos heures', 'Télécharger en image (PNG)');
   const download = await downloading;
   expect(download.suggestedFilename()).toMatch(/^progression-.*\.png$/);
   const image = await readFile(await download.path());

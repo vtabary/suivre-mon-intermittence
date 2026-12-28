@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRoundIcon, ShieldOffIcon, UserCheckIcon, UserXIcon } from 'lucide-react';
+import { ActionsMenu } from '@/components/actions-menu';
 import { CopyField } from '@/components/copy-field';
 import { FormError } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { managedAccountsQuery, resetSecondFactors, setDisabled } from '@/lib/administration';
 import { describeError } from '@/lib/api';
 import { formatDateTime } from '@/lib/date';
@@ -56,36 +58,7 @@ export function AccountsCard() {
                   <Badge variant="secondary">Administrateur</Badge>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2">
-                    {disabled ? (
-                      <Badge variant="outline">Désactivé</Badge>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        size="lg"
-                        aria-label={`Réinitialiser le mot de passe de ${email}`}
-                        disabled={isPending}
-                        onClick={() => {
-                          reset.mutate(id);
-                        }}
-                      >
-                        <KeyRoundIcon />
-                        Réinitialiser le mot de passe
-                      </Button>
-                    )}
-                    {hasSecondFactor && (
-                      <Button
-                        variant="destructive"
-                        size="lg"
-                        aria-label={`Réinitialiser la double authentification de ${email}`}
-                        disabled={isPending}
-                        onClick={() => {
-                          removal.mutate(id);
-                        }}
-                      >
-                        <ShieldOffIcon />
-                        Réinitialiser la double authentification
-                      </Button>
-                    )}
+                    {disabled && <Badge variant="outline">Désactivé</Badge>}
                     <Button
                       variant={disabled ? 'outline' : 'destructive'}
                       size="lg"
@@ -98,6 +71,33 @@ export function AccountsCard() {
                       {disabled ? <UserCheckIcon /> : <UserXIcon />}
                       {disabled ? 'Réactiver' : 'Désactiver'}
                     </Button>
+                    {(!disabled || hasSecondFactor) && (
+                      <ActionsMenu label={`Autres actions pour ${email}`}>
+                        {!disabled && (
+                          <DropdownMenuItem
+                            disabled={isPending}
+                            onClick={() => {
+                              reset.mutate(id);
+                            }}
+                          >
+                            <KeyRoundIcon />
+                            Réinitialiser le mot de passe
+                          </DropdownMenuItem>
+                        )}
+                        {hasSecondFactor && (
+                          <DropdownMenuItem
+                            variant="destructive"
+                            disabled={isPending}
+                            onClick={() => {
+                              removal.mutate(id);
+                            }}
+                          >
+                            <ShieldOffIcon />
+                            Réinitialiser la double authentification
+                          </DropdownMenuItem>
+                        )}
+                      </ActionsMenu>
+                    )}
                   </div>
                 )}
               </div>

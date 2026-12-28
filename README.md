@@ -93,7 +93,7 @@ La page « Administration » affiche l'état du serveur et de sa base de donnée
 - **réinitialiser une double authentification**, si la personne a perdu son appareil : l'application d'authentification, les codes de secours et les passkeys du compte sont supprimés, et tous ses appareils déconnectés. Son mot de passe suffit alors pour se connecter ;
 - **réinitialiser un mot de passe** : l'application crée un lien à transmettre soi-même, par un moyen privé. Il ne sert qu'une fois, dans les 24 heures, et n'est affiché qu'à sa création. En créer un autre annule le précédent. L'ancien mot de passe reste valable tant que le lien n'a pas servi ; ensuite, les autres appareils du compte sont déconnectés. La double authentification reste demandée.
 
-Ces actions sont impossibles sur le compte administrateur. L'administrateur ne voit pas les données des autres comptes dans l'application, mais il pourrait utiliser lui-même un lien de réinitialisation, après avoir réinitialisé la double authentification, pour entrer dans un compte : la personne le remarquerait, car son mot de passe ne fonctionnerait plus.
+Les deux réinitialisations sont dans le menu ⋮ du compte. Ces actions sont impossibles sur le compte administrateur. L'administrateur ne voit pas les données des autres comptes dans l'application, mais il pourrait utiliser lui-même un lien de réinitialisation, après avoir réinitialisé la double authentification, pour entrer dans un compte : la personne le remarquerait, car son mot de passe ne fonctionnerait plus.
 
 ### Se connecter avec un fournisseur d'identité (OIDC)
 
@@ -194,7 +194,7 @@ En cas de mot de passe oublié, utiliser « Mot de passe oublié ? » sur l'écr
 - Les heures sont comptées à la date anniversaire du dernier [droit](#droits) saisi, ou plus tard si un contrat est en cours ce jour-là. Un contrat qui se termine après cet examen n'est pas compté.
 - Sans droit saisi, ou une fois la date anniversaire passée, elles sont comptées à ce jour si elles suffisent, sinon après le dernier contrat prévu. Si aucun des deux ne suffit, l'application garde le calcul qui retient le plus d'heures.
 - « Détail du calcul », à déplier, indique la période de recherche et ce qui l'allonge ou la raccourcit. Quand le plafond d'un mois change parce que la période n'en couvre qu'une partie, il en donne la raison, les jours couverts, le calcul et les heures écartées.
-- « Télécharger en image (PNG) » enregistre la jauge, les trois chiffres, la date du jour, la date anniversaire et la mention « à titre indicatif », aux couleurs du thème affiché. L'image est créée par le navigateur, sans rien envoyer.
+- « Télécharger en image (PNG) », dans le menu ⋮ de la carte, enregistre la jauge, les trois chiffres, la date du jour, la date anniversaire et la mention « à titre indicatif », aux couleurs du thème affiché. L'image est créée par le navigateur, sans rien envoyer.
 - « Annexe de la prochaine année » donne l'annexe du prochain droit et la répartition des heures, par exemple « Annexe 10 : 320 h, annexe 8 : 210 h ». Si les dates prévues changent l'annexe, les deux résultats s'affichent : selon les dates faites, puis avec les dates prévues. Le résultat est « provisoire » tant que les dates faites n'atteignent pas les heures exigées.
 - L'annexe retenue est celle qui compte le plus d'heures, chacune avec ses propres plafonds mensuels. L'enseignement, les formations et les absences ne la changent pas. À égalité, la règle ne dit pas laquelle retenir : l'application le signale sans trancher.
 - La clause de rattrapage est signalée de 338 à 506 h. L'ancienneté qu'elle exige reste à vérifier.
@@ -291,7 +291,7 @@ Dans la liste des contrats, « Payé » (en vert) signale que toutes les dates l
 
 ### Export des dates
 
-**« Exporter les dates »**, dans la page « Contrats », télécharge un fichier CSV, qui s'ouvre directement avec LibreOffice ou Excel en français.
+**« Exporter les dates »**, dans le menu ⋮ de la liste des contrats, télécharge un fichier CSV, qui s'ouvre directement avec LibreOffice ou Excel en français.
 
 - La période, bornes incluses, l'employeur, l'annexe et le paiement sont facultatifs : sans eux, toutes les dates sont exportées. Quand des heures couvrent plusieurs jours, c'est le premier qui compte.
 - Le fichier a une ligne par date, de la plus ancienne à la plus récente : date, employeur, libellé du contrat, base (cachet ou heures), répétition (oui ou non), heures, annexe, brut en euros et jour du paiement. Une case vide signale un contrat sans libellé, un brut à compléter ou une date à payer.
@@ -393,6 +393,8 @@ En développement, elle transmet au serveur les requêtes vers `/api`. Dans l'im
 Couleur des boutons : `destructive` (rouge) pour une action qui supprime, retire, révoque ou désactive, y compris le bouton qui ouvre sa confirmation ; `default` (couleur principale) pour valider un formulaire ; `outline` pour le reste, dont « Annuler ».
 
 Icône des boutons : une icône [Lucide](https://lucide.dev) précède le texte quand elle aide à reconnaître l'action, toujours la même pour une même action (`Plus` pour ajouter, `Pencil` pour modifier, `Trash2` pour supprimer ou retirer, `Save` pour enregistrer, `Download` pour télécharger, `ArrowLeft` pour revenir). « Annuler », « Fermer » et « Continuer » n'en ont pas.
+
+Actions occasionnelles : télécharger, exporter ou réinitialiser se place dans un menu ⋮ (`ActionsMenu`), à côté de l'élément concerné. Les actions courantes (ajouter, modifier, supprimer) gardent leur bouton.
 
 Les composants de `apps/web/src/components/ui` viennent de [shadcn/ui](https://ui.shadcn.com), dans sa version basée sur [Base UI](https://base-ui.com) (style `base-vega`), avec les couleurs et les tailles de l'application. Un lien qui ressemble à un bouton utilise `ButtonLink` : le `Button` de Base UI serait annoncé comme un bouton. Pour ajouter un composant, lancer `pnpm dlx shadcn@latest add <composant>` depuis `apps/web`, puis `pnpm format`.
 

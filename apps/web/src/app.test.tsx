@@ -90,6 +90,12 @@ async function choose(label: string, option: string) {
   await userEvent.click(await screen.findByRole('option', { name: option }));
 }
 
+/** Chooses an action in the menu next to an item. */
+async function act(menu: string, name: string) {
+  await userEvent.click(await screen.findByRole('button', { name: menu }));
+  await userEvent.click(await screen.findByRole('menuitem', { name }));
+}
+
 /** The drawer slides out before the page below can be used again. */
 const waitForDrawerToClose = () =>
   waitFor(() => {
@@ -1032,7 +1038,7 @@ describe('contracts', () => {
 
     it('saves the dates that match the filters', async () => {
       renderApp('/contrats');
-      await userEvent.click(await screen.findByRole('link', { name: 'Exporter les dates' }));
+      await act('Actions sur la liste', 'Exporter les dates');
       expect((await button()).closest('form')?.textContent).toContain('3 dates');
       await choose('Annexe', 'Annexe 8 (techniciens)');
       setDate('À partir du', '2026-06-01');
@@ -1372,8 +1378,8 @@ describe('administration', () => {
     answers['POST /api/auth/admin/ban-user'] = change(true);
     answers['POST /api/auth/admin/unban-user'] = change(false);
     renderApp('/administration');
-    const resetName = 'Réinitialiser le mot de passe de other@example.org';
-    await userEvent.click(await screen.findByRole('button', { name: resetName }));
+    const menu = 'Autres actions pour other@example.org';
+    await act(menu, 'Réinitialiser le mot de passe');
     const link = await screen.findByLabelText<HTMLInputElement>('Lien de réinitialisation');
     expect(link.value).toBe(`${window.location.origin}/nouveau-mot-de-passe#secret`);
 
@@ -1381,9 +1387,9 @@ describe('administration', () => {
     const enable = await screen.findByRole('button', { name: 'Réactiver other@example.org' });
     expect(sentBody('POST /api/auth/admin/ban-user')).toEqual({ userId: '2' });
     expect(screen.queryByLabelText('Lien de réinitialisation')).toBeNull();
-    expect(screen.queryByRole('button', { name: resetName })).toBeNull();
+    expect(screen.queryByRole('button', { name: menu })).toBeNull();
     await userEvent.click(enable);
-    expect(await screen.findByRole('button', { name: resetName })).toBeDefined();
+    expect(await screen.findByRole('button', { name: menu })).toBeDefined();
   });
 
   it('offers no action on the administrator', async () => {
@@ -1881,10 +1887,17 @@ describe('second factor', () => {
       return done();
     };
     renderApp('/administration');
-    const name = 'Réinitialiser la double authentification de dominique@example.org';
-    await userEvent.click(await screen.findByRole('button', { name }));
+    const menu = 'Autres actions pour dominique@example.org';
+    const name = 'Réinitialiser la double authentification';
+    await act(menu, name);
     await waitFor(() => {
-      expect(screen.queryByRole('button', { name })).toBeNull();
+      expect(hasSecondFactor).toBe(false);
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+    await userEvent.click(screen.getByRole('button', { name: menu }));
+    await screen.findByRole('menuitem', { name: 'Réinitialiser le mot de passe' });
+    await waitFor(() => {
+      expect(screen.queryByRole('menuitem', { name })).toBeNull();
     });
   });
 });
@@ -2089,11 +2102,11 @@ describe('dashboard', () => {
     vi.mocked(drawProgress).mockRejectedValueOnce(new Error('No canvas'));
     vi.mocked(drawProgress).mockResolvedValueOnce(image);
     renderApp();
-    const button = await screen.findByRole('button', { name: 'Télécharger en image (PNG)' });
-    await userEvent.click(button);
+    const save = () => act('Actions sur vos heures', 'Télécharger en image (PNG)');
+    await save();
     expect((await screen.findByRole('alert')).textContent).toContain('image');
     expect(downloadBlob).not.toHaveBeenCalled();
-    await userEvent.click(button);
+    await save();
     await waitFor(() => {
       expect(downloadBlob).toHaveBeenCalledWith(`progression-${dayFromNow(0)}.png`, image);
     });

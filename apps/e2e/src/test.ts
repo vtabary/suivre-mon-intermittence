@@ -14,6 +14,12 @@ export const test = base.extend({
   },
 });
 
+/** Chooses an action in the menu next to an item. */
+export async function act(page: Page, menu: string, name: string) {
+  await page.getByRole('button', { name: menu }).click();
+  await page.getByRole('menuitem', { name }).click();
+}
+
 /** Chooses an option in a list, which opens outside the part of the page that holds its field. */
 export async function choose(scope: Page | Locator, label: string, option: string) {
   await scope.getByRole('combobox', { name: label, exact: true }).click();
