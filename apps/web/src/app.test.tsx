@@ -652,6 +652,28 @@ describe('contracts', () => {
     expect(await screen.findByRole('dialog', { name: 'Ajouter un employeur' })).toBeDefined();
   });
 
+  it('separates the years in the list, by the start of the contracts', async () => {
+    const starting = (id: string, startDate: string, endDate: string) => ({
+      ...contract,
+      id,
+      startDate,
+      endDate,
+    });
+    answers['GET /api/contracts'] = () =>
+      Response.json([
+        starting('c3', '2027-01-04', '2027-01-05'),
+        starting('c2', '2026-12-30', '2027-01-02'),
+        starting('c1', '2026-06-01', '2026-06-02'),
+      ]);
+    renderApp('/contrats');
+    const list = within(await screen.findByLabelText('Vos contrats'));
+    const years = list.getAllByRole('heading', { level: 3 }).map((year) => year.textContent);
+    expect(years).toEqual(['2027', '2026']);
+    const countOf = (name: string) =>
+      within(list.getByRole('list', { name })).getAllByRole('listitem').length;
+    expect(years.map(countOf)).toEqual([1, 2]);
+  });
+
   it('adds one, whose dates follow its start', async () => {
     let contracts: object[] = [];
     answers['GET /api/contracts'] = () => Response.json(contracts);

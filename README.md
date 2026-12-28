@@ -221,7 +221,7 @@ Un employeur ne peut être supprimé que si aucun contrat ne l'utilise : supprim
 
 ### Contrats et dates
 
-**La page « Contrats »** liste les contrats, du plus récent au plus ancien, et permet de les ajouter, de les modifier et de les supprimer. L'employeur doit d'abord être ajouté dans la page « Employeurs ».
+**La page « Contrats »** liste les contrats, du plus récent au plus ancien et séparés par année civile, selon leur début, et permet de les ajouter, de les modifier et de les supprimer. L'employeur doit d'abord être ajouté dans la page « Employeurs ».
 
 - Un contrat a un employeur, un libellé facultatif (par exemple le titre du spectacle), une annexe (10, 8, enseignement ou régime général), un statut (en attente de signature ou signé), un début et une fin. Un contrat signé s'affiche « Terminé » dès le lendemain de sa fin : ce statut ne se choisit pas. L'annexe proposée est celle du dernier contrat saisi, ou l'annexe 10 la première fois.
 - Il réunit une ou plusieurs dates, comprises entre son début et sa fin. Pour un contrat d'un jour, il suffit d'indiquer le début : la fin et la date le suivent.

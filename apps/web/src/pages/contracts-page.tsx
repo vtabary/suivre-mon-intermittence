@@ -8,6 +8,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/componen
 import { DropdownMenuLinkItem } from '@/components/ui/dropdown-menu';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
+import { yearOf } from '@/lib/calendar';
 import { filterContracts, isFiltering, readFilter } from '@/lib/contract-filter';
 import {
   contractsPath,
@@ -34,6 +35,7 @@ import {
   PlusIcon,
   XIcon,
 } from 'lucide-react';
+import { useId } from 'react';
 import { Link, Outlet, useLocation, useSearchParams } from 'react-router';
 
 export function ContractsPage() {
@@ -108,6 +110,9 @@ function FilteredContracts({ contracts, employers }: FilteredContractsProps) {
 
   const filter = readFilter(params, employers);
   const found = filterContracts(contracts, filter, today());
+  // The list is already sorted by start, the latest first.
+  const years = [...Map.groupBy(found, ({ startDate }) => yearOf(startDate))];
+  const listId = useId();
   const names = new Map(employers.map(({ id, name }) => [id, name]));
   return (
     <>
@@ -131,16 +136,28 @@ function FilteredContracts({ contracts, employers }: FilteredContractsProps) {
         )}
       </div>
       {found.length > 0 && (
-        <ul aria-label="Vos contrats" className="divide-y">
-          {found.map((contract) => (
-            <ContractItem
-              key={contract.id}
-              contract={contract}
-              employerName={names.get(contract.employerId) ?? 'Employeur inconnu'}
-              search={location.search}
-            />
+        <div role="group" aria-label="Vos contrats" className="grid gap-4">
+          {years.map(([year, own]) => (
+            <div key={year} className="grid gap-4">
+              <h3
+                id={`${listId}-${year}`}
+                className="flex items-center gap-3 text-sm font-semibold text-muted-foreground before:h-px before:flex-1 before:bg-input after:h-px after:flex-1 after:bg-input"
+              >
+                {year}
+              </h3>
+              <ul aria-labelledby={`${listId}-${year}`} className="divide-y">
+                {own.map((contract) => (
+                  <ContractItem
+                    key={contract.id}
+                    contract={contract}
+                    employerName={names.get(contract.employerId) ?? 'Employeur inconnu'}
+                    search={location.search}
+                  />
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </>
   );
