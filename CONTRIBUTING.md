@@ -68,7 +68,7 @@ Les boutons, les icônes et les menus suivent les règles de la section [Interfa
 
 **Documentation**
 
-Une fonctionnalité ajoutée ou modifiée met à jour le README dans la même pull request. Un changement visible par les utilisateurs est aussi noté dans le [journal des changements](CHANGELOG.md).
+Une fonctionnalité ajoutée ou modifiée met à jour la [documentation](README.md#site-de-documentation), ou le README pour le développement, dans la même pull request. Un changement visible par les utilisateurs est aussi noté dans le [journal des changements](CHANGELOG.md).
 
 ## Licence des contributions
 

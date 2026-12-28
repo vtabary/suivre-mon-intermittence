@@ -1,0 +1,6 @@
+---
+title: Confidentialité
+description: Qui peut voir les données saisies.
+---
+
+Dans l'application, chacun ne voit que ses propres données, et l'administrateur ne voit pas celles des autres. En revanche, elles ne sont pas chiffrées dans la base : la personne qui administre le serveur peut techniquement les lire.

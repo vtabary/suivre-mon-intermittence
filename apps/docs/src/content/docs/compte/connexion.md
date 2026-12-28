@@ -1,0 +1,15 @@
+---
+title: Compte et connexion
+description: Mot de passe, appareils connectés et mot de passe oublié.
+---
+
+- Un compte est identifié par une adresse e-mail. Elle sert à se connecter et, si l'[envoi d'e-mails](/suivre-mon-intermittence/docs/installer/e-mails/) est configuré, à recevoir les messages décrits dans cette page.
+- Le mot de passe compte au moins 12 caractères. Seule son empreinte (Argon2id) est enregistrée.
+- Une copie de la base de données seule ne permet pas de se connecter à la place de quelqu'un ; avec le fichier `auth-secret`, si, même avec la double authentification. Protéger les deux.
+- Un appareil reste connecté tant qu'il est utilisé au moins une fois tous les 30 jours.
+- Une même adresse IP peut faire 3 tentatives de connexion de suite, puis doit attendre 10 secondes. Les autres demandes sensibles (inscription, codes, liens envoyés par e-mail) ont une limite semblable, de 60 secondes au plus. Une personne qui dispose de beaucoup d'adresses n'est pas arrêtée par cette limite : la longueur du mot de passe reste la vraie protection.
+- Les réglages permettent de changer le mot de passe, ce qui déconnecte les autres appareils, et de déconnecter les appareils un par un ou tous à la fois. Au-delà de 24 heures après la connexion, il faut se reconnecter pour voir la liste des appareils ou délier son compte du fournisseur d'identité.
+
+## Mot de passe oublié
+
+Utiliser « Mot de passe oublié ? » sur l'écran de connexion si l'envoi d'e-mails est configuré et l'adresse confirmée. Sinon, demander un lien de réinitialisation à l'administrateur. Sans envoi d'e-mails, il n'existe pas de moyen de récupérer le mot de passe de l'administrateur lui-même.

@@ -2,7 +2,7 @@
 
 ## Versions suivies
 
-Le projet n'a pas encore de version numérotée. Les correctifs de sécurité sont publiés sur la branche `main` : pour en profiter, [mettre à jour](README.md#installation) son installation.
+Les correctifs de sécurité sont publiés sur la branche `main` : pour en profiter, [mettre à jour](README.md#installation) son installation.
 
 ## Signaler une faille
 
@@ -23,6 +23,6 @@ Le projet est maintenu par une seule personne, sur son temps libre : aucun déla
 
 Ces limites sont connues et documentées :
 
-- la personne qui administre le serveur peut techniquement lire les données, qui ne sont pas chiffrées dans la base : voir [Confidentialité](README.md#confidentialité) ;
-- l'administrateur peut réinitialiser le mot de passe et la double authentification d'un compte : voir [Gérer les comptes](README.md#gérer-les-comptes) ;
-- sans HTTPS, les échanges ne sont pas protégés : voir [Derrière un proxy HTTPS](README.md#derrière-un-proxy-https).
+- la personne qui administre le serveur peut techniquement lire les données, qui ne sont pas chiffrées dans la base : voir [Confidentialité](https://vtabary.github.io/suivre-mon-intermittence/docs/compte/confidentialite/) ;
+- l'administrateur peut réinitialiser le mot de passe et la double authentification d'un compte : voir [Gérer les comptes](https://vtabary.github.io/suivre-mon-intermittence/docs/administrer/comptes/) ;
+- sans HTTPS, les échanges ne sont pas protégés : voir [Derrière un proxy HTTPS](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/proxy-https/).

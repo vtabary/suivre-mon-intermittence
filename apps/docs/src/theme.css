@@ -1,0 +1,67 @@
+/* Colors of the application, from apps/web/src/index.css: teal, amber and tinted neutrals. */
+:root,
+:root[data-theme='dark'] {
+  --sl-color-accent-low: #193d48;
+  --sl-color-accent: #f7ad30;
+  --sl-color-accent-high: #f9b73f;
+  --sl-color-white: #ecf3f5;
+  --sl-color-gray-1: #d5e1e4;
+  --sl-color-gray-2: #b9c8cd;
+  --sl-color-gray-3: #9aafb5;
+  --sl-color-gray-4: #5e7a83;
+  --sl-color-gray-5: #2f4a53;
+  --sl-color-gray-6: #18323a;
+  --sl-color-black: #08161b;
+  --sl-color-bg-nav: #0f2128;
+  --sl-color-bg-sidebar: #0f2128;
+  --sl-color-hairline-shade: #243940;
+  --sl-color-text-invert: #291906;
+  --docs-current: #193d48;
+  --docs-on-current: #ecf3f5;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #e4eff2;
+  --sl-color-accent: #005161;
+  --sl-color-accent-high: #005161;
+  --sl-color-white: #091d25;
+  --sl-color-gray-1: #123038;
+  --sl-color-gray-2: #24414a;
+  --sl-color-gray-3: #4e656c;
+  --sl-color-gray-4: #798d93;
+  --sl-color-gray-5: #bfd3d8;
+  --sl-color-gray-6: #eaf2f3;
+  --sl-color-gray-7: #f3f8f9;
+  --sl-color-black: #f9fcfc;
+  --sl-color-bg-nav: #ffffff;
+  --sl-color-bg-sidebar: #ffffff;
+  --sl-color-hairline-shade: #d6e0e3;
+  --sl-color-text-invert: #f7fbfc;
+  --docs-current: #f8eace;
+  --docs-on-current: #311d03;
+}
+
+:root {
+  --sl-font: system-ui, 'Noto Sans', sans-serif;
+}
+
+/* The open page is marked as in the menu of the application. */
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:is(:hover, :focus) {
+  background: var(--docs-current);
+  color: var(--docs-on-current);
+}
+
+@media (max-width: 50rem) {
+  /* On two lines, as in the application, instead of being cut. */
+  .site-title {
+    font-size: 0.9375rem;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  /* A wide table scrolls sideways: its explanations stay readable. */
+  .sl-markdown-content td:last-child {
+    min-width: 15rem;
+  }
+}

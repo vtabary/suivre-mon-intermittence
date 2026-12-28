@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - apps/site/**
+      - apps/docs/**
       - apps/web/public/**
       - docs/images/**
       - pnpm-lock.yaml
@@ -31,7 +32,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec nx build @smi/site
+      - run: pnpm exec nx run-many -t build --projects=@smi/site,@smi/docs
+      # A single site can be published: the documentation goes in a subfolder.
+      - run: cp -r apps/docs/dist apps/site/dist/docs
       - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/site/dist

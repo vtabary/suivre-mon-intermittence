@@ -4,7 +4,7 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 
 ## Non publié
 
-Le projet n'a pas encore de version numérotée. Il permet déjà de :
+L'application permet déjà de :
 
 - saisir ses employeurs, ses contrats, ses absences, ses formations et ses droits ;
 - suivre ses heures sur les 507 exigées, avec le détail du calcul et l'annexe du prochain droit ;

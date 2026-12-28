@@ -15,6 +15,10 @@ export function AboutPage() {
             leurs contrats, leurs paiements et leurs heures, jusqu’aux {REQUIRED_HOURS} h exigées
             pour ouvrir un droit.
           </p>
+          <p>
+            Elle est encore en cours de développement : des fonctions manquent, d’autres peuvent
+            changer, et des erreurs sont possibles. Gardez une copie de vos contrats ailleurs.
+          </p>
         </Section>
         <Section title="Des calculs à titre indicatif">
           <p>
