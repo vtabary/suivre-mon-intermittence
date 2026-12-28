@@ -71,7 +71,7 @@ Les données sont dans le volume Docker `suivre-mon-intermittence_data`, que **`
 La [documentation](https://vtabary.github.io/suivre-mon-intermittence/docs/) est un site à part, dont les pages sont dans [apps/docs](apps/docs/src/content/docs) :
 
 - **Installer :** [installation et données](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/installation/), [sauvegarde et restauration](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/sauvegarde/), [réglages](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/reglages/), [base de données](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/base-de-donnees/), [proxy HTTPS](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/proxy-https/), [fournisseur d'identité](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/fournisseur-identite/), [e-mails](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/e-mails/) ;
-- **Administrer :** [invitations et inscriptions](https://vtabary.github.io/suivre-mon-intermittence/docs/administrer/inviter/), [comptes](https://vtabary.github.io/suivre-mon-intermittence/docs/administrer/comptes/) ;
+- **Administrer :** [invitations et inscriptions](https://vtabary.github.io/suivre-mon-intermittence/docs/administrer/inviter/), [comptes](https://vtabary.github.io/suivre-mon-intermittence/docs/administrer/comptes/), [mentions légales](https://vtabary.github.io/suivre-mon-intermittence/docs/administrer/mentions-legales/) ;
 - **Utiliser :** [premiers pas](https://vtabary.github.io/suivre-mon-intermittence/docs/utiliser/premiers-pas/), puis une page par écran ;
 - **Comprendre :** [calcul des heures](https://vtabary.github.io/suivre-mon-intermittence/docs/comprendre/calcul-des-heures/), [confidentialité](https://vtabary.github.io/suivre-mon-intermittence/docs/compte/confidentialite/).
 
@@ -180,7 +180,9 @@ docker stop smi-test
 
 L'interface s'adapte au téléphone et à l'ordinateur. Sur ordinateur, le menu affiche les pages « Paiements », « Absences et formations » et « Droits » sous « Contrats » ; sur téléphone, des boutons de la page « Contrats » y mènent. La barre du haut indique la page ouverte et le chemin pour y arriver. À droite, l'avatar du compte, qui porte les initiales tirées de l'adresse e-mail, ouvre un menu pour aller aux réglages, à la page « À propos » (nature indicative des calculs, confidentialité, code source, licence) ou se déconnecter. L'accueil affiche le tableau de bord, et les réglages permettent de choisir un thème clair, sombre ou identique à celui de l'appareil.
 
-En développement, elle transmet au serveur les requêtes vers `/api`. Dans l'image Docker, c'est le serveur qui distribue l'interface compilée.
+La page « Mentions légales et confidentialité » (`apps/web/src/pages/legal-notice-page.tsx`) est la seule que `SessionGate` affiche aussi sans session. Son texte décrit ce que l'application enregistre et transmet : le mettre à jour avec toute nouvelle donnée personnelle, tout nouveau cookie ou tout nouvel envoi vers un service extérieur. L'administrateur n'en remplit que les coordonnées et un complément.
+
+En développement, l'interface transmet au serveur les requêtes vers `/api`. Dans l'image Docker, c'est le serveur qui distribue l'interface compilée.
 
 Couleur des boutons : `destructive` (rouge) pour une action qui supprime, retire, révoque ou désactive, y compris le bouton qui ouvre sa confirmation ; `default` (couleur principale) pour valider un formulaire ; `outline` pour le reste, dont « Annuler ».
 

@@ -152,6 +152,20 @@ export const instanceSetting = pgTable('instance_setting', {
   openOidcRegistration: boolean('open_oidc_registration').notNull().default(false),
 });
 
+export const legalNotice = pgTable('legal_notice', {
+  id: integer('id').primaryKey(),
+  publisherName: text('publisher_name').notNull().default(''),
+  publisherAddress: text('publisher_address').notNull().default(''),
+  publisherEmail: text('publisher_email').notNull().default(''),
+  publisherPhone: text('publisher_phone').notNull().default(''),
+  publicationDirector: text('publication_director').notNull().default(''),
+  hostName: text('host_name').notNull().default(''),
+  hostAddress: text('host_address').notNull().default(''),
+  hostPhone: text('host_phone').notNull().default(''),
+  privacyContact: text('privacy_contact').notNull().default(''),
+  additionalText: text('additional_text').notNull().default(''),
+});
+
 export const profile = pgTable('profile', {
   userId: text('user_id')
     .primaryKey()

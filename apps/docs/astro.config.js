@@ -39,7 +39,10 @@ export default defineConfig({
             'installer/e-mails',
           ],
         },
-        { label: 'Administrer', items: ['administrer/inviter', 'administrer/comptes'] },
+        {
+          label: 'Administrer',
+          items: ['administrer/inviter', 'administrer/comptes', 'administrer/mentions-legales'],
+        },
         {
           label: 'Utiliser',
           items: [

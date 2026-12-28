@@ -13,4 +13,5 @@ L'application permet déjà de :
 - partager l'application entre plusieurs comptes, sur invitation ou par inscription libre ;
 - se connecter par mot de passe, passkey ou fournisseur d'identité (OIDC), avec une double authentification facultative ;
 - supprimer son compte et toutes ses données, sauf pour l'administrateur ;
+- lire les mentions légales et la politique de confidentialité sans compte, avec les coordonnées indiquées par l'administrateur ;
 - choisir entre SQLite et PostgreSQL.

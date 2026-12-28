@@ -40,6 +40,18 @@ const profile = {
   alsaceMoselle: false,
   csgRate: 'standard',
 };
+const legalNotice = {
+  publisherName: '',
+  publisherAddress: '',
+  publisherEmail: '',
+  publisherPhone: '',
+  publicationDirector: '',
+  hostName: '',
+  hostAddress: '',
+  hostPhone: '',
+  privacyContact: '',
+  additionalText: '',
+};
 const success = () => Response.json({ status: true });
 const date = '2026-12-23T10:00:00.000Z';
 const ownSession = { id: 'a', token: 'token-a', userAgent: null, updatedAt: date };
@@ -120,6 +132,7 @@ beforeEach(() => {
     'GET /api/health': () => Response.json(healthy),
     'GET /api/auth/list-sessions': () => Response.json([ownSession]),
     'GET /api/account/sign-in-methods': () => Response.json(localMethods),
+    'GET /api/legal-notice': () => Response.json(legalNotice),
     'GET /api/profile': () => Response.json(profile),
     'GET /api/contracts': () => Response.json([]),
     'GET /api/credited-periods': () => Response.json([]),
@@ -1402,6 +1415,50 @@ describe('invitations', () => {
     expect(await screen.findByRole('heading', { name: 'Déjà connecté' })).toBeDefined();
     await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
     expect(await screen.findByRole('button', { name: 'Créer le compte' })).toBeDefined();
+  });
+});
+
+describe('legal notice', () => {
+  const heading = { level: 1, name: 'Mentions légales et confidentialité' };
+
+  it('opens from the sign-in form, without what is missing', async () => {
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
+    answers['GET /api/legal-notice'] = () =>
+      Response.json({ ...legalNotice, publisherName: 'Asso', publisherEmail: 'asso@example.org' });
+    renderApp();
+    await userEvent.click(await screen.findByRole('link', { name: heading.name }));
+    expect(await screen.findByRole('heading', heading)).toBeDefined();
+    expect(await screen.findByText('Asso')).toBeDefined();
+    expect(screen.queryByText('Téléphone')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Hébergeur' })).toBeNull();
+    // Of the publisher, and to exercise one's rights.
+    expect(screen.getAllByRole('link', { name: 'asso@example.org' })).toHaveLength(2);
+
+    await userEvent.click(screen.getByRole('link', { name: 'Se connecter' }));
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeDefined();
+  });
+
+  it('keeps the navigation once signed in', async () => {
+    renderApp('/mentions-legales');
+    expect(await screen.findByRole('heading', heading)).toBeDefined();
+    expect(await navigationLink('Contrats')).toBeDefined();
+  });
+
+  it('is filled in by the administrator', async () => {
+    const saved = { ...legalNotice, publisherName: 'Asso', hostAddress: '1 rue A\n75001 Paris' };
+    answers['PUT /api/admin/legal-notice'] = () => Response.json(saved);
+    renderApp('/administration');
+    expect(await screen.findByText(/^Non renseigné : nom de l’éditeur/)).toBeDefined();
+    await userEvent.click(screen.getByRole('link', { name: 'Modifier les mentions légales' }));
+    await userEvent.type(await screen.findByLabelText('Nom de l’éditeur'), 'Asso');
+    await userEvent.type(
+      screen.getByLabelText('Adresse de l’hébergeur'),
+      '1 rue A{Enter}75001 Paris',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitForDrawerToClose();
+    expect(sentBody('PUT /api/admin/legal-notice')).toEqual(saved);
+    expect(screen.getByText(/^Non renseigné : adresse de l’éditeur/)).toBeDefined();
   });
 });
 

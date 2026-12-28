@@ -7,6 +7,7 @@ import { creditedPeriodsPath } from '@/lib/credited-periods';
 import { employersPath, newEmployerPath } from '@/lib/employers';
 import { entitlementsPath } from '@/lib/entitlements';
 import { exportPath } from '@/lib/export';
+import { adminPath, legalNoticeFormPath, legalNoticePath } from '@/lib/legal-notice';
 import { forgottenPasswordPath } from '@/lib/password-resets';
 import { paymentsPath } from '@/lib/payments';
 import { aboutPath, registrationPath, settingsPath } from '@/lib/session';
@@ -26,6 +27,8 @@ import { ExportPage } from '@/pages/export-page';
 import { ForgottenPasswordPage } from '@/pages/forgotten-password-page';
 import { HomePage } from '@/pages/home-page';
 import { InvitationPage } from '@/pages/invitation-page';
+import { LegalNoticeDrawer } from '@/pages/legal-notice-drawer';
+import { LegalNoticePage } from '@/pages/legal-notice-page';
 import { NotFoundPage } from '@/pages/not-found-page';
 import { OidcFailurePage } from '@/pages/oidc-failure-page';
 import { PasswordResetPage } from '@/pages/password-reset-page';
@@ -95,7 +98,13 @@ export const routes: RouteObject[] = [
       },
       { path: settingsPath, Component: SettingsPage },
       { path: aboutPath, Component: AboutPage },
-      { path: '/administration', Component: AdminPage },
+      // The gate also shows this one without a session.
+      { path: legalNoticePath, Component: LegalNoticePage },
+      {
+        path: adminPath,
+        Component: AdminPage,
+        children: [{ path: legalNoticeFormPath, Component: LegalNoticeDrawer }],
+      },
       // Requires to be signed in: whoever only holds the link confirms nothing.
       { path: linkPaths.emailConfirmation, Component: EmailConfirmationPage },
       { path: '*', Component: NotFoundPage },

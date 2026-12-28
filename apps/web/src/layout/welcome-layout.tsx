@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { Logo } from '@/components/logo';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { legalNoticePath, legalNoticeTitle } from '@/lib/legal-notice';
 
 interface WelcomeLayoutProps {
   title: string;
@@ -30,6 +32,11 @@ export function WelcomeLayout({ title, description, children }: WelcomeLayoutPro
         </CardHeader>
         <CardContent className="grid">{children}</CardContent>
       </Card>
+      <p className="text-center text-sm text-muted-foreground">
+        <Link to={legalNoticePath} className="underline underline-offset-4 hover:text-foreground">
+          {legalNoticeTitle}
+        </Link>
+      </p>
     </main>
   );
 }

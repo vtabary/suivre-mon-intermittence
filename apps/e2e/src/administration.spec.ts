@@ -56,3 +56,27 @@ test('opens registration, disables an account, then resets its password', async 
   await expect(home).toBeVisible();
   await context.close();
 });
+
+test('publishes the legal notice, which visitors read without an account', async ({
+  page,
+  browser,
+}, testInfo) => {
+  // Every test project uses the same server.
+  const publisher = `Association ${testInfo.project.name}`;
+  await page.goto('/administration');
+  await page.getByRole('link', { name: 'Modifier les mentions légales' }).click();
+  const form = page.getByRole('form', { name: 'Modifier les mentions légales' });
+  await form.getByLabel('Nom de l’éditeur').fill(publisher);
+  await form.getByLabel('Adresse de l’éditeur').fill('1 rue du Théâtre\n75001 Paris');
+  await form.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(form).toBeHidden();
+
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const visitor = await context.newPage();
+  await visitor.goto('/');
+  await visitor.getByRole('link', { name: 'Mentions légales et confidentialité' }).click();
+  await expect(visitor.getByText(publisher)).toBeVisible();
+  await visitor.reload();
+  await expect(visitor.getByText('75001 Paris')).toBeVisible();
+  await context.close();
+});

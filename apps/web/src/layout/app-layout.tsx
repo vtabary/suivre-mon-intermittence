@@ -16,6 +16,7 @@ import { contractsPath } from '@/lib/contracts';
 import { creditedPeriodsPath } from '@/lib/credited-periods';
 import { employersPath } from '@/lib/employers';
 import { entitlementsPath } from '@/lib/entitlements';
+import { adminPath } from '@/lib/legal-notice';
 import { paymentsPath } from '@/lib/payments';
 import { useAccount } from '@/lib/session';
 
@@ -27,7 +28,6 @@ interface Section {
   pages?: { to: string; label: string }[];
 }
 
-const adminPath = '/administration';
 const navigation: Section[] = [
   { to: '/', label: 'Accueil', icon: HouseIcon },
   { to: calendarPath, label: 'Calendrier', icon: CalendarDaysIcon },

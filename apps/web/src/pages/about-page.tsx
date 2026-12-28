@@ -1,7 +1,8 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Page } from '@/layout/page';
 import { REQUIRED_HOURS } from '@smi/rules';
-import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { ExternalLink, Section } from '@/components/text-section';
+import { Page } from '@/layout/page';
+import { legalNoticePath } from '@/lib/legal-notice';
 
 const sourceUrl = 'https://github.com/vtabary/suivre-mon-intermittence';
 
@@ -35,6 +36,13 @@ export function AboutPage() {
             Elles ne sont toutefois pas chiffrées dans la base : la personne qui gère le serveur
             peut techniquement les lire.
           </p>
+          <p>
+            Les données enregistrées, vos droits et les coordonnées des responsables sont dans les{' '}
+            <Link to={legalNoticePath} className="underline underline-offset-4">
+              mentions légales et la politique de confidentialité
+            </Link>
+            .
+          </p>
         </Section>
         <Section title="Code source">
           <p>
@@ -66,26 +74,5 @@ export function AboutPage() {
         </Section>
       </div>
     </Page>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>{title}</h2>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="grid gap-3 text-sm">{children}</CardContent>
-    </Card>
-  );
-}
-
-function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-      {children}
-    </a>
   );
 }

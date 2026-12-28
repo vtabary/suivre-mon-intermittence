@@ -1,6 +1,8 @@
+import { Outlet } from 'react-router';
 import { AccountsCard } from '@/components/accounts-card';
 import { EmailStatusCard } from '@/components/email-status-card';
 import { InvitationsCard } from '@/components/invitations-card';
+import { LegalNoticeCard } from '@/components/legal-notice-card';
 import { OidcStatusCard } from '@/components/oidc-status-card';
 import { RegistrationCard } from '@/components/registration-card';
 import { ServerStatus } from '@/components/server-status';
@@ -20,7 +22,9 @@ export function AdminPage() {
         <AccountsCard />
         <EmailStatusCard />
         <OidcStatusCard />
+        <LegalNoticeCard />
       </div>
+      <Outlet />
     </Page>
   );
 }

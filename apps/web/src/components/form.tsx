@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 
 interface FieldProps extends Omit<ComponentProps<typeof Input>, 'id'> {
@@ -27,6 +28,24 @@ export function Field({ label, hint, ...props }: FieldProps) {
     <div className="grid gap-2">
       <Label htmlFor={id}>{label}</Label>
       <Input id={id} required className="h-11" aria-describedby={hint && hintId} {...props} />
+      {hint && <Hint id={hintId}>{hint}</Hint>}
+    </div>
+  );
+}
+
+interface TextFieldProps extends Omit<ComponentProps<typeof Textarea>, 'id'> {
+  label: string;
+  hint?: string;
+}
+
+/** Text of several lines, optional by default. */
+export function TextField({ label, hint, ...props }: TextFieldProps) {
+  const id = useId();
+  const hintId = `${id}-hint`;
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Textarea id={id} aria-describedby={hint && hintId} {...props} />
       {hint && <Hint id={hintId}>{hint}</Hint>}
     </div>
   );

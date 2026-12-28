@@ -169,6 +169,24 @@ export const instanceSetting = sqliteTable('instance_setting', {
     .default(false),
 });
 
+/**
+ * What the administrator publishes on the legal notice page, in a single row that is missing until
+ * the first change. An empty text has not been filled in.
+ */
+export const legalNotice = sqliteTable('legal_notice', {
+  id: integer('id').primaryKey(),
+  publisherName: text('publisher_name').notNull().default(''),
+  publisherAddress: text('publisher_address').notNull().default(''),
+  publisherEmail: text('publisher_email').notNull().default(''),
+  publisherPhone: text('publisher_phone').notNull().default(''),
+  publicationDirector: text('publication_director').notNull().default(''),
+  hostName: text('host_name').notNull().default(''),
+  hostAddress: text('host_address').notNull().default(''),
+  hostPhone: text('host_phone').notNull().default(''),
+  privacyContact: text('privacy_contact').notNull().default(''),
+  additionalText: text('additional_text').notNull().default(''),
+});
+
 // The tables below hold the personal data of each account, and belong to it through `userId`.
 
 /** What the calculations need to know about a person. The row is missing until the first change. */
