@@ -1,0 +1,39 @@
+name: Erreur de calcul
+description: Des heures, une annexe ou une date ne correspondent pas aux règles
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cette page est publique : donnez un exemple chiffré sans vos données personnelles.
+
+        L'application donne des résultats indicatifs. Pour votre propre situation, seul France Travail fait foi.
+  - type: textarea
+    id: example
+    attributes:
+      label: Exemple
+      description: Contrats, annexes, dates, absences et droit précédent nécessaires pour refaire le calcul.
+      placeholder: |
+        - Annexe 10, 30 cachets du 1er au 30 juin 2026
+        - Droit précédent : fin de contrat le 15 mars 2026
+    validations:
+      required: true
+  - type: input
+    id: actual
+    attributes:
+      label: Résultat affiché
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: Résultat attendu
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source officielle
+      description: Lien et passage du texte (France Travail, Unédic). Si vous n'en avez pas, expliquez d'où vient le résultat attendu.
+    validations:
+      required: true

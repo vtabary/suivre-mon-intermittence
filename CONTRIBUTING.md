@@ -2,6 +2,8 @@
 
 Merci de votre intérêt pour Suivre mon intermittence ! Une idée, un bug signalé ou une règle de calcul corrigée sont aussi utiles que du code.
 
+Les échanges suivent le [code de conduite](CODE_OF_CONDUCT.md).
+
 ## Signaler un problème ou proposer une idée
 
 Ouvrir une [issue](https://github.com/vtabary/suivre-mon-intermittence/issues), en vérifiant d'abord qu'elle n'existe pas déjà.
@@ -66,7 +68,7 @@ Les boutons, les icônes et les menus suivent les règles de la section [Interfa
 
 **Documentation**
 
-Une fonctionnalité ajoutée ou modifiée met à jour le README dans la même pull request.
+Une fonctionnalité ajoutée ou modifiée met à jour le README dans la même pull request. Un changement visible par les utilisateurs est aussi noté dans le [journal des changements](CHANGELOG.md).
 
 ## Licence des contributions
 

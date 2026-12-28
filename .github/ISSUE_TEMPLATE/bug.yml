@@ -1,0 +1,48 @@
+name: Bug
+description: Quelque chose ne fonctionne pas comme prévu
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cette page est publique : remplacez les noms, les montants et les numéros par des exemples, y compris dans les captures et les journaux.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes pour reproduire
+      placeholder: |
+        1. Ouvrir la page « Contrats »
+        2. Cliquer sur…
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Résultat attendu
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Résultat obtenu
+      description: Avec le message d'erreur ou une capture, si possible.
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Appareil et navigateur
+      placeholder: Téléphone Android, Firefox
+  - type: dropdown
+    id: database
+    attributes:
+      label: Base de données
+      options:
+        - SQLite (par défaut)
+        - PostgreSQL
+        - Je ne sais pas
+  - type: input
+    id: commit
+    attributes:
+      label: Version installée
+      description: Commit ou date de la dernière mise à jour.

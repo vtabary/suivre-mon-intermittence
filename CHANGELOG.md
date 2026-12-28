@@ -1,0 +1,15 @@
+# Journal des changements
+
+Les changements visibles par les utilisateurs sont notés ici, du plus récent au plus ancien, selon le format de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
+
+## Non publié
+
+Le projet n'a pas encore de version numérotée. Il permet déjà de :
+
+- saisir ses employeurs, ses contrats, ses absences, ses formations et ses droits ;
+- suivre ses heures sur les 507 exigées, avec le détail du calcul et l'annexe du prochain droit ;
+- suivre les paiements et le reste à payer par employeur ;
+- voir ses dates dans un calendrier et les exporter en CSV ;
+- partager l'application entre plusieurs comptes, sur invitation ou par inscription libre ;
+- se connecter par mot de passe, passkey ou fournisseur d'identité (OIDC), avec une double authentification facultative ;
+- choisir entre SQLite et PostgreSQL.

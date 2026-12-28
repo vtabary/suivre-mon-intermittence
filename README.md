@@ -1,16 +1,53 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+  <img src="docs/images/logo-light.svg" alt="Logo de Suivre mon intermittence" width="120">
+</picture>
+
 # Suivre mon intermittence
 
 ## Description
 
-Ce projet est une application "self-hosted" (hébergée soi même) pour suivre les cachets et les informations liées à son intermittence. Elle permet de calculer le nombre d'heures faites, prévues, et manquantes pour valider son intermittence à la date anniversaire. Elle permet également de calculer son indemnité en prévision une fois les cachets nécessaires réunis. Elle permet aussi de préparer l'avis d'imposition de l'année fiscale si tous les cachets sont renseignés.
+Suivre mon intermittence est une application web « self-hosted » (hébergée soi-même) pour les intermittents du spectacle. Elle sert à suivre ses cachets et à savoir combien d'heures il reste à trouver avant sa date anniversaire.
 
-Elle est multi-utilisateur et permet donc de partager l'application avec d'autres intermittents tout en conservant la vie privée.
+Elle permet de :
 
-Une application Android, iOS et desktop permet également d'accéder aux fonctionnalités.
+- compter ses heures faites, prévues et manquantes sur les 507 exigées, avec le détail du calcul et l'annexe (8 ou 10) du prochain droit ;
+- saisir ses contrats, ses employeurs, ses absences, ses formations et ses droits ;
+- suivre les paiements et ce que chaque employeur doit encore ;
+- voir ses dates dans un calendrier et les exporter.
+
+Elle est multi-utilisateur : on peut la partager avec d'autres intermittents, et chacun ne voit que ses propres données. L'[administrateur du serveur](#confidentialité) peut toutefois y accéder techniquement.
+
+**Les calculs sont donnés à titre indicatif :** ils ne sont pas validés par les services de France Travail, qui seul fait foi.
+
+### Aperçu
+
+Les noms et les montants des captures sont fictifs.
+
+![Page d'accueil : 372 heures faites, 84 prévues et 51 manquantes avant la date anniversaire](docs/images/accueil-desktop.png)
+
+| Contrats | Calendrier |
+|---|---|
+| ![Liste des contrats, séparés par année, avec leur état et celui du paiement](docs/images/contrats-desktop.png) | ![Calendrier du mois avec les dates de chaque contrat](docs/images/calendrier-desktop.png) |
+
+L'interface s'adapte au téléphone :
+
+<img src="docs/images/accueil-mobile.png" alt="Page d'accueil sur un téléphone, avec le menu en bas de l'écran" width="280">
+
+### Ce qui est prévu
+
+Ces fonctionnalités ne sont **pas encore disponibles** :
+
+- le calcul de l'allocation ;
+- la préparation de la déclaration d'impôts ;
+- la consultation hors ligne ;
+- les applications Android, iOS et desktop.
+
+Le détail et l'avancement sont dans le [plan du projet](docs/plan.md), et les changements dans le [journal](CHANGELOG.md).
 
 ## Installation
 
-L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose. Elle est en cours de construction : on peut créer le compte administrateur, inviter d'autres personnes, gérer les comptes, se connecter avec un fournisseur d'identité, protéger son compte par une double authentification ou des passkeys, envoyer des e-mails, saisir son profil, ses employeurs et ses contrats, suivre les paiements, voir ses dates dans un calendrier et les exporter, saisir ses absences, ses formations et ses droits, et suivre ses heures sur les 507 exigées et l'annexe de son prochain droit. Le calcul de l'allocation et la préparation des impôts ne sont pas encore disponibles.
+L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose.
 
 Depuis une copie du dépôt :
 
@@ -309,7 +346,7 @@ L'application est basée sur la stack de développement React et shadcn pour l'i
 
 L'avancement est suivi dans [docs/plan.md](docs/plan.md).
 
-Pour signaler un problème ou proposer un changement, voir [CONTRIBUTING.md](CONTRIBUTING.md).
+Pour signaler un problème ou proposer un changement, voir [CONTRIBUTING.md](CONTRIBUTING.md). Pour une faille de sécurité, ne pas ouvrir d'issue : suivre [SECURITY.md](SECURITY.md).
 
 ### Prérequis
 
@@ -401,7 +438,7 @@ Actions occasionnelles : télécharger, exporter ou réinitialiser se place dans
 
 Les composants de `apps/web/src/components/ui` viennent de [shadcn/ui](https://ui.shadcn.com), dans sa version basée sur [Base UI](https://base-ui.com) (style `base-vega`), avec les couleurs et les tailles de l'application. Un lien qui ressemble à un bouton utilise `ButtonLink` : le `Button` de Base UI serait annoncé comme un bouton. Pour ajouter un composant, lancer `pnpm dlx shadcn@latest add <composant>` depuis `apps/web`, puis `pnpm format`.
 
-Le logo est dans `apps/web/src/components/logo.tsx`, le favicon et l'icône pour téléphone dans `apps/web/public`. `apps/web/assets/app-icon.svg` est la source de `apple-touch-icon.png` (180 × 180 px), à régénérer si elle change.
+Le logo est dans `apps/web/src/components/logo.tsx`, le favicon et l'icône pour téléphone dans `apps/web/public`. `apps/web/assets/app-icon.svg` est la source de `apple-touch-icon.png` (180 × 180 px), à régénérer si elle change. `docs/images/logo-light.svg` et `logo-dark.svg` sont des copies du logo pour ce README, à mettre à jour avec lui.
 
 Les formulaires d'ajout et de modification s'ouvrent dans un tiroir (`FormDrawer`, à partir du composant « drawer » de shadcn), par-dessus la page : depuis le bas sur un téléphone, depuis la droite sur un écran plus large. Chaque tiroir est une route enfant de la page qu'il recouvre, pour que le retour en arrière le ferme et que son adresse puisse être rechargée.
 
