@@ -28,17 +28,15 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
 
   // An employer that is used cannot be deleted.
   const dialog = page.getByRole('alertdialog');
-  const removeEmployer = async () => {
-    await page.getByRole('link', { name: 'Employeurs' }).click();
-    await page.getByRole('button', { name: `Supprimer ${employer}` }).click();
-    await dialog.getByRole('button', { name: 'Supprimer' }).click();
-  };
-  await removeEmployer();
-  await expect(dialog.getByRole('alert')).toContainText('Au moins un contrat utilise');
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(page.getByRole('button', { name: `Supprimer ${employer}` })).toBeFocused();
-  await page.getByRole('link', { name: 'Contrats' }).click();
+  const removal = page.getByRole('button', { name: `Supprimer ${employer}` });
+  await page.getByRole('link', { name: 'Employeurs' }).click();
+  const used = page.getByLabel('Vos employeurs').getByRole('listitem');
+  await expect(used.filter({ hasText: employer })).toContainText('1 contrat');
+  await expect(removal).toBeDisabled();
+  await page.getByRole('link', { name: `1 contrat avec ${employer}` }).click();
+  await expect(page).toHaveURL(/\/contrats\?employeur=/);
+  await expect(item).toHaveCount(1);
+  await page.getByRole('link', { name: 'Effacer les filtres' }).click();
 
   await item.getByRole('link', { name: 'Modifier' }).click();
   await page.getByRole('textbox', { name: 'Fin du contrat' }).fill('');
@@ -111,7 +109,9 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await expect(page).toHaveURL('/contrats');
   await expect(item).toHaveCount(0);
 
-  await removeEmployer();
+  await page.getByRole('link', { name: 'Employeurs' }).click();
+  await removal.click();
+  await dialog.getByRole('button', { name: 'Supprimer' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole('button', { name: `Supprimer ${employer}` })).toHaveCount(0);
+  await expect(removal).toHaveCount(0);
 });

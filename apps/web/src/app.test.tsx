@@ -396,6 +396,44 @@ describe('employers', () => {
     await waitForDrawerToClose();
   });
 
+  it('counts the contracts of each one, and only deletes those without any', async () => {
+    const festival = { id: 'b', name: 'Festival', siret: null };
+    const contract = {
+      employerId: 'a',
+      label: '',
+      annexe: '10',
+      status: 'signed',
+      startDate: '2026-06-01',
+      endDate: '2026-06-01',
+      createdAt: date,
+      entries: [
+        {
+          id: 'e1',
+          date: '2026-06-01',
+          basis: 'day',
+          hours: null,
+          rehearsal: false,
+          grossCents: null,
+          paidOn: null,
+        },
+      ],
+    };
+    answers['GET /api/employers'] = () => Response.json([festival, theatre]);
+    answers['GET /api/contracts'] = () =>
+      Response.json(['c1', 'c2'].map((id) => ({ ...contract, id })));
+    renderApp('/employeurs');
+    expect(await screen.findByText('2 contrats')).toBeDefined();
+    expect(screen.getByText('Aucun contrat')).toBeDefined();
+    const remove = (name: string) => screen.getByRole('button', { name: `Supprimer ${name}` });
+    expect(remove('Théâtre')).toHaveProperty('disabled', true);
+    expect(remove('Festival')).toHaveProperty('disabled', false);
+
+    await userEvent.click(screen.getByRole('link', { name: '2 contrats avec Théâtre' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Contrats' })).toBeDefined();
+    expect(await screen.findByText('2 sur 2 contrats')).toBeDefined();
+    expect(screen.getByRole('combobox', { name: 'Employeur' }).textContent).toBe('Théâtre');
+  });
+
   it('deletes one once confirmed, unless a contract uses it', async () => {
     let employers = [theatre];
     answers['GET /api/employers'] = () => Response.json(employers);

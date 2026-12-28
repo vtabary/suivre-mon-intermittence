@@ -217,7 +217,7 @@ Le taux de CSG retenu sur l'allocation dépend du revenu fiscal de référence e
 
 **La page « Employeurs »** permet de les ajouter, de les modifier et de les supprimer. Le SIRET est facultatif, car un particulier n'en a pas. S'il est indiqué, sa clé est vérifiée, et deux employeurs d'un même compte ne peuvent pas avoir le même.
 
-Un employeur ne peut être supprimé que si aucun contrat ne l'utilise : supprimer d'abord ses contrats, ou changer leur employeur.
+La liste indique le nombre de contrats de chaque employeur, avec un lien vers la liste des contrats filtrée sur celui-ci. Un employeur ne peut être supprimé que si aucun contrat ne l'utilise : supprimer d'abord ses contrats, ou changer leur employeur.
 
 ### Contrats et dates
 

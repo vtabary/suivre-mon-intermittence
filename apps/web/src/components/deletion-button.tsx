@@ -21,6 +21,8 @@ interface DeletionButtonProps {
   shortLabel?: string;
   /** Tells what will be lost. */
   description: string;
+  /** When it cannot be deleted. The page must tell why. */
+  disabled?: boolean;
   onDelete: () => Promise<unknown>;
   /** Brings the page up to date. */
   onDeleted: () => Promise<unknown>;
@@ -31,6 +33,7 @@ export function DeletionButton({
   label,
   shortLabel = label,
   description,
+  disabled = false,
   onDelete,
   onDeleted,
 }: DeletionButtonProps) {
@@ -53,6 +56,7 @@ export function DeletionButton({
       }}
     >
       <AlertDialogTrigger
+        disabled={disabled}
         render={
           <Button
             variant="destructive"
