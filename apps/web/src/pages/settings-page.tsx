@@ -1,3 +1,4 @@
+import { AccountDeletionCard } from '@/components/account-deletion-card';
 import { EmailConfirmationCard } from '@/components/email-confirmation-card';
 import { OidcLinkCard } from '@/components/oidc-link-card';
 import { PasskeysCard } from '@/components/passkeys-card';
@@ -31,6 +32,7 @@ export function SettingsPage() {
         <PasskeysCard />
         <OidcLinkCard />
         <SessionsCard />
+        <AccountDeletionCard />
       </div>
     </Page>
   );

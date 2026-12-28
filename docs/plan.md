@@ -193,7 +193,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 
 **H. Publication**
 
-37. [ ] **Données personnelles** : export complet et suppression de son compte.
+37. [ ] **Données personnelles** : export complet de ses données. La suppression de son compte est faite.
 38. [x] **Sauvegarde** : sauvegarde et restauration de SQLite, de PostgreSQL et de la clé `auth-secret`, essayées sur une base réelle.
 39. [ ] **Documentation** : installation, mise à jour, HTTPS derrière un proxy, configuration OIDC (exemples Authentik, Authelia, Keycloak), configuration SMTP, limites de confidentialité, sections « A faire » et « IA disclosure » du README.
 
@@ -216,7 +216,6 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Intégrer le coverage dans le README, et ajouter une règle pour ne jamais diminuer le coverage
 - Forcer la confirmation de l'email utilisé avant de pouvoir utiliser l'application
 - Séparer la page d'administration en plusieurs pages
-- Ajouter une option pour supprimer son compte et ses données, sauf pour l'administrateur
 - Ajouter la possibilité de traduire l'interface
 - Proposer l'utilisation d'un service communautaire pour proposer des traductions
 - Utiliser la favicon pour afficher un indicateur de l'avancement des cachets (rouge: très en retard, orange: attention, vert: ok ou en avance). On peut aussi utiliser le pourcentage d'avancement dans le logo du favicon
@@ -236,6 +235,7 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Ajouter la possibilité d'indiquer qu'il n'y a pas d'intermittence avant, et qu'on est au chomage, pour permettre une aide à la décision sur la date de demande d'intermittence
 - Importer des contrats depuis un fichier csv
 - Pouvoir changer son adresse email
+- Ajouter un captcha pour vérifier les connexions
 
 ## Fichiers clés à créer
 

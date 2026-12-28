@@ -12,4 +12,5 @@ L'application permet déjà de :
 - voir ses dates dans un calendrier et les exporter en CSV ;
 - partager l'application entre plusieurs comptes, sur invitation ou par inscription libre ;
 - se connecter par mot de passe, passkey ou fournisseur d'identité (OIDC), avec une double authentification facultative ;
+- supprimer son compte et toutes ses données, sauf pour l'administrateur ;
 - choisir entre SQLite et PostgreSQL.

@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { signInMethodsSchema, type InstanceSettings } from '@smi/schemas';
 import type { InjectOptions, LightMyRequestResponse } from 'fastify';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { oidcProviderId } from '../auth/oidc.ts';
 import { startTestProvider, type Person, type TestProvider } from '../test-provider.ts';
 import { admin, createTestServer, type TestBrowser, type TestServer } from '../test-server.ts';
@@ -433,5 +433,27 @@ describe('state of the provider', () => {
     expect((await browser.send('GET', '/api/admin/oidc')).json()).toBeNull();
     expect((await startSignIn(browser)).statusCode).toBe(404);
     await local.close();
+  });
+});
+
+describe('deletion of an account without a password', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('requires a recent sign-in instead', async () => {
+    await change({ openOidcRegistration: true });
+    const browser = server.browser();
+    await signIn(camille, browser);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+    const refused = await browser.auth('/delete-user', {});
+    expect(refused.json()).toMatchObject({ code: 'SESSION_EXPIRED' });
+    expect(await users()).toHaveLength(2);
+
+    vi.useRealTimers();
+    expect((await browser.auth('/delete-user', {})).statusCode).toBe(200);
+    expect(await users()).toHaveLength(1);
+    expect(await identities()).toEqual([]);
   });
 });

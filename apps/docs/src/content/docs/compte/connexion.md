@@ -10,6 +10,14 @@ description: Mot de passe, appareils connectés et mot de passe oublié.
 - Une même adresse IP peut faire 3 tentatives de connexion de suite, puis doit attendre 10 secondes. Les autres demandes sensibles (inscription, codes, liens envoyés par e-mail) ont une limite semblable, de 60 secondes au plus. Une personne qui dispose de beaucoup d'adresses n'est pas arrêtée par cette limite : la longueur du mot de passe reste la vraie protection.
 - Les réglages permettent de changer le mot de passe, ce qui déconnecte les autres appareils, et de déconnecter les appareils un par un ou tous à la fois. Au-delà de 24 heures après la connexion, il faut se reconnecter pour voir la liste des appareils ou délier son compte du fournisseur d'identité.
 
+## Supprimer son compte
+
+« Supprimer mon compte », en bas des réglages, efface aussitôt et définitivement le compte et toutes ses données : profil, employeurs, contrats, dates, paiements, absences, formations et droits. L'écran de connexion confirme ensuite la suppression. Pour garder une copie de ses dates, les [exporter](/suivre-mon-intermittence/docs/utiliser/export/) d'abord.
+
+- Le mot de passe est demandé. Un compte qui n'en a pas, car il se connecte avec un fournisseur d'identité, doit s'être connecté depuis moins de 24 heures. Son compte chez ce fournisseur n'est pas supprimé.
+- Les sauvegardes du serveur, s'il y en a, contiennent encore les données jusqu'à ce que la personne qui l'administre les efface.
+- Le compte administrateur ne peut pas être supprimé : plus personne ne pourrait gérer les autres.
+
 ## Mot de passe oublié
 
 Utiliser « Mot de passe oublié ? » sur l'écran de connexion si l'envoi d'e-mails est configuré et l'adresse confirmée. Sinon, demander un lien de réinitialisation à l'administrateur. Sans envoi d'e-mails, il n'existe pas de moyen de récupérer le mot de passe de l'administrateur lui-même.

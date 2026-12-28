@@ -14,7 +14,7 @@ export function SessionGate() {
 
   // A failed refresh does not hide a page already displayed.
   if (data?.status === 'signed-in') return <AppLayout key={data.account.id} />;
-  if (data?.status === 'signed-out') return <SignInPage />;
+  if (data?.status === 'signed-out') return <SignInPage accountDeleted={data.accountDeleted} />;
   if (data?.status === 'two-factor-required') return <TwoFactorPage />;
   if (isError) {
     return (

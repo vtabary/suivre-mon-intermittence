@@ -147,7 +147,7 @@ La clé `auth-secret` et, sans `DATABASE_URL`, la base `smi.sqlite` sont créée
 
 Les mots de passe, les sessions et la désactivation des comptes reposent sur [Better Auth](https://www.better-auth.com), configurée dans `apps/api/src/auth/auth.ts`. L'interface appelle ses routes, sous `/api/auth`, avec le client de la bibliothèque. Seules celles listées dans `apps/api/src/routes/auth.ts` sont ouvertes : une route ajoutée par une mise à jour, ou inutile à l'application, répond 404.
 
-Les règles que la bibliothèque n'a pas sont dans un plugin, `apps/api/src/auth/rules.ts` : premier compte administrateur, invitations et inscriptions libres, refus d'un code de double authentification déjà utilisé, confirmation d'une adresse par le seul titulaire du compte, annulation des liens et alerte quand le mot de passe change. Pour le reste, l'application garde le fonctionnement de la bibliothèque : limites de requêtes, ou connexion récente exigée par certaines actions.
+Les règles que la bibliothèque n'a pas sont dans un plugin, `apps/api/src/auth/rules.ts` : premier compte administrateur, invitations et inscriptions libres, refus d'un code de double authentification déjà utilisé, confirmation d'une adresse par le seul titulaire du compte, annulation des liens et alerte quand le mot de passe change, suppression de son compte refusée à l'administrateur et soumise au mot de passe. Pour le reste, l'application garde le fonctionnement de la bibliothèque : limites de requêtes, ou connexion récente exigée par certaines actions.
 
 Le fournisseur OIDC (`apps/api/src/auth/oidc.ts`) n'est interrogé que lorsqu'une personne se connecte avec lui : s'il est en panne, il n'empêche ni le démarrage, ni la connexion par mot de passe.
 
@@ -162,7 +162,7 @@ PUBLIC_URL=http://127.0.0.1:5173 SMTP_HOST=127.0.0.1 SMTP_PORT=1025 SMTP_SECURIT
 
 Toute route sous `/api` exige une session, sauf si elle est déclarée avec `config: { public: true }`. Celles sous `/api/admin` et `/api/auth/admin` sont réservées à l'administrateur. Les requêtes de modification venant d'un autre site sont refusées.
 
-Les données personnelles portent l'identifiant de leur compte (`user_id`). Les dépôts, dans `apps/api/src/repositories`, l'exigent en paramètre, et l'élément d'un autre compte répond 404, comme s'il n'existait pas. Chaque route de ce type a un test d'isolation entre deux comptes.
+Les données personnelles portent l'identifiant de leur compte (`user_id`). Les dépôts, dans `apps/api/src/repositories`, l'exigent en paramètre, et l'élément d'un autre compte répond 404, comme s'il n'existait pas. Chaque route de ce type a un test d'isolation entre deux comptes. Supprimer un compte efface ses données par les clés étrangères (`onDelete: 'cascade'`) : toute nouvelle table de ce type doit en avoir une, et un test échoue si elle n'est pas remplie puis vidée.
 
 Les accès à la base sont asynchrones. Les vérifications suivies d'une écriture se font dans `db.transaction`, dont toutes les requêtes doivent passer par le paramètre `tx` : celles faites avec `db` attendraient sans fin la transaction en cours avec SQLite, et n'en feraient pas partie avec PostgreSQL. Les transactions passent l'une après l'autre sur les deux bases : ce que l'une vérifie reste vrai jusqu'à sa fin.
 

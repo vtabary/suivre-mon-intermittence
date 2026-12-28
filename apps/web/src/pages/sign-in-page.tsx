@@ -14,7 +14,12 @@ import { forgottenPasswordPath } from '@/lib/password-resets';
 import { registrationPath, setSession, signIn, signInOptionsQuery } from '@/lib/session';
 import { SetupPage } from '@/pages/setup-page';
 
-export function SignInPage() {
+interface SignInPageProps {
+  /** Confirms that the account has just been deleted. */
+  accountDeleted?: boolean | undefined;
+}
+
+export function SignInPage({ accountDeleted = false }: SignInPageProps) {
   const options = useQuery(signInOptionsQuery);
   const oidc = options.data?.oidc;
   if (options.isPending) return <Loading />;
@@ -23,6 +28,11 @@ export function SignInPage() {
   return (
     <WelcomeLayout title="Connexion">
       <div className="grid gap-5">
+        {accountDeleted && (
+          <p role="status" className="text-sm font-medium">
+            Votre compte et toutes vos données ont été supprimés.
+          </p>
+        )}
         <PasswordForm
           canRegister={options.data?.openRegistration ?? false}
           canRecover={options.data?.emailEnabled ?? false}

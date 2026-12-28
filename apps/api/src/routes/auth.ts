@@ -13,8 +13,8 @@ interface LibraryRoute {
 }
 
 /**
- * Routes of Better Auth that are open. It has many others, such as those that delete an account or
- * act on behalf of someone: a route that is missing here does not exist.
+ * Routes of Better Auth that are open. It has many others, such as those that act on behalf
+ * of someone: a route that is missing here does not exist.
  */
 const libraryRoutes: Record<string, LibraryRoute> = {
   // Answers `null` without a session.
@@ -29,6 +29,7 @@ const libraryRoutes: Record<string, LibraryRoute> = {
   '/revoke-other-sessions': {},
 
   '/change-password': {},
+  '/delete-user': {},
   '/request-password-reset': { public: true },
   '/reset-password': { public: true },
   '/send-verification-email': {},

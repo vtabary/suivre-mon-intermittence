@@ -10,7 +10,8 @@ import { sendAndRead } from '@/lib/api';
 import { ask, askOptional, authClient } from '@/lib/auth-client';
 
 export type SessionState =
-  | { status: 'signed-out' }
+  /** The sign-in form confirms that an account has just been deleted. Forgotten by a reload. */
+  | { status: 'signed-out'; accountDeleted?: true }
   /** The password was right, but the account also requires a code. Forgotten by a reload. */
   | { status: 'two-factor-required' }
   | { status: 'signed-in'; account: Account };
@@ -50,9 +51,10 @@ export const sessionQuery = queryOptions({
   queryKey: sessionKey,
   queryFn: async ({ client, signal }) => {
     const state = await readSession(signal);
-    // Someone who comes back from their authenticator application has not signed in yet.
+    // Someone who comes back from their authenticator application has not signed in yet, and the
+    // confirmation of a deletion must stay on the screen.
     const current = client.getQueryData<SessionState>(sessionKey);
-    if (state.status === 'signed-out' && current?.status === 'two-factor-required') return current;
+    if (state.status === 'signed-out' && current && current.status !== 'signed-in') return current;
     forgetPreviousAccount(client, state);
     return state;
   },

@@ -1476,6 +1476,63 @@ describe('administration', () => {
   });
 });
 
+describe('account deletion', () => {
+  const asMember = () => Response.json({ ...signedIn, user: { ...signedIn.user, role: 'member' } });
+  const deleted = () => {
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
+    return Response.json({ success: true, message: 'User deleted' });
+  };
+
+  it('asks for the password, then goes back to the sign-in form', async () => {
+    answers['GET /api/auth/get-session'] = asMember;
+    answers['POST /api/auth/delete-user'] = refuse(400, 'INVALID_PASSWORD');
+    renderApp('/reglages');
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer mon compte' }));
+    await userEvent.type(screen.getByLabelText('Votre mot de passe'), 'a long password');
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer définitivement' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('incorrect');
+
+    answers['POST /api/auth/delete-user'] = deleted;
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer définitivement' }));
+    expect(await screen.findByRole('button', { name: 'Se connecter' })).toBeDefined();
+    expect(sentBody('POST /api/auth/delete-user')).toEqual({ password: 'a long password' });
+    expect(screen.getByRole('status').textContent).toContain('ont été supprimés');
+
+    // Coming back to the tab reads the session again.
+    const reads = () =>
+      fetchMock.mock.calls.filter((sent) => nameOf(sent) === 'GET /api/auth/get-session').length;
+    const before = reads();
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 });
+    window.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(() => {
+      expect(reads()).toBeGreaterThan(before);
+    });
+    vi.useRealTimers();
+    expect((await screen.findByRole('status')).textContent).toContain('ont été supprimés');
+  });
+
+  it('asks to confirm, or to sign in again, when there is no password', async () => {
+    answers['GET /api/auth/get-session'] = asMember;
+    answers['GET /api/account/sign-in-methods'] = () =>
+      Response.json({ ...localMethods, password: false });
+    answers['POST /api/auth/delete-user'] = refuse(400, 'SESSION_EXPIRED');
+    renderApp('/reglages');
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer mon compte' }));
+    await confirmDeletion();
+    expect((await screen.findByRole('alert')).textContent).toContain('moins de 24 heures');
+
+    answers['POST /api/auth/delete-user'] = deleted;
+    await confirmDeletion();
+    expect(await screen.findByText(/ont été supprimés/)).toBeDefined();
+  });
+
+  it('is explained, but not offered, to the administrator', async () => {
+    renderApp('/reglages');
+    expect(await screen.findByText(/administrateur ne peut pas être supprimé/)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Supprimer mon compte' })).toBeNull();
+  });
+});
+
 describe('open registration', () => {
   beforeEach(() => {
     answers['GET /api/auth/get-session'] = () => Response.json(null);

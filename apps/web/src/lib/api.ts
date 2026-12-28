@@ -59,6 +59,8 @@ const invalidPassword = 'Le mot de passe doit avoir entre 12 et 200 caractères.
 const expiredSignIn = 'Cette connexion n’est plus valable. Recommencez avec votre mot de passe.';
 const invalidCode =
   'Ce code est incorrect, périmé ou déjà utilisé. Vérifiez l’heure de votre appareil, ou attendez le code suivant.';
+const oldSession =
+  'Par sécurité, il faut s’être connecté depuis moins de 24 heures. Déconnectez-vous, puis reconnectez-vous.';
 const oidcExpired =
   'La demande de connexion n’est plus valable. Recommencez, depuis l’adresse habituelle de l’application.';
 // Browsers do not tell apart a refusal, a delay and a device without any passkey.
@@ -79,8 +81,9 @@ const messages = new Map<string, string>(
       'Le serveur ne reconnaît pas l’adresse de cette page. Vérifiez la configuration du proxy.',
     TOO_MANY_ATTEMPTS: 'Trop de tentatives. Réessayez dans une minute.',
     ACCOUNT_TEMPORARILY_LOCKED: 'Trop de codes incorrects. Réessayez dans 15 minutes.',
-    SESSION_NOT_FRESH:
-      'Par sécurité, il faut s’être connecté depuis moins de 24 heures. Déconnectez-vous, puis reconnectez-vous.',
+    SESSION_NOT_FRESH: oldSession,
+    // Named this way by the library when an account without a password is deleted.
+    SESSION_EXPIRED: oldSession,
 
     INVALID_EMAIL_OR_PASSWORD: 'Adresse e-mail ou mot de passe incorrect.',
     INVALID_PASSWORD: 'Le mot de passe actuel est incorrect.',

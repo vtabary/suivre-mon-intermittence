@@ -29,6 +29,10 @@ export const revokeOtherSessions = () => ask(authClient.revokeOtherSessions());
 export const changePassword = (body: { currentPassword: string; newPassword: string }) =>
   ask(authClient.changePassword({ ...body, revokeOtherSessions: true }));
 
+/** Deletes the account and all its data. Without a password, the sign-in must be recent. */
+export const deleteAccount = (password?: string) =>
+  ask(authClient.deleteUser(password === undefined ? {} : { password }));
+
 export const requestEmailConfirmation = (email: string) =>
   ask(authClient.sendVerificationEmail({ email, fetchOptions: { timeout: emailTimeout } }));
 

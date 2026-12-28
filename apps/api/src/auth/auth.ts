@@ -126,7 +126,11 @@ export function createAuth(options: AuthOptions) {
     // Page of the interface that explains a failed exchange with the provider.
     onAPIError: { errorURL: oidcFailurePath },
     // Limits of the library, per network. By default, they only apply in production.
-    rateLimit: { enabled: true },
+    rateLimit: {
+      enabled: true,
+      // Checks a password, but the library only limits the other routes that do.
+      customRules: { '/delete-user': { window: 10, max: 3 } },
+    },
     advanced: {
       // The guard does it for the whole API. The library would compare with its own address.
       disableCSRFCheck: true,

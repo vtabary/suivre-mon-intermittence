@@ -16,7 +16,7 @@ L'application ne fait pas de sauvegarde elle-même. Les commandes de cette page 
 La base et la clé vont ensemble : sans la clé, tout le monde doit se reconnecter et la double authentification ne fonctionne plus.
 
 :::danger[Ces fichiers donnent accès aux comptes]
-Une sauvegarde contient les données de toutes les personnes inscrites, en clair, et la clé qui signe les connexions. La garder dans un endroit privé, de préférence chiffré, et sur une autre machine que le serveur.
+Une sauvegarde contient les données de toutes les personnes inscrites, en clair, et la clé qui signe les connexions. La garder dans un endroit privé, de préférence chiffré, et sur une autre machine que le serveur. Elle garde aussi les données des comptes supprimés depuis, que la restaurer ferait revenir : effacer les sauvegardes trop anciennes.
 :::
 
 ## Sauvegarder

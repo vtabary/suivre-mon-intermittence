@@ -1,6 +1,9 @@
 import { expect, test } from './test.ts';
 
-test('invites someone, with a link that works only once', async ({ page, browser }, testInfo) => {
+test('invites someone, with a link that works only once, who then deletes their account', async ({
+  page,
+  browser,
+}, testInfo) => {
   await page.goto('/administration');
   await page.getByLabel('Pour qui ?').fill('Camille');
   await page.getByRole('button', { name: 'Créer un lien' }).click();
@@ -24,8 +27,19 @@ test('invites someone, with a link that works only once', async ({ page, browser
   await guest.goto('/');
   await guest.goto(link);
   await expect(guest.getByText('n’est plus valable')).toBeVisible();
+
+  await guest.goto('/reglages');
+  await guest.getByLabel('Adresse e-mail').fill(email);
+  await guest.getByLabel('Mot de passe', { exact: true }).fill('another long password');
+  await guest.getByRole('button', { name: 'Se connecter' }).click();
+  await guest.getByRole('button', { name: 'Supprimer mon compte' }).click();
+  await guest.getByLabel('Votre mot de passe').fill('another long password');
+  await guest.getByRole('button', { name: 'Supprimer définitivement' }).click();
+  await expect(guest.getByRole('heading', { name: 'Connexion', exact: true })).toBeVisible();
+  await expect(guest.getByText('ont été supprimés')).toBeVisible();
   await context.close();
 
   await page.reload();
+  await expect(page.getByText(email)).toBeHidden();
   await expect(page.getByText('Aucune invitation en attente.')).toBeVisible();
 });

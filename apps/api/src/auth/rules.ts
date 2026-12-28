@@ -17,7 +17,7 @@ const minute = 60 * 1000;
 
 const refuse = (
   status: ConstructorParameters<typeof APIError>[0],
-  code: ErrorCode | 'INVALID_CODE' | 'INVALID_EMAIL',
+  code: ErrorCode | 'INVALID_CODE' | 'INVALID_EMAIL' | 'INVALID_PASSWORD',
   message: string,
 ) => new APIError(status, { code, message });
 
@@ -131,6 +131,20 @@ export function instanceRules({ users, invitations, settings, emails }: RuleOpti
         if (session && session.user.id === readHolder(ctx.query?.['token'])) return;
         throw refuse('FORBIDDEN', 'INVALID_TOKEN', 'The link is for another account');
       }
+      case '/delete-user': {
+        const session = await getSessionFromCtx(ctx);
+        // The library refuses a request without a session.
+        if (!session) return;
+        // Nobody could manage the instance any more, and the next visitor would take it over.
+        if ((await users.findById(session.user.id))?.role === 'admin') {
+          throw refuse('FORBIDDEN', 'ADMINISTRATOR_ACCOUNT', 'An administrator cannot leave');
+        }
+        // The library would be satisfied with a recent session, even when there is a password.
+        if (!body['password'] && (await users.findPassword(session.user.id))) {
+          throw refuse('BAD_REQUEST', 'INVALID_PASSWORD', 'The password is required');
+        }
+        return;
+      }
     }
   });
 
@@ -152,6 +166,8 @@ export function instanceRules({ users, invitations, settings, emails }: RuleOpti
       options: {
         databaseHooks: { user: { create: { before: admit } } },
         emailAndPassword: { enabled: true, onPasswordReset },
+        // The foreign keys delete the personal data. The links have none.
+        user: { deleteUser: { enabled: true, afterDelete: ({ id }) => users.cancelLinks(id) } },
       },
     }),
     hooks: {
