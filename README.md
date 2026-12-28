@@ -309,6 +309,8 @@ L'application est basée sur la stack de développement React et shadcn pour l'i
 
 L'avancement est suivi dans [docs/plan.md](docs/plan.md).
 
+Pour signaler un problème ou proposer un changement, voir [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ### Prérequis
 
 - Node.js 26 ou plus récent
