@@ -399,7 +399,10 @@ describe('employers', () => {
       userEvent.click(await screen.findByRole('button', { name: 'Supprimer Théâtre' }));
     await start();
     const dialog = screen.getByRole('alertdialog', { name: 'Supprimer Théâtre ?' });
-    expect(document.activeElement?.textContent).toBe('Annuler');
+    // The dialog gives the focus just after it opens.
+    await waitFor(() => {
+      expect(document.activeElement?.textContent).toBe('Annuler');
+    });
     await confirmDeletion();
     expect((await within(dialog).findByRole('alert')).textContent).toContain('contrat utilise');
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));

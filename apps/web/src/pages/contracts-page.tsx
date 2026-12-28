@@ -1,15 +1,3 @@
-import type { Contract, Employer } from '@smi/schemas';
-import { useQuery } from '@tanstack/react-query';
-import {
-  BadgeCheckIcon,
-  CalendarOffIcon,
-  DownloadIcon,
-  EuroIcon,
-  PencilIcon,
-  PlusIcon,
-  XIcon,
-} from 'lucide-react';
-import { Link, Outlet, useLocation, useSearchParams } from 'react-router';
 import { ActionsMenu } from '@/components/actions-menu';
 import { ButtonLink } from '@/components/button-link';
 import { AnnexeBadge, PaymentBadge } from '@/components/contract-badges';
@@ -35,6 +23,18 @@ import { employersQuery } from '@/lib/employers';
 import { entitlementsPath } from '@/lib/entitlements';
 import { exportPath } from '@/lib/export';
 import { paymentOfContract, paymentsPath } from '@/lib/payments';
+import type { Contract, Employer } from '@smi/schemas';
+import { useQuery } from '@tanstack/react-query';
+import {
+  BadgeCheckIcon,
+  CalendarOffIcon,
+  DownloadIcon,
+  EuroIcon,
+  PencilIcon,
+  PlusIcon,
+  XIcon,
+} from 'lucide-react';
+import { Link, Outlet, useLocation, useSearchParams } from 'react-router';
 
 export function ContractsPage() {
   const contracts = useQuery(contractsQuery);
@@ -162,13 +162,21 @@ function ContractItem({ contract, employerName, search }: ContractItemProps) {
   const { id, label, annexe, startDate, endDate, entries } = contract;
   const period = formatPeriod(startDate, endDate);
   return (
-    <li className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
-      <div className="grid min-w-0 gap-1">
-        <p className="font-medium break-words">{employerName}</p>
-        {label !== '' && <p className="text-sm break-words">{label}</p>}
-        <p className="text-sm">{period}</p>
-        <p className="text-sm text-muted-foreground">{summarize(entries)}</p>
-        <p className="flex flex-wrap gap-2">
+    <li className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+      <div className="grid min-w-0 gap-1 text-sm">
+        <p className="break-words">
+          {period}
+          {' · '}
+          <span className="font-semibold">{employerName}</span>
+          {label !== '' && (
+            <>
+              {' · '}
+              <span>{label}</span>
+            </>
+          )}
+        </p>
+        <p className="text-muted-foreground">{summarize(entries)}</p>
+        <p className="flex flex-wrap gap-1.5">
           <AnnexeBadge annexe={annexe} />
           <Badge variant="outline">{statusLabels[shownStatus(contract, today())]}</Badge>
           <PaymentBadge state={paymentOfContract(contract, today())} />
@@ -180,9 +188,10 @@ function ContractItem({ contract, employerName, search }: ContractItemProps) {
         to={{ pathname: `${contractsPath}/${id}`, search }}
         preventScrollReset
         aria-label={`Modifier ${employerName}, ${period}`}
+        className="max-sm:w-10 max-sm:px-0"
       >
         <PencilIcon />
-        Modifier
+        <span className="max-sm:hidden">Modifier</span>
       </ButtonLink>
     </li>
   );
