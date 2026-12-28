@@ -3,15 +3,28 @@ import { ButtonLink } from '@/components/button-link';
 import { PaymentBadge } from '@/components/contract-badges';
 import { DateField } from '@/components/date-field';
 import { FormError, SelectField } from '@/components/form';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loading } from '@/layout/loading';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
-import { contractsPage, contractsPath, contractsQuery, summarize } from '@/lib/contracts';
+import {
+  contractsPage,
+  contractsPath,
+  contractsQuery,
+  summarize,
+  summarizeWork,
+} from '@/lib/contracts';
 import { formatDay, today, writeDate } from '@/lib/date';
 import { employersQuery } from '@/lib/employers';
 import {
+  describeGross,
   describeTotal,
   filterEntries,
   listLate,
@@ -53,44 +66,12 @@ export function PaymentsPage() {
 
 function Payments({ contracts, employers }: { contracts: Contract[]; employers: Employer[] }) {
   const entries = listEntries(contracts, today());
-  const late = listLate(entries, employers);
   if (entries.length === 0) {
     return <p className="text-sm text-muted-foreground">Aucune date pour le moment.</p>;
   }
   return (
     <>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>Reste à payer</h2>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4">
-          {late.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucun contrat passé ne reste à payer.</p>
-          ) : (
-            <>
-              <ul aria-label="Reste à payer par employeur" className="divide-y">
-                {late.map(({ employer, total }) => (
-                  <li key={employer.id} className="grid gap-1 py-3 first:pt-0 last:pb-0">
-                    <p className="font-medium break-words">{employer.name}</p>
-                    <p className="text-sm">{describeTotal(total)}</p>
-                  </li>
-                ))}
-              </ul>
-              {late.length > 1 && (
-                <p className="border-t pt-4 text-sm font-medium">
-                  Total : {describeTotal(sumUp(filterEntries(entries, { state: 'late' })))}
-                </p>
-              )}
-              <p className="text-sm text-muted-foreground">
-                Seuls les contrats passés sont comptés. Ces montants sont bruts : la somme versée
-                (net après impôts) est plus faible.
-              </p>
-            </>
-          )}
-        </CardContent>
-      </Card>
+      <LateCard entries={entries} employers={employers} />
       <Card>
         <CardHeader>
           <CardTitle>
@@ -102,6 +83,62 @@ function Payments({ contracts, employers }: { contracts: Contract[]; employers: 
         </CardContent>
       </Card>
     </>
+  );
+}
+
+interface LateCardProps {
+  entries: ContractEntry[];
+  employers: Employer[];
+}
+
+/** Total of what is late, which unfolds into the share of each employer. */
+function LateCard({ entries, employers }: LateCardProps) {
+  const late = filterEntries(entries, { state: 'late' });
+  if (late.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2>Reste à payer</h2>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">Aucun contrat passé ne reste à payer.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+  return (
+    <Card>
+      <CardContent>
+        <Accordion>
+          <AccordionItem>
+            <AccordionTrigger className="min-h-11 items-center gap-4 py-0">
+              <span className="grid min-w-0 gap-1">
+                <span className="text-base font-semibold">Reste à payer</span>
+                <span className="font-normal">
+                  {summarizeWork(late.map(({ entry }) => entry))} · {describeGross(sumUp(late))}
+                </span>
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="mt-4 grid gap-4 border-t pt-4 pb-0 [&_p:not(:last-child)]:mb-0">
+              <ul aria-label="Reste à payer par employeur" className="divide-y">
+                {listLate(entries, employers).map(({ employer, total }) => (
+                  <li key={employer.id} className="grid gap-1 py-3 first:pt-0 last:pb-0">
+                    <p className="font-medium break-words">{employer.name}</p>
+                    <p>{describeTotal(total)}</p>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-muted-foreground">
+                Seuls les contrats passés sont comptés. Ces montants sont bruts : la somme versée
+                (net après impôts) est plus faible.
+              </p>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      </CardContent>
+    </Card>
   );
 }
 

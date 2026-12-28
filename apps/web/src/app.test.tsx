@@ -972,14 +972,18 @@ describe('contracts', () => {
     it('show what each employer has to pay', async () => {
       renderApp('/contrats');
       await userEvent.click(await screen.findByRole('link', { name: 'Suivre les paiements' }));
-      const due = await screen.findByRole('list', { name: 'Reste à payer par employeur' });
+      const summary = await screen.findByRole('button', { name: /^Reste à payer/ });
+      expect(textOf(summary)).toBe(
+        'Reste à payer2 cachets · 150,50 € brut, sans compter 1 date au brut à compléter',
+      );
+      const name = 'Reste à payer par employeur';
+      expect(screen.queryByRole('list', { name })).toBeNull();
+      await userEvent.click(summary);
+      const due = await screen.findByRole('list', { name });
       expect(within(due).getAllByRole('listitem').map(textOf)).toEqual([
         'Festival1 date · brut à compléter',
         'Théâtre1 date · 150,50 € brut',
       ]);
-      expect(textOf(screen.getByText(/^Total/))).toBe(
-        'Total : 2 dates · 150,50 € brut, sans compter 1 date au brut à compléter',
-      );
     });
 
     it('are recorded for several dates at once', async () => {

@@ -32,6 +32,9 @@ test('marks several dates as paid, then exports them', async ({ page }, testInfo
   await expect(item).toContainText('Terminé');
   await expect(item).toContainText('À payer');
   await page.getByRole('link', { name: 'Suivre les paiements' }).click();
+  const summary = page.getByRole('button', { name: /^Reste à payer/ });
+  await expect(summary).toContainText('301,00 € brut');
+  await summary.click();
   const due = page.getByLabel('Reste à payer par employeur').getByRole('listitem');
   await expect(due.filter({ hasText: name })).toContainText('2 dates · 301,00 € brut');
 
@@ -53,6 +56,7 @@ test('marks several dates as paid, then exports them', async ({ page }, testInfo
   await expect(dates).toHaveCount(2);
   await dates.first().getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Remettre à payer' }).click();
+  await summary.click();
   await expect(due.filter({ hasText: name })).toContainText('1 date · 150,50 € brut');
 
   await page.goto('/contrats');
