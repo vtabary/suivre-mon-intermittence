@@ -2277,6 +2277,17 @@ describe('navigation', () => {
     });
   });
 
+  it('tells what the application is, from the menu of the account', async () => {
+    renderApp();
+    await act('Menu du compte', 'À propos');
+    expect(await screen.findByRole('heading', { level: 1, name: 'À propos' })).toBeDefined();
+    expect(screen.getByText(/seul France Travail fait foi/)).toBeDefined();
+    expect(screen.getByText(/développée par Vincent Tabary/)).toBeDefined();
+    expect(screen.getByRole('link', { name: 'GNU AGPL, version 3' })).toBeDefined();
+    const source = screen.getByRole('link', { name: 'GitHub' });
+    expect(source.getAttribute('href')).toBe('https://github.com/vtabary/suivre-mon-intermittence');
+  });
+
   it('signs out from the menu of the account, or explains the failure', async () => {
     answers['POST /api/auth/sign-out'] = refuse(500, 'INTERNAL');
     renderApp();

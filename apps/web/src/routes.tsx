@@ -9,7 +9,8 @@ import { entitlementsPath } from '@/lib/entitlements';
 import { exportPath } from '@/lib/export';
 import { forgottenPasswordPath } from '@/lib/password-resets';
 import { paymentsPath } from '@/lib/payments';
-import { registrationPath, settingsPath } from '@/lib/session';
+import { aboutPath, registrationPath, settingsPath } from '@/lib/session';
+import { AboutPage } from '@/pages/about-page';
 import { AdminPage } from '@/pages/admin-page';
 import { CalendarPage } from '@/pages/calendar-page';
 import { ContractDrawer } from '@/pages/contract-drawer';
@@ -93,6 +94,7 @@ export const routes: RouteObject[] = [
         })),
       },
       { path: settingsPath, Component: SettingsPage },
+      { path: aboutPath, Component: AboutPage },
       { path: '/administration', Component: AdminPage },
       // Requires to be signed in: whoever only holds the link confirms nothing.
       { path: linkPaths.emailConfirmation, Component: EmailConfirmationPage },

@@ -387,7 +387,7 @@ docker stop smi-test
 
 ### Interface
 
-L'interface s'adapte au téléphone et à l'ordinateur. Sur ordinateur, le menu affiche les pages « Paiements », « Absences et formations » et « Droits » sous « Contrats » ; sur téléphone, des boutons de la page « Contrats » y mènent. La barre du haut indique la page ouverte et le chemin pour y arriver. À droite, l'avatar du compte, qui porte les initiales tirées de l'adresse e-mail, ouvre un menu pour aller aux réglages ou se déconnecter. L'accueil affiche le tableau de bord, et les réglages permettent de choisir un thème clair, sombre ou identique à celui de l'appareil.
+L'interface s'adapte au téléphone et à l'ordinateur. Sur ordinateur, le menu affiche les pages « Paiements », « Absences et formations » et « Droits » sous « Contrats » ; sur téléphone, des boutons de la page « Contrats » y mènent. La barre du haut indique la page ouverte et le chemin pour y arriver. À droite, l'avatar du compte, qui porte les initiales tirées de l'adresse e-mail, ouvre un menu pour aller aux réglages, à la page « À propos » (nature indicative des calculs, confidentialité, code source, licence) ou se déconnecter. L'accueil affiche le tableau de bord, et les réglages permettent de choisir un thème clair, sombre ou identique à celui de l'appareil.
 
 En développement, elle transmet au serveur les requêtes vers `/api`. Dans l'image Docker, c'est le serveur qui distribue l'interface compilée.
 
@@ -443,6 +443,18 @@ Les plafonds mensuels sont de 28 cachets (336 h) en annexe 10, et de 208 h en an
 Limites : une saisie en heures compte entièrement à sa date, même si elle couvre plusieurs jours ou plusieurs mois. Un contrat qui se termine après la période n'est pas compté, sauf un contrat d'enseignement quand l'annexe 10 est retenue. Les heures d'une formation à cheval sur le début ou la fin de la période sont réparties également entre ses jours, faute de règle connue. Les absences s'ajoutent aux plafonds mensuels, les sources ne disant pas s'ils les concernent. Lors d'une réadmission, seules comptent les dates postérieures à la fin de contrat du droit précédent, même si leur contrat avait commencé avant. L'ancienneté exigée par la clause de rattrapage peut aussi se prouver par 2 535 h en dix ans, ou avoir déjà servi à une clause précédente : l'application ne le vérifie pas. La recherche des 507 h pendant les six mois de rattrapage n'est pas gérée.
 
 Sources : [guide France Travail](https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf) et [circulaire Unédic 2018-04](https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf).
+
+## Licence
+
+Copyright © 2026 Vincent Tabary.
+
+L'application est un logiciel libre, sous licence [GNU AGPL, version 3](LICENSE) (`AGPL-3.0-only`), fournie sans aucune garantie. Chacun peut l'utiliser, la modifier et la redistribuer, même à des fins commerciales, à condition de :
+
+- conserver le copyright et la licence ;
+- signaler ses modifications, avec leur date, dans une version redistribuée ;
+- fournir le code source complet, sous la même licence, à ceux qui reçoivent l'application ou qui utilisent une version modifiée par le réseau.
+
+Ce résumé ne remplace pas le texte de la licence. Prévenir l'auteur d'une modification n'est pas obligatoire, mais apprécié.
 
 ## IA disclosure
 

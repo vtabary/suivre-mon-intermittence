@@ -1,4 +1,4 @@
-import { LogOutIcon, SettingsIcon } from 'lucide-react';
+import { InfoIcon, LogOutIcon, SettingsIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { FormError } from '@/components/form';
 import {
@@ -11,9 +11,9 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { describeError } from '@/lib/api';
 import { initialsOf } from '@/lib/initials';
-import { settingsPath, useAccount, useSignOut } from '@/lib/session';
+import { aboutPath, settingsPath, useAccount, useSignOut } from '@/lib/session';
 
-/** Shows who is signed in, and opens the settings or signs out. */
+/** Shows who is signed in, and opens the settings, the about page or signs out. */
 export function AccountMenu() {
   const account = useAccount();
   const { mutate, reset, isPending, error } = useSignOut();
@@ -44,6 +44,9 @@ export function AccountMenu() {
         <DropdownMenuLinkItem render={<Link to={settingsPath} />}>
           <SettingsIcon />
           Réglages
+        </DropdownMenuLinkItem>
+        <DropdownMenuLinkItem render={<Link to={aboutPath} />}>
+          <InfoIcon />À propos
         </DropdownMenuLinkItem>
         <DropdownMenuItem
           // Stays open to show a failure. A success replaces the whole page.

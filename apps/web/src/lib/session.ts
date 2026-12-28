@@ -17,6 +17,7 @@ export type SessionState =
 
 export const registrationPath = '/inscription';
 export const settingsPath = '/reglages';
+export const aboutPath = '/a-propos';
 
 const sessionKey = ['session'];
 

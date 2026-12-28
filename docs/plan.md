@@ -228,7 +228,7 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Ajouter un dashboard pour afficher l'évolution du montant des cachets
 - Ajouter un dashboard pour afficher les délais de paiements moyens par employeur, le nombre de cachet en retard
 - Ajouter un avertissement si les artistes dépassent 28 cachets par mois, et les techniciens 208h
-- Ajouter une page mentions légales, à propos, confidentialité/rgpb
+- Ajouter une page mentions légales, confidentialité/rgpb
 - Estimer et afficher le coût employeur estimé après saisie du brut, ainsi que le net
 - Ajouter des écrans de configuration lors du premier accès (identifiants bdd, smtp, compte administrateur)
 - Ajouter un accès rapide aux dates et un rappel avec un calendrier présent dans le menu (ex: https://ui.shadcn.com/blocks/sidebar#sidebar-12)

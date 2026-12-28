@@ -23,6 +23,7 @@ ENV NODE_ENV=production \
     DATA_DIR=/data \
     WEB_DIR=/app/web
 COPY --from=build /out ./
+COPY --from=build /repo/LICENSE ./
 COPY --from=build /repo/apps/web/dist ./web
 # A new volume inherits the owner and the mode of this folder.
 RUN install -d -o node -g node -m 700 /data
