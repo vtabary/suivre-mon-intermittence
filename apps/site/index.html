@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#005161" />
+    <title>Suivre mon intermittence : vos cachets et vos heures jusqu’aux 507 h</title>
+    <meta
+      name="description"
+      content="Application libre et auto-hébergée pour les intermittents du spectacle : heures faites, prévues et manquantes sur les 507 exigées, contrats, paiements et calendrier."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:title" content="Suivre mon intermittence" />
+    <meta
+      property="og:description"
+      content="Vos cachets, vos paiements et vos heures jusqu’aux 507 exigées, dans une application libre installée chez vous."
+    />
+    <link rel="icon" type="image/svg+xml" href="../web/public/favicon.svg" />
+    <link rel="apple-touch-icon" href="../web/public/apple-touch-icon.png" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#contenu">Aller au contenu</a>
+
+    <div class="stage">
+      <header class="wrap bar">
+        <a class="brand" href="#top">
+          <!-- Same drawing as apps/web/src/components/logo.tsx, in the colors of the favicon. -->
+          <svg viewBox="4 8 56 45" fill="none" aria-hidden="true">
+            <path
+              stroke="#f7ad30"
+              stroke-width="8"
+              d="M11.22 49.00A24 24 0 0 1 8.51 32.06M9.38 28.98A24 24 0 0 1 20.52 15.93M23.42 14.59A24 24 0 0 1 40.58 14.59"
+            />
+            <path
+              stroke="#2b7787"
+              stroke-width="8"
+              d="M43.48 15.93A24 24 0 0 1 54.62 28.98M55.49 32.06A24 24 0 0 1 52.78 49.00"
+            />
+            <path
+              stroke="#f7ad30"
+              stroke-width="7"
+              d="M20.57 43.60A13.2 13.2 0 0 1 22.00 28.39M24.36 26.24A13.2 13.2 0 0 1 39.64 26.24M42.00 28.39A13.2 13.2 0 0 1 43.43 43.60"
+            />
+            <circle cx="32" cy="37" r="5.6" fill="#ffffff" />
+          </svg>
+          <span>Suivre mon <strong>intermittence</strong></span>
+        </a>
+        <nav aria-label="Sections">
+          <a href="#fonctions">Fonctions</a>
+          <a href="#calcul">Calcul des heures</a>
+          <a href="#donnees">Vos données</a>
+          <a href="#installer">Installer</a>
+        </nav>
+        <a class="source" href="https://github.com/vtabary/suivre-mon-intermittence">GitHub</a>
+      </header>
+
+      <section class="wrap hero" id="top">
+        <div>
+          <h1>Combien d’heures vous reste&#8209;t&#8209;il à trouver&nbsp;?</h1>
+          <p class="lede">
+            Suivre mon intermittence compte vos cachets et vos heures jusqu’à votre date
+            anniversaire. C’est une application web libre et gratuite, pour les artistes et les
+            techniciens du spectacle, à installer sur votre propre serveur.
+          </p>
+          <p class="actions">
+            <a
+              class="button"
+              href="https://github.com/vtabary/suivre-mon-intermittence#installation"
+              >Installer depuis GitHub</a
+            >
+            <a class="quiet" href="#fonctions">Voir ce qu’elle fait</a>
+          </p>
+        </div>
+        <figure class="seats">
+          <img
+            src="./src/hours.svg"
+            width="780"
+            height="470"
+            alt="Une salle de 43 sièges, un par cachet : 31 sont allumés, 7 sont cerclés et 5 sont éteints."
+          />
+          <figcaption>
+            <ul>
+              <li class="done"><strong>372&nbsp;h</strong> faites</li>
+              <li class="planned"><strong>84&nbsp;h</strong> prévues</li>
+              <li class="missing"><strong>51&nbsp;h</strong> manquantes</li>
+            </ul>
+            Exemple fictif, un siège par cachet de 12&nbsp;h&nbsp;: 31 faits, 7 prévus et 5 à
+            trouver.
+          </figcaption>
+        </figure>
+      </section>
+    </div>
+
+    <main id="contenu">
+      <p class="wrap notice">
+        <strong>Les calculs sont donnés à titre indicatif.</strong> Ils ne sont pas validés par les
+        services de France Travail, qui seul fait foi. L’application n’a aucun lien avec cet
+        organisme.
+      </p>
+
+      <section class="wrap" id="fonctions">
+        <h2>Ce que fait l’application</h2>
+
+        <article class="feature">
+          <div>
+            <h3>Savoir où vous en êtes</h3>
+            <p>
+              L’accueil sépare les heures faites, prévues et manquantes pour votre prochain droit.
+            </p>
+            <ul>
+              <li>Le détail du calcul se déplie, mois par mois.</li>
+              <li>
+                L’annexe du prochain droit, 8 ou 10, est déduite de la répartition de vos heures.
+              </li>
+              <li>Une clause de rattrapage possible est signalée.</li>
+            </ul>
+          </div>
+          <img
+            class="shot"
+            src="../../docs/images/accueil-desktop.png"
+            width="1280"
+            height="720"
+            alt="Page d’accueil : 372 heures faites, 84 prévues et 51 manquantes avant la date anniversaire."
+          />
+        </article>
+
+        <article class="feature">
+          <div>
+            <h3>Saisir ses contrats</h3>
+            <p>
+              Un contrat réunit une ou plusieurs dates, en cachets ou en heures, pour les annexes 8
+              et 10, l’enseignement et le régime général.
+            </p>
+            <ul>
+              <li>Une date se duplique sur plusieurs jours, choisis dans un calendrier.</li>
+              <li>La liste se filtre par employeur, libellé, annexe, statut et période.</li>
+              <li>Les dates s’exportent en CSV, pour LibreOffice ou Excel.</li>
+            </ul>
+          </div>
+          <img
+            class="shot"
+            src="../../docs/images/contrats-desktop.png"
+            width="1280"
+            height="720"
+            loading="lazy"
+            alt="Liste des contrats, séparés par année, avec leur état et celui du paiement."
+          />
+        </article>
+
+        <article class="feature">
+          <div>
+            <h3>Voir ses dates au calendrier</h3>
+            <p>
+              La vue par mois ou par année réunit les contrats, les absences, les formations et la
+              date anniversaire.
+            </p>
+            <ul>
+              <li>Un clic sur un jour vide ouvre un nouveau contrat à cette date.</li>
+              <li>Un symbole indique si la date est payée.</li>
+            </ul>
+          </div>
+          <img
+            class="shot"
+            src="../../docs/images/calendrier-desktop.png"
+            width="1280"
+            height="720"
+            loading="lazy"
+            alt="Calendrier du mois de décembre 2026, avec les dates de chaque contrat."
+          />
+        </article>
+
+        <article class="feature phone">
+          <div>
+            <h3>Suivre le reste, même sur téléphone</h3>
+            <dl>
+              <dt>Paiements</dt>
+              <dd>Ce que chaque employeur vous doit encore, en brut, et les dates déjà payées.</dd>
+              <dt>Absences et formations</dt>
+              <dd>
+                Maladie, maternité, accident du travail ou formation, avec leur effet sur vos
+                heures.
+              </dd>
+              <dt>Droits</dt>
+              <dd>Vos ouvertures de droits, dont la plus récente donne la date anniversaire.</dd>
+              <dt>Employeurs</dt>
+              <dd>Leur liste, avec leurs contrats et leur SIRET s’ils en ont un.</dd>
+            </dl>
+          </div>
+          <img
+            class="shot"
+            src="../../docs/images/accueil-mobile.png"
+            width="1082"
+            height="2202"
+            loading="lazy"
+            alt="Page d’accueil sur un téléphone, avec le menu en bas de l’écran."
+          />
+        </article>
+        <p class="note">Les noms et les montants des captures sont fictifs.</p>
+      </section>
+
+      <section class="band" id="calcul">
+        <div class="wrap">
+          <h2>Comment les heures sont comptées</h2>
+          <p class="intro">
+            L’application explique chaque règle à l’endroit où elle s’applique. Voici les
+            principales.
+          </p>
+          <div class="table" role="region" aria-label="Règles de calcul" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Ce que vous saisissez</th>
+                  <th scope="col">Ce qui est compté</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Cachet</th>
+                  <td>12&nbsp;h, avec un plafond de 28&nbsp;cachets par mois en annexe 10</td>
+                </tr>
+                <tr>
+                  <th scope="row">Heures en annexe 8</th>
+                  <td>
+                    les heures saisies, jusqu’à 208&nbsp;h par mois, ou 250&nbsp;h avec plusieurs
+                    employeurs
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Enseignement</th>
+                  <td>
+                    70&nbsp;h au plus, ou 120&nbsp;h dès 50&nbsp;ans, si l’établissement est agréé
+                    et l’enseignement lié à votre métier
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Formation non rémunérée par l’assurance chômage</th>
+                  <td>ses heures, dans la limite de 338&nbsp;h avec l’enseignement</td>
+                </tr>
+                <tr>
+                  <th scope="row">Maternité, adoption, accident du travail</th>
+                  <td>5&nbsp;h par jour, si la période est indemnisée</td>
+                </tr>
+                <tr>
+                  <th scope="row">Maladie pendant un contrat d’annexe 8 ou 10</th>
+                  <td>5&nbsp;h par jour d’arrêt indemnisé</td>
+                </tr>
+                <tr>
+                  <th scope="row">Maladie entre deux contrats</th>
+                  <td>
+                    aucune heure, mais la période de recherche de 365&nbsp;jours est allongée
+                    d’autant
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Le
+            <a href="https://github.com/vtabary/suivre-mon-intermittence#tableau-de-bord"
+              >mode d’emploi sur GitHub</a
+            >
+            donne les autres cas, comme l’affection de longue durée.
+          </p>
+        </div>
+      </section>
+
+      <section class="wrap" id="donnees">
+        <h2>Vos données restent sur votre serveur</h2>
+        <div class="columns">
+          <div>
+            <h3>Chacun les siennes</h3>
+            <p>
+              Vous pouvez partager l’application avec d’autres intermittents, sur invitation ou par
+              inscription libre. Chacun ne voit que ses propres contrats, employeurs et droits.
+            </p>
+          </div>
+          <div>
+            <h3>Ce que peut voir l’administrateur</h3>
+            <p>
+              Dans l’application, il voit la liste des comptes, pas leurs contrats. Mais les données
+              ne sont pas chiffrées dans la base&nbsp;: la personne qui gère le serveur peut
+              techniquement les lire. Choisissez quelqu’un de confiance, ou installez la vôtre.
+            </p>
+          </div>
+          <div>
+            <h3>Se connecter</h3>
+            <p>
+              Par mot de passe, par passkey ou avec un fournisseur d’identité OpenID Connect. La
+              double authentification est facultative.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap" id="prevu">
+        <h2>Ce qui n’est pas encore disponible</h2>
+        <ul class="later">
+          <li>le calcul de l’allocation</li>
+          <li>la préparation de la déclaration d’impôts</li>
+          <li>la consultation hors ligne</li>
+          <li>les applications Android, iOS et ordinateur</li>
+        </ul>
+        <p>
+          L’avancement est public, dans le
+          <a href="https://github.com/vtabary/suivre-mon-intermittence/blob/main/docs/plan.md"
+            >plan du projet</a
+          >.
+        </p>
+      </section>
+
+      <section class="stage" id="installer">
+        <div class="wrap install">
+          <div>
+            <h2>Installer l’application</h2>
+            <p>
+              Il n’existe pas de version en ligne prête à l’emploi&nbsp;: quelqu’un doit
+              l’installer, vous ou une personne à l’aise avec un serveur. Les instructions sont sur
+              GitHub.
+            </p>
+            <p class="actions">
+              <a
+                class="button"
+                href="https://github.com/vtabary/suivre-mon-intermittence#installation"
+                >Ouvrir le guide d’installation</a
+              >
+            </p>
+          </div>
+          <dl>
+            <dt>Il vous faut</dt>
+            <dd>un ordinateur ou un serveur avec Docker et son module Compose</dd>
+            <dt>Base de données</dt>
+            <dd>SQLite, sans rien à régler, ou PostgreSQL</dd>
+            <dt>Prix</dt>
+            <dd>gratuit, sous licence libre GNU AGPL version 3</dd>
+          </dl>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <p>
+        © 2026 Vincent Tabary. Logiciel libre, fourni sans aucune garantie, développé avec
+        l’assistance de l'IA.
+      </p>
+      <ul>
+        <li><a href="https://github.com/vtabary/suivre-mon-intermittence">Code source</a></li>
+        <li>
+          <a href="https://github.com/vtabary/suivre-mon-intermittence/issues"
+            >Signaler un problème</a
+          >
+        </li>
+        <li>
+          <a href="https://github.com/vtabary/suivre-mon-intermittence/blob/main/LICENSE"
+            >Licence</a
+          >
+        </li>
+      </ul>
+    </footer>
+  </body>
+</html>

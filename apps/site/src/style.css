@@ -1,0 +1,470 @@
+/* The colors are those of the logo; the neutrals come from apps/web/src/index.css. */
+:root {
+  color-scheme: light dark;
+  --teal: #005161;
+  --teal-unlit: #2b7787;
+  --amber: #f7ad30;
+  --on-amber: #291906;
+  --on-teal: #ffffff;
+  --on-teal-soft: #d3e3e7;
+
+  --background: #f9fcfc;
+  --foreground: #091d25;
+  --soft: #4e656c;
+  --band: #e4eff2;
+  --border: #bfd3d8;
+  --link: #005161;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #08161b;
+    --foreground: #ecf3f5;
+    --soft: #9aafb5;
+    --band: #0f2128;
+    --border: #2f4a53;
+    --link: #f9b73f;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font:
+    1.0625rem/1.6 system-ui,
+    'Noto Sans',
+    sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.25rem, 1.4rem + 3.4vw, 3.75rem);
+  letter-spacing: -0.025em;
+}
+
+h2 {
+  font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  letter-spacing: -0.02em;
+}
+
+h3 {
+  font-size: 1.375rem;
+}
+
+p,
+ul,
+dl {
+  margin: 0;
+}
+
+p {
+  max-width: 65ch;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 3px;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.wrap {
+  width: min(100% - 2.5rem, 72rem);
+  margin-inline: auto;
+}
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 1;
+  padding: 0.5rem 1rem;
+  background: var(--amber);
+  color: var(--on-amber);
+}
+
+.skip:focus {
+  top: 1rem;
+}
+
+/* Teal areas: the top of the page and the installation. Same colors in both themes. */
+.stage {
+  --link: var(--amber);
+  background: var(--teal);
+  color: var(--on-teal);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding-block: 1.25rem;
+}
+
+.bar a {
+  color: var(--on-teal);
+  text-decoration: none;
+}
+
+.bar a:hover {
+  text-decoration: underline;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-right: auto;
+  line-height: 1.2;
+}
+
+.brand svg {
+  width: 2.75rem;
+  flex: none;
+}
+
+.brand strong {
+  display: block;
+}
+
+nav {
+  display: flex;
+  gap: 1.75rem;
+}
+
+.bar .source {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--on-teal-soft);
+  border-radius: 0.5rem;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  align-items: center;
+  gap: 3.5rem;
+  padding-block: 3.5rem 5rem;
+}
+
+.lede {
+  margin-top: 1.5rem;
+  color: var(--on-teal-soft);
+  font-size: 1.1875rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.75rem;
+  margin-top: 2rem;
+}
+
+.button {
+  padding: 0.75rem 1.375rem;
+  border-radius: 0.5rem;
+  background: var(--amber);
+  color: var(--on-amber);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: #ffc35c;
+}
+
+.stage .button:focus-visible {
+  outline-color: var(--on-teal);
+}
+
+.quiet {
+  color: var(--on-teal);
+}
+
+.seats {
+  margin: 0;
+}
+
+.seats img {
+  width: 100%;
+}
+
+.seats figcaption {
+  margin-top: 1rem;
+  color: var(--on-teal-soft);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.seats ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.75rem;
+  margin-bottom: 0.375rem;
+  padding: 0;
+  color: var(--on-teal);
+  font-size: 1.0625rem;
+  list-style: none;
+}
+
+.seats li::before {
+  content: '';
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.5em;
+  border: 0.15em solid var(--amber);
+  border-radius: 50%;
+}
+
+.seats .done::before {
+  background: var(--amber);
+}
+
+.seats .missing::before {
+  border-color: var(--teal-unlit);
+  background: var(--teal-unlit);
+}
+
+.notice {
+  max-width: none;
+  padding-block: 1.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+main > section:not(.stage, .band) {
+  padding-block: 5rem;
+}
+
+.feature {
+  display: grid;
+  grid-template-columns: 1fr 1.7fr;
+  align-items: center;
+  gap: 3.5rem;
+  margin-top: 4rem;
+}
+
+.feature p,
+.feature ul,
+.feature dl {
+  margin-top: 1rem;
+}
+
+.feature ul {
+  padding-left: 1.25rem;
+}
+
+.feature li + li {
+  margin-top: 0.5rem;
+}
+
+.feature li::marker {
+  color: var(--amber);
+}
+
+.shot {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+.phone {
+  grid-template-columns: 1.7fr 1fr;
+}
+
+.phone .shot {
+  max-width: 17rem;
+  margin-inline: auto;
+  border-radius: 1.5rem;
+}
+
+dt {
+  font-weight: 650;
+}
+
+dd {
+  margin: 0 0 1rem;
+}
+
+.note {
+  margin-top: 2.5rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+.band {
+  padding-block: 5rem;
+  background: var(--band);
+}
+
+.intro {
+  margin-top: 1rem;
+}
+
+.table {
+  margin-block: 2rem;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.875rem 1.5rem 0.875rem 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+thead th {
+  color: var(--soft);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+tbody th {
+  width: 38%;
+  font-weight: 650;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.5rem;
+  margin-top: 2.5rem;
+}
+
+.columns p {
+  margin-top: 0.75rem;
+}
+
+main > #prevu.wrap {
+  padding-top: 0;
+}
+
+.later {
+  margin-block: 1.5rem;
+  padding-left: 1.25rem;
+}
+
+.install {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 4rem;
+  padding-block: 5rem;
+}
+
+.install p:not(.actions) {
+  margin-top: 1.25rem;
+  color: var(--on-teal-soft);
+}
+
+.install dt {
+  color: var(--amber);
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+  padding-block: 2.5rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 56rem) {
+  nav {
+    display: none;
+  }
+
+  .hero,
+  .feature,
+  .columns,
+  .install {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.25rem;
+  }
+
+  .hero {
+    padding-block: 1.5rem 3rem;
+  }
+
+  .band,
+  .install,
+  main > section:not(.stage, .band) {
+    padding-block: 3.5rem;
+  }
+}
+
+@media (max-width: 36rem) {
+  .bar {
+    gap: 0.75rem;
+  }
+
+  /* Each rule becomes a block: two columns would be too narrow. */
+  thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  tbody th,
+  tbody td {
+    display: block;
+    width: auto;
+    padding-right: 0;
+  }
+
+  tbody th {
+    padding-bottom: 0;
+    border: 0;
+  }
+
+  tbody td {
+    padding-top: 0.125rem;
+  }
+}

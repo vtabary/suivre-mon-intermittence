@@ -20,6 +20,8 @@ Elle est multi-utilisateur : on peut la partager avec d'autres intermittents, et
 
 **Les calculs sont donnés à titre indicatif :** ils ne sont pas validés par les services de France Travail, qui seul fait foi.
 
+Le [site de présentation](https://vtabary.github.io/suivre-mon-intermittence/) la décrit pour les personnes qui veulent se renseigner avant de l'installer.
+
 ### Aperçu
 
 Les noms et les montants des captures sont fictifs.
@@ -359,6 +361,7 @@ Pour signaler un problème ou proposer un changement, voir [CONTRIBUTING.md](CON
 |---|---|
 | `pnpm install` | installe les dépendances |
 | `pnpm serve` | lance le serveur et l'interface en développement ; ouvrir <http://127.0.0.1:5173>, mis à jour à chaque modification |
+| `pnpm site` | lance le site de présentation en développement ; ouvrir <http://127.0.0.1:5174> |
 | `pnpm check` | lance toutes les vérifications ci-dessous |
 | `pnpm format` | met en forme le code (`pnpm format:check` pour vérifier seulement) |
 | `pnpm lint` | analyse le code avec ESLint |
@@ -368,6 +371,12 @@ Pour signaler un problème ou proposer un changement, voir [CONTRIBUTING.md](CON
 | `pnpm build` | compile le serveur, l'interface et les bibliothèques |
 | `pnpm --filter @smi/api start` | lance le serveur compilé |
 | `pnpm --filter @smi/db generate` | crée les migrations après une modification de `libs/db/src/schema.ts` et de `schema-postgresql.ts` |
+
+### Site de présentation
+
+Le site public est une page statique, dans `apps/site`. Il reprend les couleurs du logo et les captures de `docs/images`, et renvoie vers ce README pour l'installation. Le mettre à jour quand une fonctionnalité ou une règle qu'il décrit change.
+
+Le workflow `.github/workflows/pages.yml` le publie sur GitHub Pages à chaque changement sur `main`. Une seule fois, choisir « GitHub Actions » comme source dans les réglages du dépôt, section « Pages ».
 
 ### Configuration du serveur
 

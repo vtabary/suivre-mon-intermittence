@@ -48,6 +48,7 @@ apps/
   web/       React + Vite + Tailwind + shadcn, TanStack Query, React Router
   mobile/    Capacitor (Android, iOS), réutilise le build web
   desktop/   Tauri, réutilise le build web
+  site/      site public de présentation, publié sur GitHub Pages
   e2e/       tests Playwright, contre l'image Docker
 libs/
   rules/     calculs purs : affiliation, allocation, indemnisation, impôts
@@ -217,7 +218,6 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Ajouter une option pour supprimer son compte et ses données, sauf pour l'administrateur
 - Ajouter la possibilité de traduire l'interface
 - Proposer l'utilisation d'un service communautaire pour proposer des traductions
-- Proposer un site public de présentation de l'application open-source
 - Fournir un site de documentation de l'utilisation et l'installation de l'application
 - Utiliser la favicon pour afficher un indicateur de l'avancement des cachets (rouge: très en retard, orange: attention, vert: ok ou en avance). On peut aussi utiliser le pourcentage d'avancement dans le logo du favicon
 - Permettre de changer le rôle d'un membre depuis la page d'administration (member -> admin, admin -> member)

@@ -274,6 +274,8 @@ importers:
         specifier: ^1.66.1
         version: 1.66.1
 
+  apps/site: {}
+
   apps/web:
     dependencies:
       '@base-ui/react':

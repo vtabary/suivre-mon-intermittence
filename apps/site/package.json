@@ -1,0 +1,25 @@
+{
+  "name": "@smi/site",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "nx": {
+    "tags": [
+      "scope:site"
+    ],
+    "targets": {
+      "build": {
+        "inputs": [
+          "production",
+          "{workspaceRoot}/docs/images/**/*",
+          "{workspaceRoot}/apps/web/public/**/*"
+        ]
+      }
+    }
+  }
+}
