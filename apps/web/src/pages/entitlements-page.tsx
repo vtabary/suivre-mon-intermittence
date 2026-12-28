@@ -14,6 +14,12 @@ import { Outlet } from 'react-router';
 import { ButtonLink } from '@/components/button-link';
 import { DeletionButton } from '@/components/deletion-button';
 import { FormError } from '@/components/form';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Page } from '@/layout/page';
@@ -80,48 +86,52 @@ export function EntitlementsPage() {
   );
 }
 
-/** Rules that decide what happens at the anniversary. */
+/** Rules that decide what happens at the anniversary. Folded at first, as they never change. */
 function EntitlementRules() {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>Comment ça fonctionne</h2>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="grid gap-4 text-sm">
-        <ul className="grid list-disc gap-3 pl-5">
-          <li>
-            <strong>Ouvrir un droit</strong> demande {REQUIRED_HOURS} h sur les{' '}
-            {REFERENCE_PERIOD_DAYS} jours qui se terminent à la fin de votre dernier contrat
-            d’annexe 8 ou 10. Une maladie entre deux contrats allonge cette période d’autant.
-          </li>
-          <li>
-            <strong>À la date anniversaire</strong>, France Travail réexamine votre situation le
-            lendemain. Si un contrat d’annexe 8 ou 10 est en cours ce jour-là, l’examen attend le
-            premier jour sans contrat.
-          </li>
-          <li>
-            <strong>Les heures ne servent qu’une fois :</strong> celles faites jusqu’à la fin de
-            contrat retenue ne comptent plus pour le droit suivant.
-          </li>
-          <li>
-            <strong>S’il manque des heures</strong>, la période peut s’allonger, sans remonter avant
-            le droit précédent : {EXTENSION_HOURS} h de plus sont exigées par tranche de{' '}
-            {EXTENSION_DAYS} jours, par exemple {REQUIRED_HOURS + EXTENSION_HOURS} h sur{' '}
-            {REFERENCE_PERIOD_DAYS + EXTENSION_DAYS} jours.
-          </li>
-          <li>
-            <strong>La clause de rattrapage</strong> peut être demandée de {CATCH_UP_HOURS} à{' '}
-            {REQUIRED_HOURS - 1} h : vous êtes indemnisé six mois au plus, le temps de compléter vos
-            heures. Il faut aussi {CATCH_UP_OPENINGS} droits ouverts, ou 2 535 h, en dix ans. Les
-            formations y comptent pour {trainingCap(CATCH_UP_HOURS)} h au plus, enseignement
-            compris.
-          </li>
-        </ul>
-        <p className="text-muted-foreground">
-          Informations données à titre indicatif : seul France Travail fait foi.
-        </p>
+      <CardContent>
+        <Accordion>
+          <AccordionItem>
+            <AccordionTrigger className="min-h-11 items-center py-0 text-base font-semibold">
+              Comment ça fonctionne
+            </AccordionTrigger>
+            <AccordionContent className="grid gap-4 pt-2 pb-0">
+              <ul className="grid list-disc gap-3 pl-5">
+                <li>
+                  <strong>Ouvrir un droit</strong> demande {REQUIRED_HOURS} h sur les{' '}
+                  {REFERENCE_PERIOD_DAYS} jours qui se terminent à la fin de votre dernier contrat
+                  d’annexe 8 ou 10. Une maladie entre deux contrats allonge cette période d’autant.
+                </li>
+                <li>
+                  <strong>À la date anniversaire</strong>, France Travail réexamine votre situation
+                  le lendemain. Si un contrat d’annexe 8 ou 10 est en cours ce jour-là, l’examen
+                  attend le premier jour sans contrat.
+                </li>
+                <li>
+                  <strong>Les heures ne servent qu’une fois :</strong> celles faites jusqu’à la fin
+                  de contrat retenue ne comptent plus pour le droit suivant.
+                </li>
+                <li>
+                  <strong>S’il manque des heures</strong>, la période peut s’allonger, sans remonter
+                  avant le droit précédent : {EXTENSION_HOURS} h de plus sont exigées par tranche de{' '}
+                  {EXTENSION_DAYS} jours, par exemple {REQUIRED_HOURS + EXTENSION_HOURS} h sur{' '}
+                  {REFERENCE_PERIOD_DAYS + EXTENSION_DAYS} jours.
+                </li>
+                <li>
+                  <strong>La clause de rattrapage</strong> peut être demandée de {CATCH_UP_HOURS} à{' '}
+                  {REQUIRED_HOURS - 1} h : vous êtes indemnisé six mois au plus, le temps de
+                  compléter vos heures. Il faut aussi {CATCH_UP_OPENINGS} droits ouverts, ou 2 535
+                  h, en dix ans. Les formations y comptent pour {trainingCap(CATCH_UP_HOURS)} h au
+                  plus, enseignement compris.
+                </li>
+              </ul>
+              <p className="text-muted-foreground">
+                Informations données à titre indicatif : seul France Travail fait foi.
+              </p>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       </CardContent>
     </Card>
   );

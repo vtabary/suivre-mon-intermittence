@@ -526,7 +526,10 @@ describe('entitlements', () => {
     renderApp('/contrats');
     await userEvent.click(await screen.findByRole('link', { name: 'Droits' }));
     expect(await screen.findByText('Aucun droit pour le moment.')).toBeDefined();
-    expect(screen.getByText(/par exemple 549 h sur 395 jours/)).toBeDefined();
+    const rule = /par exemple 549 h sur 395 jours/;
+    expect(screen.queryByText(rule)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Comment ça fonctionne' }));
+    expect(screen.getByText(rule)).toBeDefined();
     expect(screen.getByText(/de 338 à 506 h/)).toBeDefined();
     await userEvent.click(screen.getByRole('link', { name: 'Ajouter un droit' }));
     await choose('Annexe', 'Annexe 10 (artistes)');
