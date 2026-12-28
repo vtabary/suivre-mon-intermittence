@@ -51,15 +51,16 @@ export function ContractsPage() {
             <PlusIcon />
             Ajouter un contrat
           </ButtonLink>
-          <ButtonLink variant="outline" size="lg" to={paymentsPath}>
+          {/* From the `md` breakpoint, these pages are in the side column. */}
+          <ButtonLink variant="outline" size="lg" className="md:hidden" to={paymentsPath}>
             <EuroIcon />
             Suivre les paiements
           </ButtonLink>
-          <ButtonLink variant="outline" size="lg" to={creditedPeriodsPath}>
+          <ButtonLink variant="outline" size="lg" className="md:hidden" to={creditedPeriodsPath}>
             <CalendarOffIcon />
             Absences et formations
           </ButtonLink>
-          <ButtonLink variant="outline" size="lg" to={entitlementsPath}>
+          <ButtonLink variant="outline" size="lg" className="md:hidden" to={entitlementsPath}>
             <BadgeCheckIcon />
             Droits
           </ButtonLink>

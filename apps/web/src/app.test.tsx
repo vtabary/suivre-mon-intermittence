@@ -90,6 +90,12 @@ async function choose(label: string, option: string) {
   await userEvent.click(await screen.findByRole('option', { name: option }));
 }
 
+/** Link of the main navigation. The page can have the same one, for the phones. */
+async function navigationLink(name: string) {
+  const navigation = await screen.findByRole('navigation', { name: 'Navigation principale' });
+  return within(navigation).getByRole('link', { name });
+}
+
 /** Chooses an action in the menu next to an item. */
 async function act(menu: string, name: string) {
   await userEvent.click(await screen.findByRole('button', { name: menu }));
@@ -440,7 +446,7 @@ describe('credited periods', () => {
       return Response.json(training, { status: 201 });
     };
     renderApp('/contrats');
-    await userEvent.click(await screen.findByRole('link', { name: 'Absences et formations' }));
+    await userEvent.click(await navigationLink('Absences et formations'));
     expect(await screen.findByText('Aucune période pour le moment.')).toBeDefined();
     await userEvent.click(screen.getByRole('link', { name: 'Ajouter une période' }));
     await choose('Nature', 'Maternité');
@@ -524,7 +530,7 @@ describe('entitlements', () => {
       return Response.json(entitlement, { status: 201 });
     };
     renderApp('/contrats');
-    await userEvent.click(await screen.findByRole('link', { name: 'Droits' }));
+    await userEvent.click(await navigationLink('Droits'));
     expect(await screen.findByText('Aucun droit pour le moment.')).toBeDefined();
     const rule = /par exemple 549 h sur 395 jours/;
     expect(screen.queryByText(rule)).toBeNull();
@@ -2197,6 +2203,13 @@ describe('navigation', () => {
     await waitFor(() => {
       expect(document.title).toBe('Employeurs · Suivre mon intermittence');
     });
+  });
+
+  it('marks the page of a section as current, rather than the section', async () => {
+    renderApp('/contrats/droits');
+    expect((await navigationLink('Droits')).getAttribute('aria-current')).toBe('page');
+    expect((await navigationLink('Contrats')).getAttribute('aria-current')).toBe('true');
+    expect((await navigationLink('Paiements')).getAttribute('aria-current')).toBeNull();
   });
 
   it('shows the way to the page, and goes back up', async () => {

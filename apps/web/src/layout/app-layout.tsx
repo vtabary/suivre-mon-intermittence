@@ -1,22 +1,49 @@
 import { cn } from 'cn';
-import { BuildingIcon, CalendarDaysIcon, FileTextIcon, HouseIcon, UsersIcon } from 'lucide-react';
+import {
+  BuildingIcon,
+  CalendarDaysIcon,
+  FileTextIcon,
+  HouseIcon,
+  UsersIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { useState } from 'react';
-import { NavLink, Outlet, ScrollRestoration } from 'react-router';
+import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { AccountMenu } from '@/components/account-menu';
 import { Logo } from '@/components/logo';
 import { calendarPath } from '@/lib/calendar';
 import { contractsPath } from '@/lib/contracts';
+import { creditedPeriodsPath } from '@/lib/credited-periods';
 import { employersPath } from '@/lib/employers';
+import { entitlementsPath } from '@/lib/entitlements';
+import { paymentsPath } from '@/lib/payments';
 import { useAccount } from '@/lib/session';
 
+interface Section {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  /** Shown below the section in the side column. A phone has no room for them. */
+  pages?: { to: string; label: string }[];
+}
+
 const adminPath = '/administration';
-const navigation = [
+const navigation: Section[] = [
   { to: '/', label: 'Accueil', icon: HouseIcon },
   { to: calendarPath, label: 'Calendrier', icon: CalendarDaysIcon },
-  { to: contractsPath, label: 'Contrats', icon: FileTextIcon },
+  {
+    to: contractsPath,
+    label: 'Contrats',
+    icon: FileTextIcon,
+    pages: [
+      { to: paymentsPath, label: 'Paiements' },
+      { to: creditedPeriodsPath, label: 'Absences et formations' },
+      { to: entitlementsPath, label: 'Droits' },
+    ],
+  },
   { to: employersPath, label: 'Employeurs', icon: BuildingIcon },
 ];
-const adminNavigation = [
+const adminNavigation: Section[] = [
   ...navigation,
   { to: adminPath, label: 'Administration', icon: UsersIcon },
 ];
@@ -51,27 +78,8 @@ export function AppLayout() {
           className="fixed inset-x-0 bottom-0 z-10 border-t bg-card pb-[env(safe-area-inset-bottom)] md:static md:flex-1 md:border-t-0 md:px-3 md:pb-3"
         >
           <ul className="flex md:h-full md:flex-col md:gap-1">
-            {links.map(({ to, label, icon: Icon }) => (
-              <li
-                key={to}
-                // At the bottom of the side column, away from the everyday pages.
-                className={cn('flex-1 md:flex-none', to === adminPath && 'md:mt-auto')}
-              >
-                <NavLink
-                  to={to}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex min-h-14 flex-col items-center justify-center gap-1 px-0.5 text-[0.6875rem] font-medium max-[359px]:text-[0.5625rem] outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset md:min-h-10 md:flex-row md:justify-start md:gap-3 md:rounded-md md:px-3 md:text-sm',
-                      isActive
-                        ? 'text-primary md:bg-accent md:text-accent-foreground'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )
-                  }
-                >
-                  <Icon aria-hidden="true" className="size-5 md:size-4" />
-                  {label}
-                </NavLink>
-              </li>
+            {links.map((section) => (
+              <NavigationItem key={section.to} section={section} />
             ))}
           </ul>
         </nav>
@@ -96,3 +104,54 @@ export function AppLayout() {
     </div>
   );
 }
+
+function NavigationItem({ section: { to, label, icon: Icon, pages = [] } }: { section: Section }) {
+  const { pathname } = useLocation();
+  const isOnSubpage = pages.some((page) => pathname.startsWith(page.to));
+  return (
+    // The administration is at the bottom of the side column, away from the everyday pages.
+    <li className={cn('flex-1 md:flex-none', to === adminPath && 'md:mt-auto')}>
+      <NavLink
+        to={to}
+        aria-current={isOnSubpage ? 'true' : 'page'}
+        className={({ isActive }) =>
+          cn(
+            'flex min-h-14 flex-col items-center justify-center gap-1 px-0.5 text-[0.6875rem] font-medium max-[359px]:text-[0.5625rem] md:min-h-10 md:flex-row md:justify-start md:gap-3 md:rounded-md md:px-3 md:text-sm',
+            focusClass,
+            isActive
+              ? cn('text-primary', isOnSubpage ? 'md:text-foreground' : currentClass)
+              : 'text-muted-foreground hover:text-foreground',
+          )
+        }
+      >
+        <Icon aria-hidden="true" className="size-5 md:size-4" />
+        {label}
+      </NavLink>
+      {pages.length > 0 && (
+        <ul className="mt-1 ml-5 hidden flex-col gap-1 border-l pl-2 md:flex">
+          {pages.map((page) => (
+            <li key={page.to}>
+              <NavLink
+                to={page.to}
+                className={({ isActive }) =>
+                  cn(
+                    'flex min-h-9 items-center rounded-md px-3 text-sm',
+                    focusClass,
+                    isActive ? currentClass : 'text-muted-foreground hover:text-foreground',
+                  )
+                }
+              >
+                {page.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+const focusClass =
+  'outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset';
+/** Page that is open, in the side column. */
+const currentClass = 'md:bg-accent md:text-accent-foreground';

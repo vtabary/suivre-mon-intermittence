@@ -239,7 +239,7 @@ Supprimer un contrat supprime aussi ses dates, définitivement. Comme pour un em
 
 ### Absences et formations
 
-**« Absences et formations »**, dans la page « Contrats », enregistre les périodes qui comptent dans la recherche des 507 h sans être du travail. Elles sont prises en compte dans le [tableau de bord](#tableau-de-bord).
+**« Absences et formations »**, sous « Contrats » dans le menu, enregistre les périodes qui comptent dans la recherche des 507 h sans être du travail. Elles sont prises en compte dans le [tableau de bord](#tableau-de-bord).
 
 | Nature | Effet |
 |---|---|
@@ -258,7 +258,7 @@ Supprimer un contrat supprime aussi ses dates, définitivement. Comme pour un em
 
 ### Droits
 
-**« Droits »**, dans la page « Contrats », enregistre les droits ouverts en annexe 8 ou 10, tels que France Travail les a notifiés. Le plus récent donne la date anniversaire du [tableau de bord](#tableau-de-bord).
+**« Droits »**, sous « Contrats » dans le menu, enregistre les droits ouverts en annexe 8 ou 10, tels que France Travail les a notifiés. Le plus récent donne la date anniversaire du [tableau de bord](#tableau-de-bord).
 
 - Un droit a une annexe, la fin du contrat retenu pour l'ouvrir, une date anniversaire et, si on le souhaite, une allocation journalière brute.
 - La date anniversaire est le dernier jour du droit. L'application la calcule, un an après la fin de contrat. « Modifier » permet d'en indiquer une autre si la notification diffère, par exemple après une clause de rattrapage.
@@ -267,7 +267,7 @@ Supprimer un contrat supprime aussi ses dates, définitivement. Comme pour un em
 
 ### Paiements
 
-**« Suivre les paiements »**, dans la page « Contrats », montre ce que chaque employeur doit encore payer pour les contrats passés, et l'état de chaque date : « À payer » ou « Payée le … ».
+**« Paiements »**, sous « Contrats » dans le menu, montre ce que chaque employeur doit encore payer pour les contrats passés, et l'état de chaque date : « À payer » ou « Payée le … ».
 
 - Pour enregistrer un paiement, cocher une ou plusieurs dates, même de contrats différents, indiquer le jour du paiement, puis « Marquer comme payées ». En cas d'erreur, afficher les dates payées, les cocher, puis « Remettre à payer ».
 - Une date peut être payée avant d'être travaillée. Le jour du paiement, lui, ne peut pas être dans le futur.
@@ -387,7 +387,7 @@ docker stop smi-test
 
 ### Interface
 
-L'interface s'adapte au téléphone et à l'ordinateur. La barre du haut indique la page ouverte et le chemin pour y arriver. À droite, l'avatar du compte, qui porte les initiales tirées de l'adresse e-mail, ouvre un menu pour aller aux réglages ou se déconnecter. L'accueil affiche le tableau de bord, et les réglages permettent de choisir un thème clair, sombre ou identique à celui de l'appareil.
+L'interface s'adapte au téléphone et à l'ordinateur. Sur ordinateur, le menu affiche les pages « Paiements », « Absences et formations » et « Droits » sous « Contrats » ; sur téléphone, des boutons de la page « Contrats » y mènent. La barre du haut indique la page ouverte et le chemin pour y arriver. À droite, l'avatar du compte, qui porte les initiales tirées de l'adresse e-mail, ouvre un menu pour aller aux réglages ou se déconnecter. L'accueil affiche le tableau de bord, et les réglages permettent de choisir un thème clair, sombre ou identique à celui de l'appareil.
 
 En développement, elle transmet au serveur les requêtes vers `/api`. Dans l'image Docker, c'est le serveur qui distribue l'interface compilée.
 
