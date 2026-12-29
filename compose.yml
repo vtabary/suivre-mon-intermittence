@@ -2,7 +2,7 @@ name: suivre-mon-intermittence
 
 services:
   app:
-    build: .
+    image: ghcr.io/vtabary/suivre-mon-intermittence:${SMI_VERSION:-latest}
     restart: unless-stopped
     init: true
     ports:

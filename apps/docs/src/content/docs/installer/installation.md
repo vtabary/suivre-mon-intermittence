@@ -11,17 +11,18 @@ Des fonctions manquent, d'autres peuvent changer, et des erreurs sont possibles.
 
 ## Lancer l'application
 
-1. Télécharger une copie du dépôt, puis entrer dans son dossier :
+1. Créer un dossier et y télécharger le fichier `compose.yml` :
 
    ```sh
-   git clone https://github.com/vtabary/suivre-mon-intermittence.git
+   mkdir suivre-mon-intermittence
    cd suivre-mon-intermittence
+   curl -fLO https://raw.githubusercontent.com/vtabary/suivre-mon-intermittence/main/compose.yml
    ```
 
-2. Construire et lancer l'application :
+2. Télécharger et lancer l'application :
 
    ```sh
-   docker compose up --build --detach
+   docker compose up --detach
    ```
 
 3. Ouvrir <http://127.0.0.1:3000> et créer le premier compte, qui sera l'administrateur.
@@ -29,6 +30,8 @@ Des fonctions manquent, d'autres peuvent changer, et des erreurs sont possibles.
 :::danger[Créer ce compte tout de suite]
 Le faire avant de rendre l'application accessible à d'autres : tant que ce compte n'existe pas, la première personne qui ouvre la page peut le créer.
 :::
+
+L'image Docker fonctionne sur les machines `amd64` (la plupart des ordinateurs et des serveurs) et `arm64` (Raspberry Pi avec un système 64 bits, par exemple).
 
 L'application n'est d'abord accessible que depuis la machine où elle est installée. Pour l'ouvrir depuis d'autres appareils, voir les [réglages](/suivre-mon-intermittence/docs/installer/reglages/) et l'[accès en HTTPS](/suivre-mon-intermittence/docs/installer/proxy-https/).
 
@@ -38,11 +41,28 @@ Par défaut, les données sont dans un fichier SQLite. Pour utiliser PostgreSQL,
 
 L'application change encore souvent. Avant chaque mise à jour, lire le [journal des changements](https://github.com/vtabary/suivre-mon-intermittence/blob/main/CHANGELOG.md) et [sauvegarder les données](/suivre-mon-intermittence/docs/installer/sauvegarde/).
 
-Récupérer ensuite la nouvelle version du dépôt et relancer la même commande :
+Lancer ensuite, dans le dossier de `compose.yml` :
 
 ```sh
-git pull
-docker compose up --build --detach
+curl -fLO https://raw.githubusercontent.com/vtabary/suivre-mon-intermittence/main/compose.yml
+docker compose pull
+docker compose up --detach
+```
+
+La première commande remplace `compose.yml` : ne pas le modifier, et placer ses [réglages](/suivre-mon-intermittence/docs/installer/reglages/) dans `.env`. Avec PostgreSQL installé par l'application, télécharger aussi `compose.postgresql.yml` de la même façon.
+
+La dernière version est installée, sauf si `SMI_VERSION` en indique une autre dans `.env`. **Ne pas revenir à une version plus ancienne :** elle peut ne pas savoir lire les données.
+
+### Depuis une copie du dépôt
+
+Si l'application a été installée avec `git clone`, `git pull` remplace la commande `curl`. Les données sont conservées.
+
+## Construire l'image soi-même
+
+Pour essayer une modification ou une version pas encore publiée, depuis une copie du dépôt :
+
+```sh
+docker compose --file compose.yml --file compose.build.yml up --build --detach
 ```
 
 ## Où sont les données

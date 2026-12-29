@@ -4,6 +4,8 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 
 ## [Unreleased]
 
+- L'application s'installe avec une image Docker déjà construite, pour `amd64` et `arm64` : il n'est plus nécessaire de copier le dépôt ni de la compiler.
+
 ## [0.1.0] - 2026-12-29
 
 Première version publique. L'application permet de :

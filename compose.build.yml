@@ -1,0 +1,7 @@
+# Added to `compose.yml` to build the image from this copy of the repository, instead of downloading
+# the published one.
+services:
+  app:
+    # Without this, the local image would take the name of the published one.
+    image: !reset null
+    build: .

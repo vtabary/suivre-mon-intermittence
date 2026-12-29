@@ -7,9 +7,15 @@ Par défaut, les données sont dans un fichier SQLite : il n'y a rien à install
 
 **Choisir avant de créer le premier compte :** les données ne sont pas transférées d'une base à l'autre. Changer ce réglage ouvre une application vide, sans effacer l'ancienne base.
 
-Dans le fichier `.env`, choisir l'une de ces possibilités, puis relancer `docker compose up --build --detach` :
+Dans le fichier `.env`, choisir l'une de ces possibilités, puis relancer `docker compose up --detach` :
 
-- **Installer PostgreSQL avec l'application :**
+- **Installer PostgreSQL avec l'application**, après avoir téléchargé `compose.postgresql.yml` à côté de `compose.yml` :
+
+  ```sh
+  curl -fLO https://raw.githubusercontent.com/vtabary/suivre-mon-intermittence/main/compose.postgresql.yml
+  ```
+
+  Puis, dans `.env` :
 
   ```sh
   COMPOSE_FILE=compose.yml:compose.postgresql.yml

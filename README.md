@@ -54,15 +54,16 @@ Le détail et l'avancement sont dans le [plan du projet](docs/plan.md), et les c
 
 L'application s'installe avec [Docker](https://docs.docker.com/engine/install/) et son module Compose.
 
-Depuis une copie du dépôt :
+Dans un nouveau dossier :
 
 ```sh
-docker compose up --build --detach
+curl -fLO https://raw.githubusercontent.com/vtabary/suivre-mon-intermittence/main/compose.yml
+docker compose up --detach
 ```
 
 Ouvrir ensuite <http://127.0.0.1:3000> et créer le premier compte, qui sera l'administrateur. **Le faire avant de rendre l'application accessible à d'autres :** tant que ce compte n'existe pas, la première personne qui ouvre la page peut le créer.
 
-Pour mettre à jour, [sauvegarder les données](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/sauvegarde/), récupérer la nouvelle version du dépôt et relancer la même commande.
+Pour mettre à jour, [sauvegarder les données](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/sauvegarde/) puis suivre la page [installation](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/installation/#mettre-à-jour).
 
 Les données sont dans le volume Docker `suivre-mon-intermittence_data`, que **`docker compose down --volumes` efface définitivement**.
 
@@ -133,9 +134,19 @@ pnpm run release minor
 
 La première commande simule, la seconde publie, avec `patch` à la place de `minor` pour une version qui ne contient que des corrections. [release-it](https://github.com/release-it/release-it), réglé dans `.release-it.json`, change la version du `package.json` principal, date la section du journal, crée le commit et le tag, les pousse, puis crée la release GitHub avec le texte de cette section. Il demande une confirmation avant le commit, le tag, le push et la release.
 
+Le tag lance ensuite `.github/workflows/release.yml`, qui essaie l'image Docker sur `amd64` et `arm64`, puis la publie sur `ghcr.io/vtabary/suivre-mon-intermittence` avec les tags de la version (`0.1.0`), de la série (`0.1`) et `latest`. Si la publication échoue, la relancer sans refaire de version : `gh workflow run release.yml -f tag=v0.1.0`.
+
 Il faut être connecté à GitHub avec [`gh`](https://cli.github.com) (`gh auth login`). Les paquets internes gardent la version `0.0.0`.
 
 Une migration publiée dans une version ne doit plus être modifiée ni renumérotée : en ajouter une autre.
+
+### Image Docker locale
+
+`compose.yml` télécharge l'image publiée. Pour construire celle du dépôt, ajouter `compose.build.yml` :
+
+```sh
+docker compose --file compose.yml --file compose.build.yml up --build --detach
+```
 
 ### Configuration du serveur
 

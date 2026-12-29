@@ -5,12 +5,18 @@ description: Les variables du fichier .env, avec leur valeur par défaut.
 
 Tous les réglages sont facultatifs. Ils se placent dans un fichier `.env`, à côté de `compose.yml`.
 
-1. Copier le modèle [sample.env](https://github.com/vtabary/suivre-mon-intermittence/blob/main/sample.env), qui les décrit tous : `cp sample.env .env`.
+1. Copier le modèle [sample.env](https://github.com/vtabary/suivre-mon-intermittence/blob/main/sample.env), qui les décrit tous  :
+
+   ```sh
+   curl -fL --no-clobber -o .env https://raw.githubusercontent.com/vtabary/suivre-mon-intermittence/main/sample.env
+   ```
+
 2. Retirer le `#` devant ceux à changer.
 3. Relancer `docker compose up --detach`.
 
 | Variable | Défaut | Effet |
 |---|---|---|
+| `SMI_VERSION` | `latest` | version à installer, par exemple `0.1.0`, ou `0.1` pour ne recevoir que ses corrections ; ne pas revenir à une version plus ancienne |
 | `SMI_HOST` | `127.0.0.1` | adresse d'écoute sur la machine ; `0.0.0.0` rend l'application accessible depuis le réseau, en HTTP non chiffré et sans tenir compte de certains pare-feu comme `ufw` |
 | `SMI_PORT` | `3000` | port d'écoute sur la machine |
 | `SMI_TRUSTED_PROXIES` | aucun | adresses du proxy placé devant l'application (voir [Derrière un proxy HTTPS](/suivre-mon-intermittence/docs/installer/proxy-https/)) |

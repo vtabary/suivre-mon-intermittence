@@ -3,7 +3,7 @@ title: Sauvegarde et restauration
 description: Sauvegarder les données de l’application et les restaurer, sur la même machine ou sur une autre.
 ---
 
-L'application ne fait pas de sauvegarde elle-même. Les commandes de cette page se lancent dans le dossier du dépôt, celui de `compose.yml`, sur Linux ou macOS. Elles arrêtent l'application quelques instants, pour que la copie soit cohérente.
+L'application ne fait pas de sauvegarde elle-même. Les commandes de cette page se lancent dans le dossier de `compose.yml`, sur Linux ou macOS. Elles arrêtent l'application quelques instants, pour que la copie soit cohérente.
 
 ## Ce qu'il faut sauvegarder
 
@@ -68,15 +68,15 @@ La restauration remplace tout ce que contient l'application. Si elle fonctionne 
 
 Sur la machine d'origine, passer directement à la suite. Sur une autre :
 
-1. Installer Docker et télécharger le dépôt, comme pour une [installation](/suivre-mon-intermittence/docs/installer/installation/), sans lancer l'application.
+1. Installer Docker et télécharger `compose.yml`, ainsi que `compose.postgresql.yml` s'il était utilisé, comme pour une [installation](/suivre-mon-intermittence/docs/installer/installation/), sans lancer l'application.
 2. Placer le fichier `.env` sauvegardé à côté de `compose.yml`.
-3. Construire l'application :
+3. Télécharger l'application :
 
    ```sh
-   docker compose build
+   docker compose pull
    ```
 
-La version du dépôt doit être la même que lors de la sauvegarde, ou plus récente : la base est alors mise à jour au démarrage. Une version plus ancienne peut ne pas savoir la lire.
+La version de l'application doit être la même que lors de la sauvegarde, ou plus récente : la base est alors mise à jour au démarrage. Une version plus ancienne peut ne pas savoir la lire.
 
 ### Restaurer avec SQLite
 

@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1
 
-FROM node:26-alpine AS build
+# The result contains no code specific to an architecture, apart from the binaries that better-sqlite3
+# ships for all of them: it is built once, without emulation, whatever the target.
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /repo
 ENV CI=true
 # Install the pnpm version declared in package.json.
@@ -14,6 +16,7 @@ RUN pnpm install --offline --frozen-lockfile
 RUN pnpm --filter "@smi/api..." --filter @smi/web build
 # Self-contained copy of the API with its production dependencies only.
 RUN pnpm --filter @smi/api deploy --legacy --prod /out
+RUN mkdir /empty
 
 FROM node:26-alpine
 WORKDIR /app
@@ -25,8 +28,9 @@ ENV NODE_ENV=production \
 COPY --from=build /out ./
 COPY --from=build /repo/LICENSE ./
 COPY --from=build /repo/apps/web/dist ./web
-# A new volume inherits the owner and the mode of this folder.
-RUN install -d -o node -g node -m 700 /data
+# A new volume inherits the owner and the mode of this folder. No RUN in this stage: it would need
+# emulation for the other architectures.
+COPY --from=build --chown=node:node --chmod=700 /empty /data
 VOLUME /data
 USER node
 EXPOSE 3000

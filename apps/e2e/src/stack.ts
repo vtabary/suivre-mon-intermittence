@@ -34,6 +34,8 @@ const project = [
   'smi-e2e',
   '--file',
   'compose.yml',
+  '--file',
+  'compose.build.yml',
   ...(hasPostgresql ? ['--file', 'compose.postgresql.yml'] : []),
   '--file',
   'apps/e2e/compose.yml',
