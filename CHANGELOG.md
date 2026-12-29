@@ -2,9 +2,9 @@
 
 Les changements visibles par les utilisateurs sont notés ici, du plus récent au plus ancien, selon le format de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
-## Non publié
+## [Unreleased]
 
-L'application permet déjà de :
+Première version publique. L'application permet de :
 
 - saisir ses employeurs, ses contrats, ses absences, ses formations et ses droits ;
 - suivre ses heures sur les 507 exigées, avec le détail du calcul et l'annexe du prochain droit ;

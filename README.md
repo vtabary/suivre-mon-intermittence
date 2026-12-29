@@ -103,6 +103,7 @@ Pour signaler un problème ou proposer un changement, voir [CONTRIBUTING.md](CON
 | `pnpm test` | lance les tests |
 | `pnpm e2e` | lance les tests de bout en bout (voir plus bas) |
 | `pnpm build` | compile le serveur, l'interface et les bibliothèques |
+| `pnpm run release minor` | publie une nouvelle version (voir plus bas) |
 | `pnpm --filter @smi/api start` | lance le serveur compilé |
 | `pnpm --filter @smi/db generate` | crée les migrations après une modification de `libs/db/src/schema.ts` et de `schema-postgresql.ts` |
 
@@ -120,6 +121,21 @@ La documentation pour les utilisateurs et les administrateurs est dans `apps/doc
 ### Publication des sites
 
 Le workflow `.github/workflows/pages.yml` publie le site de présentation et, dans son dossier `docs/`, la documentation sur GitHub Pages à chaque changement sur `main`. Une seule fois, choisir « GitHub Actions » comme source dans les réglages du dépôt, section « Pages ».
+
+### Publier une version
+
+Noter les changements visibles par les utilisateurs dans la section `[Unreleased]` de [CHANGELOG.md](CHANGELOG.md) au fil des modifications : le titre reste en anglais, car l'outil le cherche sous ce nom. Puis, sur `main`, sans modification en cours et une fois la CI réussie :
+
+```sh
+pnpm run release minor --dry-run
+pnpm run release minor
+```
+
+La première commande simule, la seconde publie, avec `patch` à la place de `minor` pour une version qui ne contient que des corrections. [release-it](https://github.com/release-it/release-it), réglé dans `.release-it.json`, change la version du `package.json` principal, date la section du journal, crée le commit et le tag, les pousse, puis crée la release GitHub avec le texte de cette section. Il demande une confirmation avant le commit, le tag, le push et la release.
+
+Il faut être connecté à GitHub avec [`gh`](https://cli.github.com) (`gh auth login`). Les paquets internes gardent la version `0.0.0`.
+
+Une migration publiée dans une version ne doit plus être modifiée ni renumérotée : en ajouter une autre.
 
 ### Configuration du serveur
 
