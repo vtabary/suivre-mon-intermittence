@@ -12,6 +12,7 @@ import {
   contractsSchema,
   type Annexe,
   type Contract,
+  type ContractImport,
   type ContractRequest,
   type ContractStatus,
   type WorkEntry,
@@ -64,6 +65,10 @@ const pathOf = (id: string) => `/api/contracts/${encodeURIComponent(id)}`;
 export const createContract = (body: ContractRequest) =>
   sendAndRead(contractSchema, '/api/contracts', { method: 'POST', body });
 
+/** A large import takes longer than the other requests. */
+export const importContracts = (body: ContractImport) =>
+  send('/api/contracts/import', { method: 'POST', body, timeout: 60_000 });
+
 export const updateContract = (id: string, body: ContractRequest) =>
   sendAndRead(contractSchema, pathOf(id), { method: 'PUT', body });
 
@@ -76,8 +81,11 @@ export function lastAnnexe(contracts: Contract[]): Annexe | undefined {
   return others.reduce((last, one) => (one.createdAt > last.createdAt ? one : last), first).annexe;
 }
 
+/** What the summaries need to know of an entry, even before it is saved. */
+type SummedEntry = Pick<WorkEntry, 'basis' | 'hours' | 'grossCents'>;
+
 /** Sums up the work, for example "2 cachets · 7,5 h". */
-export function summarizeWork(entries: WorkEntry[]): string {
+export function summarizeWork(entries: SummedEntry[]): string {
   const cachets = entries.filter(({ basis }) => basis === 'day').length;
   const hours = entries.reduce((total, entry) => total + (entry.hours ?? 0), 0);
   return [
@@ -89,7 +97,7 @@ export function summarizeWork(entries: WorkEntry[]): string {
 }
 
 /** Sums up what was entered, for example "2 cachets · 7,5 h · 450,00 € brut". */
-export function summarize(entries: WorkEntry[]): string {
+export function summarize(entries: SummedEntry[]): string {
   const gross = entries.reduce((total, entry) => total + (entry.grossCents ?? 0), 0);
   const isGrossKnown = entries.every(({ grossCents }) => grossCents !== null);
   return [

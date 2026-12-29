@@ -17,6 +17,8 @@ description: Saisir ses contrats, ses cachets et ses heures.
 - Les heures s'écrivent avec deux décimales au plus : 7,5 pour 7 h 30.
 - Le brut, avant l'abattement pour frais professionnels, est facultatif. La liste indique « brut à compléter » tant qu'il manque pour une date.
 
+Pour ajouter beaucoup de contrats à la fois, voir [Import de contrats](/docs/utiliser/import/).
+
 ## Filtrer la liste
 
 Le filtre, à déplier au-dessus de la liste, combine l'employeur, le libellé, l'annexe, le statut et une période, bornes incluses. Une partie du libellé suffit, sans tenir compte des majuscules ni des accents. Un contrat est gardé dès qu'un de ses jours, du début à la fin, tombe dans la période. Le filtre fait partie de l'adresse de la page : il reste en place après la modification d'un contrat, et peut se garder en favori.

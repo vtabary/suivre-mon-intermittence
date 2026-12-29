@@ -23,6 +23,7 @@ import { formatPeriod, today } from '@/lib/date';
 import { employersQuery } from '@/lib/employers';
 import { entitlementsPath } from '@/lib/entitlements';
 import { exportPath } from '@/lib/export';
+import { importPath } from '@/lib/import';
 import { paymentOfContract, paymentsPath } from '@/lib/payments';
 import type { Contract, Employer } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
@@ -33,6 +34,7 @@ import {
   EuroIcon,
   PencilIcon,
   PlusIcon,
+  UploadIcon,
   XIcon,
 } from 'lucide-react';
 import { useId } from 'react';
@@ -72,6 +74,10 @@ export function ContractsPage() {
             </CardTitle>
             <CardAction className="row-span-1">
               <ActionsMenu label="Actions sur la liste">
+                <DropdownMenuLinkItem render={<Link to={importPath} />}>
+                  <UploadIcon />
+                  Importer des contrats
+                </DropdownMenuLinkItem>
                 <DropdownMenuLinkItem render={<Link to={exportPath} />}>
                   <DownloadIcon />
                   Exporter les dates

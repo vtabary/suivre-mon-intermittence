@@ -49,6 +49,7 @@ export default defineConfig({
             'utiliser/premiers-pas',
             'utiliser/accueil',
             'utiliser/contrats',
+            'utiliser/import',
             'utiliser/calendrier',
             'utiliser/paiements',
             'utiliser/absences-et-formations',

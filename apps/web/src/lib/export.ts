@@ -1,13 +1,14 @@
 import { DAILY_CACHET_HOURS } from '@smi/rules';
 import type { Employer } from '@smi/schemas';
-import { annexeLabels, contractsPath } from '@/lib/contracts';
+import { annexeLabels, contractsPath, statusLabels } from '@/lib/contracts';
 import { writeCsv } from '@/lib/csv';
 import { writeDate } from '@/lib/date';
 import type { ContractEntry, EntryFilter } from '@/lib/payments';
 
 export const exportPath = `${contractsPath}/export`;
 
-const header = [
+/** Columns of the file, which the import also reads. */
+export const tableHeader = [
   'Date',
   'Employeur',
   'Libellé',
@@ -17,6 +18,9 @@ const header = [
   'Annexe',
   'Brut (€)',
   'Payé le',
+  'Début du contrat',
+  'Fin du contrat',
+  'Statut',
 ];
 
 /** Writes the entries as a CSV file, the earliest first. What is unknown is left empty. */
@@ -34,8 +38,11 @@ export function exportEntries(entries: ContractEntry[], employers: Employer[]): 
       annexeLabels[contract.annexe],
       entry.grossCents === null ? '' : entry.grossCents / 100,
       writeDate(entry.paidOn ?? ''),
+      writeDate(contract.startDate),
+      writeDate(contract.endDate),
+      statusLabels[contract.status],
     ]);
-  return writeCsv([header, ...rows]);
+  return writeCsv([tableHeader, ...rows]);
 }
 
 /** Name of the file, for example "cachets-du-2026-01-01-au-2026-12-31.csv". */

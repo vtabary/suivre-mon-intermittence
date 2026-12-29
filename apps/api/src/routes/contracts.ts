@@ -1,9 +1,17 @@
-import { contractRequestSchema, paymentRequestSchema, type Contract } from '@smi/schemas';
+import {
+  contractImportSchema,
+  contractRequestSchema,
+  paymentRequestSchema,
+  type Contract,
+} from '@smi/schemas';
 import type { FastifyInstance } from 'fastify';
 import { requireAuthentication } from '../auth/guard.ts';
 import { HttpError, parseBody } from '../http.ts';
 import type { ContractRepository } from '../repositories/contracts.ts';
 import { latestToday } from '../today.ts';
+
+/** Holds the largest import that the schema accepts, unlike the default limit. */
+const importBodyLimit = 5 * 1024 * 1024;
 
 const unknownContract = () => new HttpError(404, 'NOT_FOUND', 'Unknown contract');
 
@@ -19,6 +27,18 @@ export function registerContractRoutes(app: FastifyInstance, contracts: Contract
     const created = await contracts.create(user.id, parseBody(contractRequestSchema, request.body));
     reply.code(201);
     return created;
+  });
+
+  app.post('/api/contracts/import', { bodyLimit: importBodyLimit }, async (request, reply) => {
+    const { user } = requireAuthentication(request);
+    const body = parseBody(contractImportSchema, request.body);
+    const latest = latestToday();
+    const isPaidLater = body.contracts.some(({ entries }) =>
+      entries.some(({ paidOn }) => paidOn !== null && paidOn > latest),
+    );
+    if (isPaidLater) throw new HttpError(400, 'INVALID_REQUEST', 'Invalid request: paidOn');
+    await contracts.import(user.id, body);
+    return reply.code(204).send();
   });
 
   app.put<{ Params: { id: string } }>('/api/contracts/:id', async (request): Promise<Contract> => {

@@ -57,10 +57,10 @@ describe('exportEntries', () => {
     expect(exportEntries(entries, employers)).toBe(
       '\uFEFF' +
         [
-          'Date;Employeur;Libellé;Base;Répétition;Heures;Annexe;Brut (€);Payé le',
-          '01/06/2026;"Théâtre ""Le Rond"" ; Paris";L’Avare;Cachet;Non;12;Annexe 10 (artistes);1234,5;05/07/2026',
-          "15/06/2026;'=1+1;;Heures;Non;8;Annexe 8 (techniciens);;05/07/2026",
-          '30/06/2026;"Théâtre ""Le Rond"" ; Paris";L’Avare;Heures;Oui;7,5;Annexe 10 (artistes);1234,5;',
+          'Date;Employeur;Libellé;Base;Répétition;Heures;Annexe;Brut (€);Payé le;Début du contrat;Fin du contrat;Statut',
+          '01/06/2026;"Théâtre ""Le Rond"" ; Paris";L’Avare;Cachet;Non;12;Annexe 10 (artistes);1234,5;05/07/2026;01/06/2026;30/06/2026;Signé',
+          "15/06/2026;'=1+1;;Heures;Non;8;Annexe 8 (techniciens);;05/07/2026;15/06/2026;15/06/2026;Signé",
+          '30/06/2026;"Théâtre ""Le Rond"" ; Paris";L’Avare;Heures;Oui;7,5;Annexe 10 (artistes);1234,5;;01/06/2026;30/06/2026;Signé',
           '',
         ].join('\r\n'),
     );

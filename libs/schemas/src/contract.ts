@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { civilDateSchema, countDays } from './civil-date.ts';
+import { employerRequestSchema } from './employer.ts';
 
 /** Bounds that reveal a mistyped year. */
 export const contractDateMin = '2000-01-01';
@@ -7,6 +8,8 @@ export const contractDateMax = '2099-12-31';
 export const contractMaxEntries = 366;
 export const contractLabelMaxLength = 100;
 export const paymentMaxEntries = 5000;
+export const importMaxContracts = 1000;
+export const importMaxEntries = 5000;
 
 export const contractDateSchema = civilDateSchema.refine(
   (date) => date >= contractDateMin && date <= contractDateMax,
@@ -42,6 +45,46 @@ const contractFields = z.object({
   endDate: contractDateSchema,
 });
 
+interface CheckedContract {
+  annexe: Annexe;
+  startDate: string;
+  endDate: string;
+  entries: (Pick<z.infer<typeof workEntryFields>, 'date' | 'basis' | 'hours'> & {
+    id?: string | undefined;
+  })[];
+}
+
+/** Checks what depends on several values of a contract. */
+function checkContract(
+  { annexe, startDate, endDate, entries }: CheckedContract,
+  context: z.core.$RefinementCtx,
+): void {
+  const refuse = (...path: (string | number)[]) => {
+    context.addIssue({ code: 'custom', path });
+  };
+  if (endDate < startDate) {
+    refuse('endDate');
+    return;
+  }
+  const ids = new Set<string>();
+  for (const [index, { id, date, basis, hours }] of entries.entries()) {
+    if (id !== undefined) {
+      if (ids.has(id)) refuse('entries', index, 'id');
+      ids.add(id);
+    }
+    const isInside = date >= startDate && date <= endDate;
+    if (!isInside) refuse('entries', index, 'date');
+    // The hours can cover all the days that are left.
+    const maxHours = isInside ? 24 * countDays(date, endDate) : Infinity;
+    if (basis === 'day') {
+      if (annexe !== '10') refuse('entries', index, 'basis');
+      if (hours !== null) refuse('entries', index, 'hours');
+    } else if (hours === null || hours > maxHours) {
+      refuse('entries', index, 'hours');
+    }
+  }
+}
+
 /** Body of `POST /api/contracts` and of `PUT /api/contracts/:id`. */
 export const contractRequestSchema = contractFields
   .extend({
@@ -55,33 +98,38 @@ export const contractRequestSchema = contractFields
       .min(1)
       .max(contractMaxEntries),
   })
-  .superRefine(({ annexe, startDate, endDate, entries }, context) => {
-    const refuse = (...path: (string | number)[]) => {
-      context.addIssue({ code: 'custom', path });
-    };
-    if (endDate < startDate) {
-      refuse('endDate');
-      return;
-    }
-    const ids = new Set<string>();
-    for (const [index, { id, date, basis, hours }] of entries.entries()) {
-      if (id !== undefined) {
-        if (ids.has(id)) refuse('entries', index, 'id');
-        ids.add(id);
-      }
-      const isInside = date >= startDate && date <= endDate;
-      if (!isInside) refuse('entries', index, 'date');
-      // The hours can cover all the days that are left.
-      const maxHours = isInside ? 24 * countDays(date, endDate) : Infinity;
-      if (basis === 'day') {
-        if (annexe !== '10') refuse('entries', index, 'basis');
-        if (hours !== null) refuse('entries', index, 'hours');
-      } else if (hours === null || hours > maxHours) {
-        refuse('entries', index, 'hours');
-      }
-    }
-  });
+  .superRefine(checkContract);
 export type ContractRequest = z.infer<typeof contractRequestSchema>;
+
+/** Contract read from a table. */
+export const importedContractSchema = contractFields
+  .omit({ employerId: true })
+  .extend({
+    /** An employer of the account, or the name of one to create. */
+    employer: z.union([
+      z.strictObject({ id: z.string().min(1) }),
+      z.strictObject({ name: employerRequestSchema.shape.name }),
+    ]),
+    entries: z
+      .array(workEntryFields.extend({ paidOn: contractDateSchema.nullable() }))
+      .min(1)
+      .max(contractMaxEntries),
+  })
+  .superRefine(checkContract);
+export type ImportedContract = z.infer<typeof importedContractSchema>;
+
+/** Body of `POST /api/contracts/import`. */
+export const contractImportSchema = z.object({
+  contracts: z
+    .array(importedContractSchema)
+    .min(1)
+    .max(importMaxContracts)
+    .refine(
+      (contracts) =>
+        contracts.reduce((total, { entries }) => total + entries.length, 0) <= importMaxEntries,
+    ),
+});
+export type ContractImport = z.infer<typeof contractImportSchema>;
 
 export const workEntrySchema = workEntryFields.extend({
   id: z.string(),

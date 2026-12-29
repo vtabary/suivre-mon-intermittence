@@ -1169,6 +1169,72 @@ describe('contracts', () => {
     });
   });
 
+  describe('import', () => {
+    const table = [
+      'Date\tEmployeur\tLibellé\tHeures\tCouleur',
+      '01/09/2026\tTHEATRE\tTartuffe\t\trouge',
+      '02/09/2026\tCompagnie\t\t7,5\t',
+    ].join('\n');
+    const field = () => screen.findByLabelText('Ou tableau copié depuis un tableur');
+    const check = async (text: string) => {
+      fireEvent.change(await field(), { target: { value: text } });
+      await userEvent.click(screen.getByRole('button', { name: 'Vérifier le tableau' }));
+    };
+
+    it('shows the contracts of a table, then creates them', async () => {
+      answers['POST /api/contracts/import'] = () => new Response(null, { status: 204 });
+      renderApp('/contrats');
+      await act('Actions sur la liste', 'Importer des contrats');
+      await check(table);
+      expect(screen.getByText(/Colonnes ignorées/).textContent).toContain('Couleur');
+      expect(screen.getByRole('combobox', { name: 'Compagnie' })).toBeDefined();
+      expect(screen.queryByRole('combobox', { name: 'THEATRE' })).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'Importer 2 contrats (2 dates)' }));
+      expect(await screen.findByText('2 contrats importés.')).toBeDefined();
+      expect(sentBody('POST /api/contracts/import')).toMatchObject({
+        contracts: [
+          { employer: { id: contract.employerId }, label: 'Tartuffe', startDate: '2026-09-01' },
+          { employer: { name: 'Compagnie' }, entries: [{ basis: 'hours', hours: 7.5 }] },
+        ],
+      });
+    });
+
+    it('leaves out what seems to be entered already', async () => {
+      answers['GET /api/contracts'] = () => Response.json([contract]);
+      renderApp('/contrats/import');
+      const [entry] = contract.entries;
+      await check(`Date;Employeur\n${entry?.date ?? ''};Théâtre`);
+      const box = screen.getByRole('checkbox', { name: /Peut-être déjà saisi/ });
+      expect(box).toHaveProperty('checked', false);
+      expect(screen.getByRole('button', { name: 'Aucun contrat à importer' })).toHaveProperty(
+        'disabled',
+        true,
+      );
+      await userEvent.click(box);
+      expect(screen.getByRole('button', { name: 'Importer 1 contrat (1 date)' })).toBeDefined();
+    });
+
+    it('explains the errors, and imports nothing until they are corrected', async () => {
+      renderApp('/contrats/import');
+      await check('Date;Employeur\n31/02/2026;Théâtre');
+      expect(screen.getByRole('alert').textContent).toContain('Ligne 2 : la date « 31/02/2026 »');
+      expect(screen.queryByRole('button', { name: /^Importer/ })).toBeNull();
+    });
+
+    it('reads a file, and discards the check when the table changes', async () => {
+      renderApp('/contrats/import');
+      const file = new File([table], 'dates.csv', { type: 'text/csv' });
+      await userEvent.upload(await screen.findByLabelText('Fichier CSV'), file);
+      await waitFor(async () => {
+        expect(await field()).toHaveProperty('value', table);
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'Vérifier le tableau' }));
+      expect(screen.getByRole('heading', { name: 'Vérification' })).toBeDefined();
+      await userEvent.type(await field(), ' ');
+      expect(screen.queryByRole('heading', { name: 'Vérification' })).toBeNull();
+    });
+  });
+
   describe('calendar', () => {
     const textOf = (element: Element | null) => element?.textContent.replace(/\s/g, ' ');
     const totals = (label: string) => textOf(screen.getByText(label).parentElement);

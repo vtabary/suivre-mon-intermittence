@@ -73,8 +73,8 @@ test('marks several dates as paid, then exports them', async ({ page }, testInfo
   const download = await downloading;
   expect(download.suggestedFilename()).toBe('cachets-du-2026-06-02-au-2026-06-02.csv');
   expect(await readFile(await download.path(), 'utf8')).toBe(
-    '\uFEFFDate;Employeur;Libellé;Base;Répétition;Heures;Annexe;Brut (€);Payé le\r\n' +
-      `02/06/2026;${name};;Cachet;Non;12;Annexe 10 (artistes);150,5;\r\n`,
+    '\uFEFFDate;Employeur;Libellé;Base;Répétition;Heures;Annexe;Brut (€);Payé le;Début du contrat;Fin du contrat;Statut\r\n' +
+      `02/06/2026;${name};;Cachet;Non;12;Annexe 10 (artistes);150,5;;01/06/2026;02/06/2026;Signé\r\n`,
   );
 
   await page.request.delete(`/api/contracts/${id}`, { headers });

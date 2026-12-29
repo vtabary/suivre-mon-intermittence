@@ -2,8 +2,10 @@ import {
   contractSchema,
   contractsSchema,
   employerSchema,
+  employersSchema,
   type Contract,
   type ContractRequest,
+  type ImportedContract,
 } from '@smi/schemas';
 import { eq } from '@smi/db';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -251,5 +253,75 @@ describe('isolation between accounts', () => {
     await administrator.send('POST', '/api/contracts', { ...build(), userId });
     expect(await list(member)).toEqual([]);
     expect(await list(administrator)).toHaveLength(1);
+  });
+});
+
+describe('import', () => {
+  const imported = (changes: Partial<ImportedContract> = {}): ImportedContract => ({
+    label: 'L’Avare',
+    annexe: '10',
+    status: 'signed',
+    startDate: '2026-06-01',
+    endDate: '2026-06-03',
+    employer: { name: 'Festival' },
+    entries: [{ ...day, paidOn: null }],
+    ...changes,
+  });
+  const send = (browser: TestBrowser, ...contracts: ImportedContract[]) =>
+    browser.send('POST', '/api/contracts/import', { contracts });
+  const employers = async (browser: TestBrowser) =>
+    employersSchema.parse((await browser.send('GET', '/api/employers')).json());
+
+  it('creates the contracts, and each new employer once', async () => {
+    const paid = { ...day, paidOn: '2026-07-05' };
+    const response = await send(
+      administrator,
+      imported({ label: 'A', entries: [paid, { ...hours, paidOn: null }] }),
+      imported({ label: 'B' }),
+      imported({ label: 'C', employer: { id: employerId } }),
+    );
+    expect(response.statusCode).toBe(204);
+    const festival = (await employers(administrator)).filter(({ name }) => name === 'Festival');
+    expect(festival).toHaveLength(1);
+    const found = new Map((await list(administrator)).map((one) => [one.label, one]));
+    expect(found.size).toBe(3);
+    expect(found.get('A')).toMatchObject({
+      employerId: festival[0]?.id,
+      entries: [paid, { ...hours, paidOn: null }],
+    });
+    expect(found.get('B')?.employerId).toBe(festival[0]?.id);
+    expect(found.get('C')?.employerId).toBe(employerId);
+  });
+
+  it('creates nothing when an employer belongs to another account', async () => {
+    const member = await addMember();
+    const response = await send(member, imported(), imported({ employer: { id: employerId } }));
+    expect(response.statusCode).toBe(404);
+    expect(await list(member)).toEqual([]);
+    expect(await employers(member)).toEqual([]);
+  });
+
+  it('refuses a payment in the future', async () => {
+    const entries = [{ ...day, paidOn: '2099-01-01' }];
+    expect((await send(administrator, imported({ entries }))).statusCode).toBe(400);
+    expect(await list(administrator)).toEqual([]);
+  });
+
+  it('accepts more than the usual size of a request', async () => {
+    const many = Array.from({ length: 1000 }, () =>
+      imported({
+        label: '€'.repeat(100),
+        employer: { name: '€'.repeat(200) },
+        entries: Array.from({ length: 5 }, () => ({ ...day, paidOn: null })),
+      }),
+    );
+    // Default limit of the server.
+    expect(Buffer.byteLength(JSON.stringify(many))).toBeGreaterThan(1024 * 1024);
+    expect((await send(administrator, ...many)).statusCode).toBe(204);
+    expect(await list(administrator)).toHaveLength(1000);
+  });
+
+  it('is closed to visitors', async () => {
+    expect((await send(server.browser(), imported())).statusCode).toBe(401);
   });
 });

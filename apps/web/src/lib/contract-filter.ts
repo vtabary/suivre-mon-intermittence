@@ -1,3 +1,4 @@
+import { simplify } from '@/lib/text';
 import {
   annexeSchema,
   civilDateSchema,
@@ -57,14 +58,6 @@ export function readFilterForm(form: HTMLFormElement): URLSearchParams {
 
 export const isFiltering = (filter: ContractFilter) =>
   Object.values(filter).some((criterion) => criterion !== undefined);
-
-/** Makes the case, the accents and the kind of apostrophe irrelevant to the search. */
-const simplify = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .replaceAll('’', "'")
-    .toLowerCase();
 
 /** Keeps the contracts that match every criterion, and have at least one day in the period. */
 export const filterContracts = (

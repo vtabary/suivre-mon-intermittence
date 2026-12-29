@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { contractRequestSchema, paymentRequestSchema } from './contract.ts';
+import {
+  contractImportSchema,
+  contractRequestSchema,
+  importMaxContracts,
+  importMaxEntries,
+  paymentRequestSchema,
+} from './contract.ts';
 
 const day = {
   date: '2026-06-01',
@@ -78,5 +84,32 @@ describe('paymentRequestSchema', () => {
     [{ entryIds: ['a'], paidOn: '05/07/2026' }, false],
   ])('checks %o', (body, isValid) => {
     expect(paymentRequestSchema.safeParse(body).success).toBe(isValid);
+  });
+});
+
+describe('contractImportSchema', () => {
+  const entry = { ...day, paidOn: null };
+  const imported = { ...contract, employer: { name: 'Théâtre' }, entries: [entry] };
+  const accepts = (...contracts: object[]) => contractImportSchema.safeParse({ contracts }).success;
+
+  it('accepts a known employer or the name of a new one, not both', () => {
+    expect(accepts(imported, { ...imported, employer: { id: 'a' } })).toBe(true);
+    expect(accepts({ ...imported, employer: { id: 'a', name: 'Théâtre' } })).toBe(false);
+    expect(accepts({ ...imported, employer: { name: ' ' } })).toBe(false);
+  });
+
+  it('applies the rules of a contract', () => {
+    expect(accepts({ ...imported, endDate: '2026-05-31' })).toBe(false);
+    expect(accepts({ ...imported, entries: [{ ...entry, date: '2026-06-04' }] })).toBe(false);
+    expect(accepts({ ...imported, annexe: '8' })).toBe(false);
+  });
+
+  it('limits the contracts and their entries', () => {
+    expect(accepts()).toBe(false);
+    expect(accepts(...Array<object>(importMaxContracts).fill(imported))).toBe(true);
+    expect(accepts(...Array<object>(importMaxContracts + 1).fill(imported))).toBe(false);
+    const full = { ...imported, entries: Array<object>(250).fill(entry) };
+    expect(accepts(...Array<object>(importMaxEntries / 250).fill(full))).toBe(true);
+    expect(accepts(...Array<object>(importMaxEntries / 250).fill(full), imported)).toBe(false);
   });
 });

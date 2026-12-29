@@ -38,7 +38,7 @@ Vos choix : Capacitor (mobile) + Tauri (desktop), consultation hors ligne, compt
   - Passkeys (empreinte, visage, clé de sécurité) : elles exigent HTTPS et un nom de domaine fixe, sauf sur `localhost`. Sans l'adresse publique configurée, l'option est masquée.
   - En cas de perte de l'appareil : codes de secours, ou désactivation par l'administrateur. L'administrateur, lui, dépend de ses codes de secours.
   - Une connexion par OIDC ne redemande pas de code : c'est au fournisseur de l'exiger.
-- **Export des cachets** : intervalle de dates au choix, filtres facultatifs (employeur, annexe, paiement), en CSV (compatible LibreOffice et Excel). Colonnes : date, employeur, libellé, base (cachet ou heures), répétition, heures (12 h par cachet, avant plafonds), annexe, brut, payé le.
+- **Export des cachets** : intervalle de dates au choix, filtres facultatifs (employeur, annexe, paiement), en CSV (compatible LibreOffice et Excel). Colonnes : date, employeur, libellé, base (cachet ou heures), répétition, heures (12 h par cachet, avant plafonds), annexe, brut, payé le, début et fin du contrat, statut.
 
 ## Architecture (monorepo Nx, TypeScript strict, pnpm)
 
@@ -160,6 +160,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
     - [x] **B. PostgreSQL** : variable `DATABASE_URL` facultative, second schéma Drizzle et ses migrations, transactions exécutées l'une après l'autre comme avec SQLite, `compose.postgresql.yml`. Pas de transfert des données d'une base à l'autre. *Fini quand* les tests de l'API et de bout en bout passent sur les deux bases dans la CI, et qu'un test vérifie que les deux schémas concordent.
 17. [x] **Calendrier** : vues mois et année, dates passées et à venir, création par clic.
 18. [x] **Export des cachets** : intervalle de dates, filtres, puis CSV.
+18 bis. [x] **Import de contrats** : tableau collé depuis un tableur ou fichier CSV, une ligne par date, avec les colonnes de l'export. Aperçu des contrats reconstitués avant l'enregistrement : erreurs par ligne, employeurs inconnus à créer ou à associer, contrats peut-être déjà saisis décochés. *Fini quand* un fichier exporté se réimporte.
 
 **D. 507 heures**
 
@@ -232,9 +233,15 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Ajouter un accès rapide aux dates et un rappel avec un calendrier présent dans le menu (ex: https://ui.shadcn.com/blocks/sidebar#sidebar-12)
 - Ajouter la possibilité de créer une absence ou une formation depuis le calendrier au même titre qu'un contrat
 - Ajouter la possibilité d'indiquer qu'il n'y a pas d'intermittence avant, et qu'on est au chomage, pour permettre une aide à la décision sur la date de demande d'intermittence
-- Importer des contrats depuis un fichier csv
 - Pouvoir changer son adresse email
 - Ajouter un captcha pour vérifier les connexions
+- Ajouter un champ facultatif "Spectacle et rôle" au contrat pour limiter la saisie
+- Ajouter un champ facultatif "adresse" pour afficher une carte avec les lieux où on a joué
+- Cacher le tag "A payer" dans les contrats si le contrat n'est pas signé. De même le cacher dans la liste des paiements
+- Exporter les dates saisies dans un fichier calendrier interpretable par les logiciels. Activer le libellé de la date et du lieu ou non pour limiter le partage d'infos
+- Activer ou désactiver des fonctionnalités : chamsp facultatifs dans les contrats (lieu, spectacle, ...), calendriers, ... Configurable dans le profil utilisateur ou dans l'administration en fonction du niveau voulu
+- Ajouter dans la jauge un indicateur sur où se situe la progression par rapport à l'avancée de la période
+- Permettre l'ajout d'indisponibilités. Evènements qui bloque le calendrier sur des dates, mais ne sont liées à aucun contrat, uniquement pour compléter le calendrier partagé.
 
 ## Fichiers clés à créer
 

@@ -15,7 +15,7 @@ Suivre mon intermittence est une application web « self-hosted » (hébergée s
 Elle permet de :
 
 - compter ses heures faites, prévues et manquantes sur les 507 exigées, avec le détail du calcul et l'annexe (8 ou 10) du prochain droit ;
-- saisir ses contrats, ses employeurs, ses absences, ses formations et ses droits ;
+- saisir ses contrats, un par un ou en important un tableau, ses employeurs, ses absences, ses formations et ses droits ;
 - suivre les paiements et ce que chaque employeur doit encore ;
 - voir ses dates dans un calendrier et les exporter.
 
@@ -215,9 +215,9 @@ En développement, l'interface transmet au serveur les requêtes vers `/api`. Da
 
 Couleur des boutons : `destructive` (rouge) pour une action qui supprime, retire, révoque ou désactive, y compris le bouton qui ouvre sa confirmation ; `default` (couleur principale) pour valider un formulaire ; `outline` pour le reste, dont « Annuler ».
 
-Icône des boutons : une icône [Lucide](https://lucide.dev) précède le texte quand elle aide à reconnaître l'action, toujours la même pour une même action (`Plus` pour ajouter, `Pencil` pour modifier, `Trash2` pour supprimer ou retirer, `Save` pour enregistrer, `Download` pour télécharger, `ArrowLeft` pour revenir). « Annuler », « Fermer » et « Continuer » n'en ont pas.
+Icône des boutons : une icône [Lucide](https://lucide.dev) précède le texte quand elle aide à reconnaître l'action, toujours la même pour une même action (`Plus` pour ajouter, `Pencil` pour modifier, `Trash2` pour supprimer ou retirer, `Save` pour enregistrer, `Download` pour télécharger, `Upload` pour importer, `ArrowLeft` pour revenir). « Annuler », « Fermer » et « Continuer » n'en ont pas.
 
-Actions occasionnelles : télécharger, exporter ou réinitialiser se place dans un menu ⋮ (`ActionsMenu`), à côté de l'élément concerné. Les actions courantes (ajouter, modifier, supprimer) gardent leur bouton.
+Actions occasionnelles : télécharger, importer, exporter ou réinitialiser se place dans un menu ⋮ (`ActionsMenu`), à côté de l'élément concerné. Les actions courantes (ajouter, modifier, supprimer) gardent leur bouton.
 
 Les composants de `apps/web/src/components/ui` viennent de [shadcn/ui](https://ui.shadcn.com), dans sa version basée sur [Base UI](https://base-ui.com) (style `base-vega`), avec les couleurs et les tailles de l'application. Un lien qui ressemble à un bouton utilise `ButtonLink` : le `Button` de Base UI serait annoncé comme un bouton. Pour ajouter un composant, lancer `pnpm dlx shadcn@latest add <composant>` depuis `apps/web`, puis `pnpm format`.
 

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, type Database, type Tables, type Transaction } from '@smi/db';
 import {
   type Contract,
+  type ContractImport,
   type ContractRequest,
   type PaymentRequest,
   type WorkEntry,
@@ -77,6 +78,38 @@ export class ContractRepository {
       await tx.insert(contract).values(row);
       await this.#saveEntries(tx, userId, row.id, entries);
       return toContract(row, await this.#listEntries(tx, row.id));
+    });
+  }
+
+  /** Creates several contracts and their new employers. Creates all of them or none. */
+  import(userId: string, { contracts }: ContractImport): Promise<void> {
+    const { contract, employer: employers, workEntry } = this.#tables;
+    return this.#db.transaction(async (tx) => {
+      /** Identifiers of the employers that are created, by name. */
+      const created = new Map<string, string>();
+      const known = new Set<string>();
+      for (const { employer, entries, ...values } of contracts) {
+        let employerId: string;
+        if ('id' in employer) {
+          employerId = employer.id;
+          if (!known.has(employerId)) await this.#checkEmployer(tx, userId, employerId);
+          known.add(employerId);
+        } else {
+          employerId = created.get(employer.name) ?? randomUUID();
+          if (!created.has(employer.name)) {
+            const row = { id: employerId, userId, name: employer.name, siret: null };
+            await tx.insert(employers).values(row);
+            created.set(employer.name, employerId);
+          }
+        }
+        const id = randomUUID();
+        await tx
+          .insert(contract)
+          .values({ id, userId, employerId, createdAt: new Date(), ...values });
+        await tx
+          .insert(workEntry)
+          .values(entries.map((entry) => ({ id: randomUUID(), userId, contractId: id, ...entry })));
+      }
     });
   }
 
