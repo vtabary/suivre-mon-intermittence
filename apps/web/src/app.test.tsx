@@ -874,6 +874,25 @@ describe('contracts', () => {
     expect(first?.validationMessage).toBe('La date doit être le 02/06/2026 ou avant.');
   });
 
+  it('reports an end before the start at once, and still offers days to duplicate', async () => {
+    answers['GET /api/contracts'] = () => Response.json([contract]);
+    renderApp('/contrats/c1');
+    await screen.findByLabelText('Fin du contrat');
+    setDate('Fin du contrat', '2026-05-20');
+    const end = screen.getByLabelText('Fin du contrat');
+    expect(screen.getByRole('alert').textContent).toBe('La date doit être le 01/06/2026 ou après.');
+    expect(end.getAttribute('aria-invalid')).toBe('true');
+    await userEvent.click(screen.getByRole('button', { name: 'Dupliquer : Date 1' }));
+    expect(screen.getByRole('button', { name: / 3 juin 2026/ })).toHaveProperty('disabled', false);
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+
+    // The start can also move after the end.
+    setDate('Fin du contrat', '2026-06-02');
+    expect(screen.queryByRole('alert')).toBeNull();
+    setDate('Début du contrat', '2026-07-01');
+    expect(end.getAttribute('aria-invalid')).toBe('true');
+  });
+
   it('duplicates a date within the contract, even on the same day', async () => {
     answers['GET /api/contracts'] = () => Response.json([contract]);
     answers['PUT /api/contracts/c1'] = () => Response.json(contract);

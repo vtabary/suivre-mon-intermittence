@@ -142,6 +142,9 @@ export function ContractForm({
     },
   });
 
+  // An end before the start is reported on its field, and bounds nothing until it is corrected.
+  const usableEndDate = draft.endDate < draft.startDate ? '' : draft.endDate;
+
   const change = (changes: Partial<typeof draft>) => {
     setDraft({ ...draft, ...changes });
   };
@@ -246,7 +249,7 @@ export function ContractForm({
           title={`Date ${String(index + 1)}`}
           annexe={draft.annexe}
           startDate={draft.startDate}
-          endDate={draft.endDate}
+          endDate={usableEndDate}
           enteredDates={entries.map(({ date }) => date)}
           autoFocus={entry.key === addedKey}
           onChange={(changes) => {
@@ -298,7 +301,7 @@ interface EntryFieldsProps {
   entry: EntryDraft;
   title: string;
   annexe: Annexe;
-  /** Bounds of the contract. Empty while they are unknown. */
+  /** Bounds of the contract, in order. Empty while they are unknown. */
   startDate: string;
   endDate: string;
   /** Dates of all the entries of the contract. */

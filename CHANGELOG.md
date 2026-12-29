@@ -5,6 +5,7 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 ## [Unreleased]
 
 - L'application s'installe avec une image Docker déjà construite, pour `amd64` et `arm64` : il n'est plus nécessaire de copier le dépôt ni de la compiler.
+- Une date hors limites, par exemple une fin de contrat avant son début, est signalée sous le champ dès la saisie. Elle ne vide plus le calendrier du bouton « Dupliquer ».
 
 ## [0.1.0] - 2026-12-29
 

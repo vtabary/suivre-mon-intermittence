@@ -1,5 +1,6 @@
 import { CalendarIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { FormError } from '@/components/form';
 import { Hint } from '@/components/hint';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -42,6 +43,7 @@ export function DateField({
 }: DateFieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
+  const problemId = `${id}-problem`;
   const input = useRef<HTMLInputElement>(null);
   const hidden = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -60,6 +62,8 @@ export function DateField({
           : date > max
             ? `La date doit être le ${writeDate(max)} ou avant.`
             : '';
+  // An incomplete date is probably still being typed: it is only reported on submission.
+  const isOutOfBounds = date !== '' && problem !== '';
   useEffect(() => {
     input.current?.setCustomValidity(problem);
   }, [problem]);
@@ -78,7 +82,8 @@ export function DateField({
   };
 
   return (
-    <div className="grid gap-2">
+    // Keeps its height when the field beside it shows a problem.
+    <div className="grid content-start gap-2">
       <Label htmlFor={id}>{label}</Label>
       <div className="relative">
         <Input
@@ -90,7 +95,10 @@ export function DateField({
           required={required}
           autoFocus={autoFocus}
           autoComplete={autoComplete}
-          aria-describedby={hint && hintId}
+          aria-invalid={isOutOfBounds || undefined}
+          aria-describedby={
+            [isOutOfBounds && problemId, hint && hintId].filter(Boolean).join(' ') || undefined
+          }
           value={text}
           onChange={({ target }) => {
             // Completing the text moves the cursor to its end: not while its middle is corrected.
@@ -132,6 +140,7 @@ export function DateField({
         </Popover>
       </div>
       {name !== undefined && <input ref={hidden} type="hidden" name={name} value={date} />}
+      {isOutOfBounds && <FormError id={problemId}>{problem}</FormError>}
       {hint && <Hint id={hintId}>{hint}</Hint>}
     </div>
   );

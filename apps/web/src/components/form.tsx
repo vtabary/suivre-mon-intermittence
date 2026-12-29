@@ -173,9 +173,9 @@ export function SwitchField({ label, hint, ...props }: SwitchFieldProps) {
   );
 }
 
-export function FormError({ children }: { children: ReactNode }) {
+export function FormError({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <p role="alert" className="text-sm font-medium text-destructive">
+    <p id={id} role="alert" className="text-sm font-medium text-destructive">
       {children}
     </p>
   );

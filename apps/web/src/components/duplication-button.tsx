@@ -20,7 +20,7 @@ interface DuplicationButtonProps {
   title: string;
   /** Date of the entry to copy. Empty while it is unknown. */
   date: string;
-  /** Bounds of the contract. Empty while they are unknown. */
+  /** Bounds of the contract, in order. Empty while they are unknown. */
   startDate: string;
   endDate: string;
   /** Dates of all the entries of the contract. Empty for those that are unknown. */
@@ -77,7 +77,6 @@ function DayChoice({
         Choisissez un ou plusieurs jours : chacun reprendra les informations de cette date.
         {startDate !== '' &&
           endDate !== '' &&
-          startDate <= endDate &&
           ` Ils doivent être compris dans le contrat : ${formatPeriod(startDate, endDate)}.`}
         {entered.length > 0 && ' Un point signale les jours déjà saisis.'}
       </DialogDescription>
