@@ -4,6 +4,8 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
 Première version publique. L'application permet de :
 
 - saisir ses employeurs, ses contrats, ses absences, ses formations et ses droits ;
