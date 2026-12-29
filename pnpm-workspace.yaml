@@ -11,3 +11,7 @@ overrides:
   # No 3.x version fixes GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr. Only used by the tests, through
   # mailparser: remove once it depends on a fixed version.
   htmlparser2@10>domutils: ^4.1.2
+  # Same advisories, plus the css-what ones, through Astro. svgo 4.1.0 is the latest version and still
+  # asks for the vulnerable majors: remove once it depends on css-select 7 and css-what 8.
+  svgo@4>css-select: ^7.0.0
+  svgo@4>css-what: ^8.1.0

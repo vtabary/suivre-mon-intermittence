@@ -108,9 +108,12 @@ describe('disabled account', () => {
   });
 
   it('stays closed when it is disabled during a sign-in', async () => {
-    const pending = signIn();
+    const late = server.browser();
+    const pending = late.auth('/sign-in/email', guest);
     await setDisabled(true);
-    expect((await pending).statusCode).toBe(403);
+    // The sign-in may end first and succeed: its session must then be useless.
+    expect((await pending).statusCode).toBeOneOf([200, 403]);
+    expect(await isSignedIn(late)).toBe(false);
   });
 
   it('cannot use a session that would remain', async () => {
