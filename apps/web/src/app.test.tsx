@@ -533,8 +533,7 @@ describe('credited periods', () => {
     await userEvent.click(await screen.findByRole('link', { name: /^Modifier : Formation/ }));
     const form = within(await screen.findByRole('form', { name: 'Modifier la période' }));
     expect(form.getByLabelText<HTMLInputElement>('Heures').value).toBe('32,5');
-    await userEvent.click(form.getByRole('combobox', { name: 'Nature' }));
-    await userEvent.click(screen.getByRole('option', { name: 'Adoption' }));
+    await choose('Nature', 'Adoption');
     await userEvent.click(form.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByRole('link', { name: /^Modifier : Formation/ })).toBeDefined();
     expect(sentBody('PUT /api/credited-periods/a')).toEqual({
