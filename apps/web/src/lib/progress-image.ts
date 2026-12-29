@@ -1,11 +1,13 @@
 import type { Progress } from '@smi/rules';
 import {
+  describeElapsed,
   describeProgress,
   formatDate,
   formatHours,
   meterShares,
   progressDisclaimer,
   progressTitle,
+  type ElapsedPeriod,
 } from '@/lib/progress';
 
 const width = 800;
@@ -16,6 +18,8 @@ const scale = 2;
 
 interface ProgressImage {
   progress: Progress;
+  /** Without it, the bar has no marker. */
+  elapsed: ElapsedPeriod | undefined;
   /** Of the current rights. Missing without any, or once it is over. */
   anniversary: string | undefined;
   today: string;
@@ -39,7 +43,12 @@ export function wrapText(text: string, maxWidth: number, measure: (text: string)
 }
 
 /** Draws the progress as a PNG, in the colors of the current theme. Nothing leaves the device. */
-export async function drawProgress({ progress, anniversary, today }: ProgressImage): Promise<Blob> {
+export async function drawProgress({
+  progress,
+  elapsed,
+  anniversary,
+  today,
+}: ProgressImage): Promise<Blob> {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
   if (!context) throw new Error('The browser cannot draw.');
@@ -56,7 +65,10 @@ export async function drawProgress({ progress, anniversary, today }: ProgressIma
   const textSize = 18;
   const lineHeight = 26;
   setFont(textSize);
-  const summary = wrap(describeProgress(progress));
+  const summary = [
+    ...wrap(describeProgress(progress)),
+    ...(elapsed ? wrap(`Trait blanc : ${describeElapsed(elapsed, progress)}`) : []),
+  ];
   const disclaimer = wrap(progressDisclaimer);
   const summaryTop = 270;
   const disclaimerTop = summaryTop + summary.length * lineHeight + 14;
@@ -116,6 +128,16 @@ export async function drawProgress({ progress, anniversary, today }: ProgressIma
   fills.missing(margin, 128, innerWidth, 24);
   if (doneWidth > 0) fills.done(margin, 128, doneWidth, 24);
   if (plannedWidth > gap) fills.planned(margin + doneWidth + gap, 128, plannedWidth - gap, 24);
+  if (elapsed) {
+    // Same marker as on the page: white, with an outline.
+    const x = margin + (innerWidth * elapsed.share) / 100;
+    context.fillStyle = '#0f172a';
+    box(x - 4, 122, 8, 36);
+    context.fill();
+    context.fillStyle = '#ffffff';
+    box(x - 2, 124, 4, 32);
+    context.fill();
+  }
 
   const figures = [
     ['Faites', progress.doneHours, fills.done],

@@ -184,3 +184,37 @@ export function meterShares({ requiredHours, doneHours, plannedHours }: Progress
   const done = share(doneHours);
   return { done, planned: share(doneHours + plannedHours) - done };
 }
+
+/** How far the current rights are from their anniversary. */
+export interface ElapsedPeriod {
+  /** Days that are over. The current one is not. */
+  days: number;
+  totalDays: number;
+  /** Percentage of the period. */
+  share: number;
+}
+
+/**
+ * Measures the period between the contract that opened the rights and their anniversary. Returns
+ * undefined without rights, or once they are over: nothing sets the end of the period.
+ */
+export function elapsedPeriod(
+  rights: Pick<Entitlement, 'contractEndDate' | 'anniversaryDate'> | undefined,
+  today: string,
+): ElapsedPeriod | undefined {
+  if (!rights || rights.anniversaryDate < today) return undefined;
+  // The period starts the day after the end of the contract.
+  const totalDays = countDays(rights.contractEndDate, rights.anniversaryDate) - 1;
+  if (totalDays <= 0) return undefined;
+  const days = Math.max(countDays(rights.contractEndDate, today) - 2, 0);
+  return { days, totalDays, share: (days / totalDays) * 100 };
+}
+
+/** Compares the hours done with those of a steady pace. */
+export function describeElapsed(
+  { days, totalDays, share }: ElapsedPeriod,
+  { requiredHours, doneHours }: Progress,
+): string {
+  const expected = Math.round((requiredHours * share) / 100);
+  return `${String(Math.floor(share))} % de la période avant la date anniversaire est passée (${plural(days, 'jour', 'jours')} sur ${String(totalDays)}). À un rythme régulier, ${formatHours(expected)} seraient déjà faites : vous en avez ${formatHours(doneHours)}.`;
+}

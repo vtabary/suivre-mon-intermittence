@@ -237,10 +237,8 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Ajouter un captcha pour vérifier les connexions
 - Ajouter un champ facultatif "Spectacle et rôle" au contrat pour limiter la saisie
 - Ajouter un champ facultatif "adresse" pour afficher une carte avec les lieux où on a joué
-- Cacher le tag "A payer" dans les contrats si le contrat n'est pas signé. De même le cacher dans la liste des paiements
 - Exporter les dates saisies dans un fichier calendrier interpretable par les logiciels. Activer le libellé de la date et du lieu ou non pour limiter le partage d'infos
 - Activer ou désactiver des fonctionnalités : chamsp facultatifs dans les contrats (lieu, spectacle, ...), calendriers, ... Configurable dans le profil utilisateur ou dans l'administration en fonction du niveau voulu
-- Ajouter dans la jauge un indicateur sur où se situe la progression par rapport à l'avancée de la période
 - Permettre l'ajout d'indisponibilités. Evènements qui bloque le calendrier sur des dates, mais ne sont liées à aucun contrat, uniquement pour compléter le calendrier partagé.
 
 ## Fichiers clés à créer

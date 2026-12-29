@@ -2333,6 +2333,8 @@ describe('dashboard', () => {
     expect(screen.getByText(/titre indicatif, non validé/)).toBeDefined();
     expect(screen.queryByText('Détail du calcul')).toBeNull();
     expect(screen.queryByText('Annexe de la prochaine année')).toBeNull();
+    expect(screen.queryByText(/À un rythme régulier/)).toBeNull();
+    expect(document.querySelector('[data-slot=elapsed-marker]')).toBeNull();
   });
 
   it('separates the hours done, planned and missing, with their detail', async () => {
@@ -2353,6 +2355,8 @@ describe('dashboard', () => {
     expect(figure('Faites')).toBe('24 h');
     expect(figure('Prévues')).toBe('12 h');
     expect(figure('Manquantes')).toBe('471 h');
+    expect(screen.getByText(/^72 % de la période/).textContent).toContain('264 jours sur 365');
+    expect(document.querySelector('[data-slot=elapsed-marker]')).not.toBeNull();
     expect(screen.getAllByText(/titre indicatif, non validé/)).toHaveLength(2);
     const toggle = screen.getByRole('button', { name: 'Détail du calcul' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');

@@ -46,7 +46,9 @@ import { entitlementsPath, entitlementsQuery } from '@/lib/entitlements';
 import { plural } from '@/lib/payments';
 import { profileQuery } from '@/lib/profile';
 import {
+  describeElapsed,
   describeProgress,
+  elapsedPeriod,
   explainMonth,
   explainPeriod,
   forecastAnnexe,
@@ -56,6 +58,7 @@ import {
   progressDisclaimer,
   progressTitle,
   toCareer,
+  type ElapsedPeriod,
 } from '@/lib/progress';
 import { drawProgress } from '@/lib/progress-image';
 
@@ -104,13 +107,14 @@ interface SummaryCardProps {
 
 function SummaryCard({ progress, latest, today }: SummaryCardProps) {
   const { search, requiredHours, doneHours, plannedHours, missingHours } = progress;
+  const elapsed = elapsedPeriod(latest, today);
   const [hasImageFailed, setHasImageFailed] = useState(false);
   const saveImage = async () => {
     setHasImageFailed(false);
     try {
       const anniversary = latest?.anniversaryDate;
       const isOver = anniversary === undefined || anniversary < today;
-      const image = { progress, today, anniversary: isOver ? undefined : anniversary };
+      const image = { progress, elapsed, today, anniversary: isOver ? undefined : anniversary };
       downloadBlob(`progression-${today}.png`, await drawProgress(image));
     } catch {
       setHasImageFailed(true);
@@ -143,13 +147,19 @@ function SummaryCard({ progress, latest, today }: SummaryCardProps) {
               : `${formatHours(requiredHours)} atteintes avec les dates prévues`}
           </Badge>
         )}
-        <Meter progress={progress} />
+        <Meter progress={progress} elapsed={elapsed} />
         <dl className="grid grid-cols-3 gap-2">
           <Figure name="Faites" hours={doneHours} swatch={doneFill} />
           <Figure name="Prévues" hours={plannedHours} swatch={plannedFill} />
           <Figure name="Manquantes" hours={missingHours} swatch="bg-muted" />
         </dl>
         <p className="text-sm">{describeProgress(progress)}</p>
+        {elapsed && (
+          <p className="flex items-start gap-2 text-sm">
+            <span aria-hidden="true" className={cn('mx-1 mt-0.5 h-4', markerFill)} />
+            <span>{describeElapsed(elapsed, progress)}</span>
+          </p>
+        )}
         {!search && (
           <p className="text-sm text-muted-foreground">
             Aucun contrat d’annexe 8 ou 10 ne peut encore ouvrir ce droit.
@@ -230,24 +240,45 @@ function CatchUpNotice({ progress: { catchUp } }: { progress: Progress }) {
 const doneFill = 'bg-primary';
 const plannedFill = 'border border-dashed border-primary bg-primary/25';
 
-/** Share of the required hours. The figures below say the same to screen readers. */
-function Meter({ progress }: { progress: Progress }) {
+// White on the hours done, with an outline that keeps it visible on the rest of the bar.
+const markerFill = 'w-1 shrink-0 rounded-full bg-white ring-2 ring-slate-900';
+
+interface MeterProps {
+  progress: Progress;
+  /** Without it, the bar has no marker. */
+  elapsed: ElapsedPeriod | undefined;
+}
+
+/**
+ * Share of the required hours, with a marker for the share of the period that is over. The texts
+ * below say the same to screen readers.
+ */
+function Meter({ progress, elapsed }: MeterProps) {
   const { done, planned } = meterShares(progress);
   const parts: [string, number][] = [
     [doneFill, done],
     [plannedFill, planned],
   ];
   return (
-    <div aria-hidden="true" className="flex h-4 gap-0.5 overflow-hidden rounded-sm bg-muted">
-      {parts.map(
-        ([fill, width]) =>
-          width > 0 && (
-            <span
-              key={fill}
-              className={cn('rounded-sm', fill)}
-              style={{ width: `${String(width)}%` }}
-            />
-          ),
+    <div aria-hidden="true" className="relative">
+      <div className="flex h-4 gap-0.5 overflow-hidden rounded-sm bg-muted">
+        {parts.map(
+          ([fill, width]) =>
+            width > 0 && (
+              <span
+                key={fill}
+                className={cn('rounded-sm', fill)}
+                style={{ width: `${String(width)}%` }}
+              />
+            ),
+        )}
+      </div>
+      {elapsed && (
+        <span
+          data-slot="elapsed-marker"
+          className={cn('absolute -inset-y-1 -translate-x-1/2', markerFill)}
+          style={{ left: `${String(elapsed.share)}%` }}
+        />
       )}
     </div>
   );

@@ -8,7 +8,14 @@ import {
 } from '@smi/rules';
 import type { Contract } from '@smi/schemas';
 import { describe, expect, it } from 'vitest';
-import { explainMonth, explainPeriod, forecastAnnexe, toCareer } from './progress';
+import {
+  describeElapsed,
+  elapsedPeriod,
+  explainMonth,
+  explainPeriod,
+  forecastAnnexe,
+  toCareer,
+} from './progress';
 
 const contract = (annexe: Contract['annexe'], hours: number | null): Contract => ({
   id: annexe,
@@ -177,5 +184,36 @@ describe('forecastAnnexe', () => {
       [done, 10, 'Annexe 10 : 20 h, annexe 8 : 0 h'],
       [all, null, 'Annexe 10 : 20 h, annexe 8 : 20 h'],
     ]);
+  });
+});
+
+describe('elapsedPeriod', () => {
+  const rights = { contractEndDate: '2025-12-31', anniversaryDate: '2026-12-31' };
+
+  it.each([
+    ['2025-12-30', 0],
+    ['2026-01-01', 0],
+    ['2026-01-02', 1],
+    ['2026-10-01', 273],
+    ['2026-12-31', 364],
+  ])('counts the days that are over on %s', (today, days) => {
+    expect(elapsedPeriod(rights, today)).toEqual({
+      days,
+      totalDays: 365,
+      share: (days / 365) * 100,
+    });
+  });
+
+  it('needs current rights', () => {
+    expect(elapsedPeriod(undefined, '2026-06-01')).toBeUndefined();
+    expect(elapsedPeriod(rights, '2027-01-01')).toBeUndefined();
+  });
+
+  it('is compared with a steady pace', () => {
+    const progress = trackProgress('2026-10-01', { works: [], contracts: [], openings: [] });
+    const text = describeElapsed({ days: 274, totalDays: 365, share: 75 }, progress);
+    expect(text.replace(/\s/g, ' ')).toBe(
+      '75 % de la période avant la date anniversaire est passée (274 jours sur 365). À un rythme régulier, 380 h seraient déjà faites : vous en avez 0 h.',
+    );
   });
 });

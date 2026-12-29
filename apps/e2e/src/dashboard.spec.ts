@@ -52,6 +52,7 @@ test('shows the hours of the next rights, and their anniversary', async ({ page 
   await expect(figure('Faites')).toContainText('24 h');
   await expect(figure('Prévues')).toContainText('12 h');
   await expect(figure('Manquantes')).toContainText('471 h');
+  await expect(page.getByText(/^72 % de la période/)).toBeVisible();
   await page.getByRole('button', { name: 'Détail du calcul' }).click();
   await expect(page.getByLabel('Détail des heures').getByRole('listitem')).toHaveCount(3);
   await expect(page.getByText('non validé par les services de France Travail')).toHaveCount(3);
