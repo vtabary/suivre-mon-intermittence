@@ -23,6 +23,8 @@ test('opens registration, disables an account, then resets its password', async 
 
   await guest.goto('/');
   await guest.getByRole('link', { name: 'Créer un compte' }).click();
+  // The sign-in page also has a field with this label.
+  await expect(guest.getByRole('heading', { name: 'Créer un compte' })).toBeVisible();
   await guest.getByLabel('Adresse e-mail').fill(email);
   await fillNewPassword(guest, 'Mot de passe', 'the first password');
   await guest.getByRole('button', { name: 'Créer le compte' }).click();
