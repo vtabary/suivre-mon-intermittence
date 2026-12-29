@@ -1050,7 +1050,8 @@ describe('contracts', () => {
 
     it('are shown on each contract, with a status that follows its end', async () => {
       const allPaid = { ...contract, id: 'c4', status: 'pending', entries: [paid] };
-      answers['GET /api/contracts'] = () => Response.json([upcoming, other, allPaid]);
+      const unsigned = { ...other, id: 'c5', status: 'pending' };
+      answers['GET /api/contracts'] = () => Response.json([upcoming, other, allPaid, unsigned]);
       renderApp('/contrats');
       const list = await screen.findByLabelText('Vos contrats');
       const items = within(list).getAllByRole('listitem');
@@ -1062,7 +1063,21 @@ describe('contracts', () => {
         ['upcoming', 'Signé'],
         ['late', 'Terminé'],
         ['paid', 'En attente de signature'],
+        [undefined, 'En attente de signature'],
       ]);
+    });
+
+    it('do not show as due the dates of a contract that is not signed', async () => {
+      const unsigned = { ...contract, status: 'pending', entries: [first, paid] };
+      answers['GET /api/contracts'] = () => Response.json([unsigned]);
+      renderApp('/contrats/paiements?paiement=toutes');
+      const items = within(await screen.findByRole('list', { name: 'Dates' })).getAllByRole(
+        'listitem',
+      );
+      expect(
+        items.map((item) => item.querySelector('[data-payment]')?.getAttribute('data-payment')),
+      ).toEqual(['paid', undefined]);
+      expect(screen.getByText(/contrats en attente de signature/)).toBeDefined();
     });
 
     it('can be recorded before the work', async () => {

@@ -42,6 +42,10 @@ export const listEntries = (contracts: Contract[], today: string): ContractEntry
 export const paymentOfContract = (contract: Contract, today: string): PaymentState =>
   contract.entries.every(({ paidOn }) => paidOn !== null) ? 'paid' : unpaidState(contract, today);
 
+/** Nothing is asked of an employer before the signature, but what is already paid is still shown. */
+export const isPaymentShown = ({ status }: Pick<Contract, 'status'>, state: PaymentState) =>
+  status === 'signed' || state === 'paid';
+
 /** What the entries must match. A missing criterion accepts all of them. */
 export interface EntryFilter {
   employerId?: string | undefined;

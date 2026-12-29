@@ -6,6 +6,7 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 
 - Plusieurs contrats s'ajoutent d'un coup, avec « Importer des contrats » dans le menu ⋮ de la liste : coller un tableau copié depuis un tableur, ou choisir un fichier CSV. Un aperçu permet de vérifier avant d'enregistrer.
 - L'export des dates indique aussi le début, la fin et le statut du contrat, dans trois nouvelles colonnes à la fin. Un fichier exporté peut ainsi être réimporté.
+- « À payer » ne s'affiche plus sur les contrats en attente de signature, dans la liste des contrats et dans celle des paiements.
 
 ## [0.1.1] - 2026-12-29
 

@@ -12,4 +12,4 @@ description: Suivre ce que chaque employeur doit encore.
 - Les totaux sont bruts, donc plus élevés que la somme versée. Les dates dont le brut manque sont comptées à part.
 - Modifier un contrat garde ses paiements.
 
-Dans la liste des contrats, « Payé » (en vert) signale que toutes les dates le sont. Sinon, « À payer » est en gris jusqu'au dernier jour du contrat, puis en rouge.
+Dans la liste des contrats, « Payé » (en vert) signale que toutes les dates le sont. Sinon, « À payer » est en gris jusqu'au dernier jour du contrat, puis en rouge. Tant que le contrat est en attente de signature, « À payer » n'est affiché ni dans cette liste, ni dans celle des paiements.

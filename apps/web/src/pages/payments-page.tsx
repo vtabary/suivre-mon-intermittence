@@ -27,6 +27,7 @@ import {
   describeGross,
   describeTotal,
   filterEntries,
+  isPaymentShown,
   listLate,
   listEntries,
   paymentStateLabels,
@@ -268,15 +269,22 @@ function EntryList({ entries, employers }: { entries: ContractEntry[]; employers
                           .join(' · ')}
                       </span>
                       <span className="text-muted-foreground">{summarize([entry])}</span>
-                      <PaymentBadge
-                        state={state}
-                        paidLabel={`Payée le ${writeDate(entry.paidOn ?? '')}`}
-                      />
+                      {isPaymentShown(contract, state) && (
+                        <PaymentBadge
+                          state={state}
+                          paidLabel={`Payée le ${writeDate(entry.paidOn ?? '')}`}
+                        />
+                      )}
                     </span>
                   </label>
                 </li>
               ))}
             </ul>
+            {shown.some(({ contract, state }) => !isPaymentShown(contract, state)) && (
+              <p className="border-t pt-3 text-sm text-muted-foreground">
+                « À payer » n’est pas indiqué pour les contrats en attente de signature.
+              </p>
+            )}
           </div>
           <div className="grid max-w-md gap-5">
             <p className="text-sm font-medium">

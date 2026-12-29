@@ -24,7 +24,7 @@ import { employersQuery } from '@/lib/employers';
 import { entitlementsPath } from '@/lib/entitlements';
 import { exportPath } from '@/lib/export';
 import { importPath } from '@/lib/import';
-import { paymentOfContract, paymentsPath } from '@/lib/payments';
+import { isPaymentShown, paymentOfContract, paymentsPath } from '@/lib/payments';
 import type { Contract, Employer } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -185,6 +185,7 @@ interface ContractItemProps {
 function ContractItem({ contract, employerName, search }: ContractItemProps) {
   const { id, label, annexe, startDate, endDate, entries } = contract;
   const period = formatPeriod(startDate, endDate);
+  const payment = paymentOfContract(contract, today());
   return (
     <li className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
       <div className="grid min-w-0 gap-1 text-sm">
@@ -203,7 +204,7 @@ function ContractItem({ contract, employerName, search }: ContractItemProps) {
         <p className="flex flex-wrap gap-1.5">
           <AnnexeBadge annexe={annexe} />
           <Badge variant="outline">{statusLabels[shownStatus(contract, today())]}</Badge>
-          <PaymentBadge state={paymentOfContract(contract, today())} />
+          {isPaymentShown(contract, payment) && <PaymentBadge state={payment} />}
         </p>
       </div>
       <ButtonLink
