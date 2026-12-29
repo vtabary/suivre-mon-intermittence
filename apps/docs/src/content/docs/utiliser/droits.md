@@ -3,7 +3,7 @@ title: Droits
 description: Saisir ses ouvertures de droits et sa date anniversaire.
 ---
 
-**« Droits »**, sous « Contrats » dans le menu, enregistre les droits ouverts en annexe 8 ou 10, tels que France Travail les a notifiés. Le plus récent donne la date anniversaire du [tableau de bord](/suivre-mon-intermittence/docs/utiliser/accueil/).
+**« Droits »**, sous « Contrats » dans le menu, enregistre les droits ouverts en annexe 8 ou 10, tels que France Travail les a notifiés. Le plus récent donne la date anniversaire du [tableau de bord](/docs/utiliser/accueil/).
 
 - Un droit a une annexe, la fin du contrat retenu pour l'ouvrir, une date anniversaire et, si on le souhaite, une allocation journalière brute.
 - La date anniversaire est le dernier jour du droit. L'application la calcule, un an après la fin de contrat. « Modifier » permet d'en indiquer une autre si la notification diffère, par exemple après une clause de rattrapage.

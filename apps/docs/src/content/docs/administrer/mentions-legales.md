@@ -29,4 +29,4 @@ Les obligations dépendent de la situation : un serveur utilisé seul chez soi n
 
 - En France, un éditeur non professionnel peut ne publier que les coordonnées de son hébergeur, si celui-ci connaît son identité ([article 1-1 de la loi du 21 juin 2004](https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000801164)).
 - Les absences pour maladie, maternité ou accident du travail sont des données de santé, que le RGPD protège davantage. Voir les [conseils de la CNIL](https://www.cnil.fr/fr/rgpd-par-ou-commencer).
-- L'application ne connaît pas la durée de conservation des [sauvegardes](/suivre-mon-intermittence/docs/installer/sauvegarde/) et des journaux du serveur, qui contiennent des adresses IP. L'indiquer dans les informations complémentaires.
+- L'application ne connaît pas la durée de conservation des [sauvegardes](/docs/installer/sauvegarde/) et des journaux du serveur, qui contiennent des adresses IP. L'indiquer dans les informations complémentaires.

@@ -19,7 +19,7 @@ Les résultats ne sont pas validés par les services de France Travail, qui seul
 ## Les heures retenues
 
 - Un cachet compte pour 12 h.
-- L'enseignement, les formations et les absences ont leurs propres limites : voir [Absences et formations](/suivre-mon-intermittence/docs/utiliser/absences-et-formations/).
+- L'enseignement, les formations et les absences ont leurs propres limites : voir [Absences et formations](/docs/utiliser/absences-et-formations/).
 
 ### Plafonds mensuels
 

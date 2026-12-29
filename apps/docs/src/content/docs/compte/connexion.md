@@ -3,7 +3,7 @@ title: Compte et connexion
 description: Mot de passe, appareils connectés et mot de passe oublié.
 ---
 
-- Un compte est identifié par une adresse e-mail. Elle sert à se connecter et, si l'[envoi d'e-mails](/suivre-mon-intermittence/docs/installer/e-mails/) est configuré, à recevoir les messages décrits dans cette page.
+- Un compte est identifié par une adresse e-mail. Elle sert à se connecter et, si l'[envoi d'e-mails](/docs/installer/e-mails/) est configuré, à recevoir les messages décrits dans cette page.
 - Le mot de passe compte au moins 12 caractères. Seule son empreinte (Argon2id) est enregistrée.
 - Une copie de la base de données seule ne permet pas de se connecter à la place de quelqu'un ; avec le fichier `auth-secret`, si, même avec la double authentification. Protéger les deux.
 - Un appareil reste connecté tant qu'il est utilisé au moins une fois tous les 30 jours.
@@ -12,7 +12,7 @@ description: Mot de passe, appareils connectés et mot de passe oublié.
 
 ## Supprimer son compte
 
-« Supprimer mon compte », en bas des réglages, efface aussitôt et définitivement le compte et toutes ses données : profil, employeurs, contrats, dates, paiements, absences, formations et droits. L'écran de connexion confirme ensuite la suppression. Pour garder une copie de ses dates, les [exporter](/suivre-mon-intermittence/docs/utiliser/export/) d'abord.
+« Supprimer mon compte », en bas des réglages, efface aussitôt et définitivement le compte et toutes ses données : profil, employeurs, contrats, dates, paiements, absences, formations et droits. L'écran de connexion confirme ensuite la suppression. Pour garder une copie de ses dates, les [exporter](/docs/utiliser/export/) d'abord.
 
 - Le mot de passe est demandé. Un compte qui n'en a pas, car il se connecte avec un fournisseur d'identité, doit s'être connecté depuis moins de 24 heures. Son compte chez ce fournisseur n'est pas supprimé.
 - Les sauvegardes du serveur, s'il y en a, contiennent encore les données jusqu'à ce que la personne qui l'administre les efface.

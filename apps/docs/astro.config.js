@@ -5,9 +5,9 @@ import starlightLinksValidator from 'starlight-links-validator';
 const repository = 'https://github.com/vtabary/suivre-mon-intermittence';
 
 export default defineConfig({
-  site: 'https://vtabary.github.io',
-  // GitHub Pages serves the public website from the parent folder: see .github/workflows/pages.yml.
-  base: '/suivre-mon-intermittence/docs',
+  site: 'https://suivre-mon-intermittence.fr',
+  // The public website is served from the parent folder: see .github/workflows/pages.yml.
+  base: '/docs',
   trailingSlash: 'always',
   server: { host: '127.0.0.1', port: 5175 },
   integrations: [

@@ -19,11 +19,11 @@ Elle permet de :
 - suivre les paiements et ce que chaque employeur doit encore ;
 - voir ses dates dans un calendrier et les exporter.
 
-Elle est multi-utilisateur : on peut la partager avec d'autres intermittents, et chacun ne voit que ses propres données. L'[administrateur du serveur](https://vtabary.github.io/suivre-mon-intermittence/docs/compte/confidentialite/) peut toutefois y accéder techniquement.
+Elle est multi-utilisateur : on peut la partager avec d'autres intermittents, et chacun ne voit que ses propres données. L'[administrateur du serveur](https://suivre-mon-intermittence.fr/docs/compte/confidentialite/) peut toutefois y accéder techniquement.
 
 **Les calculs sont donnés à titre indicatif :** ils ne sont pas validés par les services de France Travail, qui seul fait foi.
 
-Le [site de présentation](https://vtabary.github.io/suivre-mon-intermittence/) la décrit pour les personnes qui veulent se renseigner avant de l'installer.
+Le [site de présentation](https://suivre-mon-intermittence.fr/) la décrit pour les personnes qui veulent se renseigner avant de l'installer.
 
 ### Aperçu
 
@@ -63,18 +63,18 @@ docker compose up --detach
 
 Ouvrir ensuite <http://127.0.0.1:3000> et créer le premier compte, qui sera l'administrateur. **Le faire avant de rendre l'application accessible à d'autres :** tant que ce compte n'existe pas, la première personne qui ouvre la page peut le créer.
 
-Pour mettre à jour, [sauvegarder les données](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/sauvegarde/) puis suivre la page [installation](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/installation/#mettre-à-jour).
+Pour mettre à jour, [sauvegarder les données](https://suivre-mon-intermittence.fr/docs/installer/sauvegarde/) puis suivre la page [installation](https://suivre-mon-intermittence.fr/docs/installer/installation/#mettre-à-jour).
 
 Les données sont dans le volume Docker `suivre-mon-intermittence_data`, que **`docker compose down --volumes` efface définitivement**.
 
 ## Documentation
 
-La [documentation](https://vtabary.github.io/suivre-mon-intermittence/docs/) est un site à part, dont les pages sont dans [apps/docs](apps/docs/src/content/docs) :
+La [documentation](https://suivre-mon-intermittence.fr/docs/) est un site à part, dont les pages sont dans [apps/docs](apps/docs/src/content/docs) :
 
-- **Installer :** [installation et données](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/installation/), [sauvegarde et restauration](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/sauvegarde/), [réglages](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/reglages/), [base de données](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/base-de-donnees/), [proxy HTTPS](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/proxy-https/), [fournisseur d'identité](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/fournisseur-identite/), [e-mails](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/e-mails/) ;
-- **Administrer :** [invitations et inscriptions](https://vtabary.github.io/suivre-mon-intermittence/docs/administrer/inviter/), [comptes](https://vtabary.github.io/suivre-mon-intermittence/docs/administrer/comptes/), [mentions légales](https://vtabary.github.io/suivre-mon-intermittence/docs/administrer/mentions-legales/) ;
-- **Utiliser :** [premiers pas](https://vtabary.github.io/suivre-mon-intermittence/docs/utiliser/premiers-pas/), puis une page par écran ;
-- **Comprendre :** [calcul des heures](https://vtabary.github.io/suivre-mon-intermittence/docs/comprendre/calcul-des-heures/), [confidentialité](https://vtabary.github.io/suivre-mon-intermittence/docs/compte/confidentialite/).
+- **Installer :** [installation et données](https://suivre-mon-intermittence.fr/docs/installer/installation/), [sauvegarde et restauration](https://suivre-mon-intermittence.fr/docs/installer/sauvegarde/), [réglages](https://suivre-mon-intermittence.fr/docs/installer/reglages/), [base de données](https://suivre-mon-intermittence.fr/docs/installer/base-de-donnees/), [proxy HTTPS](https://suivre-mon-intermittence.fr/docs/installer/proxy-https/), [fournisseur d'identité](https://suivre-mon-intermittence.fr/docs/installer/fournisseur-identite/), [e-mails](https://suivre-mon-intermittence.fr/docs/installer/e-mails/) ;
+- **Administrer :** [invitations et inscriptions](https://suivre-mon-intermittence.fr/docs/administrer/inviter/), [comptes](https://suivre-mon-intermittence.fr/docs/administrer/comptes/), [mentions légales](https://suivre-mon-intermittence.fr/docs/administrer/mentions-legales/) ;
+- **Utiliser :** [premiers pas](https://suivre-mon-intermittence.fr/docs/utiliser/premiers-pas/), puis une page par écran ;
+- **Comprendre :** [calcul des heures](https://suivre-mon-intermittence.fr/docs/comprendre/calcul-des-heures/), [confidentialité](https://suivre-mon-intermittence.fr/docs/compte/confidentialite/).
 
 ## Développement
 
@@ -96,7 +96,7 @@ Pour signaler un problème ou proposer un changement, voir [CONTRIBUTING.md](CON
 | `pnpm install` | installe les dépendances |
 | `pnpm serve` | lance le serveur et l'interface en développement ; ouvrir <http://127.0.0.1:5173>, mis à jour à chaque modification |
 | `pnpm site` | lance le site de présentation en développement ; ouvrir <http://127.0.0.1:5174> |
-| `pnpm documentation` | lance la documentation en développement ; ouvrir <http://127.0.0.1:5175/suivre-mon-intermittence/docs/> |
+| `pnpm documentation` | lance la documentation en développement ; ouvrir <http://127.0.0.1:5175/docs/> |
 | `pnpm check` | lance toutes les vérifications ci-dessous |
 | `pnpm format` | met en forme le code (`pnpm format:check` pour vérifier seulement) |
 | `pnpm lint` | analyse le code avec ESLint |
@@ -116,12 +116,14 @@ Le site public est une page statique, dans `apps/site`. Il reprend les couleurs 
 
 La documentation pour les utilisateurs et les administrateurs est dans `apps/docs`, générée par [Starlight](https://starlight.astro.build). Chaque page est un fichier Markdown de `apps/docs/src/content/docs`, à ajouter aussi au menu, dans `astro.config.js`. Les couleurs, dans `src/theme.css`, sont celles de l'application.
 
-- Un lien vers une autre page commence par `/suivre-mon-intermittence/docs/`. Un lien vers une page ou un titre qui n'existe pas fait échouer `pnpm build`.
+- Un lien vers une autre page commence par `/docs/`. Un lien vers une page ou un titre qui n'existe pas fait échouer `pnpm build`.
 - La recherche fonctionne sur le site compilé, pas avec `pnpm documentation`.
 
 ### Publication des sites
 
 Le workflow `.github/workflows/pages.yml` publie le site de présentation et, dans son dossier `docs/`, la documentation sur GitHub Pages à chaque changement sur `main`. Une seule fois, choisir « GitHub Actions » comme source dans les réglages du dépôt, section « Pages ».
+
+Les sites sont servis sur `suivre-mon-intermittence.fr`, déclaré dans cette même section (« Custom domain »). Pour changer de domaine, modifier aussi `site` dans `apps/docs/astro.config.js` et les liens qui le citent.
 
 ### Publier une version
 

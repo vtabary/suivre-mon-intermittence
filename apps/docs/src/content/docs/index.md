@@ -15,10 +15,10 @@ Les résultats ne sont pas validés par les services de France Travail, qui seul
 
 ## Par où commencer
 
-- **Vous l'installez :** suivre l'[installation](/suivre-mon-intermittence/docs/installer/installation/), puis régler l'[accès en HTTPS](/suivre-mon-intermittence/docs/installer/proxy-https/) si l'application doit être ouverte depuis d'autres appareils. Prévoir aussi des [sauvegardes](/suivre-mon-intermittence/docs/installer/sauvegarde/).
-- **Vous gérez les comptes :** [inviter d'autres personnes](/suivre-mon-intermittence/docs/administrer/inviter/) et [aider celles qui ont perdu leur accès](/suivre-mon-intermittence/docs/administrer/comptes/).
-- **On vous a donné un accès :** les [premiers pas](/suivre-mon-intermittence/docs/utiliser/premiers-pas/) indiquent quoi saisir, et dans quel ordre.
-- **Vous voulez comprendre un résultat :** voir le [calcul des heures](/suivre-mon-intermittence/docs/comprendre/calcul-des-heures/).
+- **Vous l'installez :** suivre l'[installation](/docs/installer/installation/), puis régler l'[accès en HTTPS](/docs/installer/proxy-https/) si l'application doit être ouverte depuis d'autres appareils. Prévoir aussi des [sauvegardes](/docs/installer/sauvegarde/).
+- **Vous gérez les comptes :** [inviter d'autres personnes](/docs/administrer/inviter/) et [aider celles qui ont perdu leur accès](/docs/administrer/comptes/).
+- **On vous a donné un accès :** les [premiers pas](/docs/utiliser/premiers-pas/) indiquent quoi saisir, et dans quel ordre.
+- **Vous voulez comprendre un résultat :** voir le [calcul des heures](/docs/comprendre/calcul-des-heures/).
 
 ## Ce qui n'est pas encore disponible
 

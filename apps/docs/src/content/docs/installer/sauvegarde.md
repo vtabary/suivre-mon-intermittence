@@ -34,7 +34,7 @@ docker compose up --detach
 
 ### Avec PostgreSQL
 
-Si PostgreSQL a été [installé avec l'application](/suivre-mon-intermittence/docs/installer/base-de-donnees/) :
+Si PostgreSQL a été [installé avec l'application](/docs/installer/base-de-donnees/) :
 
 ```sh
 umask 077
@@ -68,7 +68,7 @@ La restauration remplace tout ce que contient l'application. Si elle fonctionne 
 
 Sur la machine d'origine, passer directement à la suite. Sur une autre :
 
-1. Installer Docker et télécharger `compose.yml`, ainsi que `compose.postgresql.yml` s'il était utilisé, comme pour une [installation](/suivre-mon-intermittence/docs/installer/installation/), sans lancer l'application.
+1. Installer Docker et télécharger `compose.yml`, ainsi que `compose.postgresql.yml` s'il était utilisé, comme pour une [installation](/docs/installer/installation/), sans lancer l'application.
 2. Placer le fichier `.env` sauvegardé à côté de `compose.yml`.
 3. Télécharger l'application :
 

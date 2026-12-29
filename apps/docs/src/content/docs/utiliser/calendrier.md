@@ -13,4 +13,4 @@ description: Voir ses dates par mois ou par année.
 - Les absences sont en jaune orangé et les formations en bleu-vert, sur chacun de leurs jours. Cliquer sur l'un d'eux permet de modifier la période.
 - Un drapeau marque la date anniversaire du dernier droit saisi. La vue « Année » l'entoure et l'écrit sous le mois.
 - Dans la vue « Année », un point rouge signale une date d'un contrat passé qui reste à payer. Cliquer sur un mois l'ouvre.
-- Les totaux séparent les dates passées des autres. Ils additionnent ce qui a été saisi, cachets d'un côté et heures de l'autre : ce ne sont pas les heures retenues pour les 507 h, que donne le [tableau de bord](/suivre-mon-intermittence/docs/utiliser/accueil/).
+- Les totaux séparent les dates passées des autres. Ils additionnent ce qui a été saisi, cachets d'un côté et heures de l'autre : ce ne sont pas les heures retenues pour les 507 h, que donne le [tableau de bord](/docs/utiliser/accueil/).

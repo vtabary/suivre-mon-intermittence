@@ -32,4 +32,4 @@ Dans le fichier `.env`, choisir l'une de ces possibilités, puis relancer `docke
 
   La base doit exister et appartenir à cet utilisateur ; l'application y crée ses tables. Dans le mot de passe, les caractères comme `@`, `/` ou `#` doivent être encodés (`%40`, `%2F`, `%23`). Pour chiffrer la connexion, ajouter `?sslmode=verify-full` à la fin de l'adresse. Depuis le conteneur, `localhost` désigne le conteneur lui-même, pas la machine.
 
-Avec PostgreSQL, le volume `suivre-mon-intermittence_data` reste nécessaire : il contient la clé `auth-secret`, à [sauvegarder](/suivre-mon-intermittence/docs/installer/sauvegarde/) avec la base. L'application est testée avec PostgreSQL 18.
+Avec PostgreSQL, le volume `suivre-mon-intermittence_data` reste nécessaire : il contient la clé `auth-secret`, à [sauvegarder](/docs/installer/sauvegarde/) avec la base. L'application est testée avec PostgreSQL 18.

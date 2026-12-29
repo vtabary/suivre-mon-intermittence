@@ -5,7 +5,7 @@ description: Créer des liens d’invitation ou ouvrir les inscriptions.
 
 ## Créer une invitation
 
-La page « Administration », visible du seul administrateur, crée des liens d'invitation, à transmettre soi-même. Si l'[envoi d'e-mails](/suivre-mon-intermittence/docs/installer/e-mails/) est configuré, on peut aussi indiquer une adresse : le lien y est envoyé, en plus d'être affiché.
+La page « Administration », visible du seul administrateur, crée des liens d'invitation, à transmettre soi-même. Si l'[envoi d'e-mails](/docs/installer/e-mails/) est configuré, on peut aussi indiquer une adresse : le lien y est envoyé, en plus d'être affiché.
 
 - Un lien permet de créer un seul compte, dans les 7 jours. Il peut être révoqué avant d'avoir servi.
 - Il n'est affiché qu'à sa création, car seule son empreinte est enregistrée. S'il est perdu, le révoquer et en créer un autre.

@@ -23,6 +23,6 @@ Le projet est maintenu par une seule personne, sur son temps libre : aucun déla
 
 Ces limites sont connues et documentées :
 
-- la personne qui administre le serveur peut techniquement lire les données, qui ne sont pas chiffrées dans la base : voir [Confidentialité](https://vtabary.github.io/suivre-mon-intermittence/docs/compte/confidentialite/) ;
-- l'administrateur peut réinitialiser le mot de passe et la double authentification d'un compte : voir [Gérer les comptes](https://vtabary.github.io/suivre-mon-intermittence/docs/administrer/comptes/) ;
-- sans HTTPS, les échanges ne sont pas protégés : voir [Derrière un proxy HTTPS](https://vtabary.github.io/suivre-mon-intermittence/docs/installer/proxy-https/).
+- la personne qui administre le serveur peut techniquement lire les données, qui ne sont pas chiffrées dans la base : voir [Confidentialité](https://suivre-mon-intermittence.fr/docs/compte/confidentialite/) ;
+- l'administrateur peut réinitialiser le mot de passe et la double authentification d'un compte : voir [Gérer les comptes](https://suivre-mon-intermittence.fr/docs/administrer/comptes/) ;
+- sans HTTPS, les échanges ne sont pas protégés : voir [Derrière un proxy HTTPS](https://suivre-mon-intermittence.fr/docs/installer/proxy-https/).

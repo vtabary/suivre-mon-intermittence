@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 const workspaceRoot = fileURLToPath(new URL('../..', import.meta.url));
 
 export default defineConfig({
-  // Relative addresses: GitHub Pages serves the site from a subfolder.
+  // Relative addresses: the site works at any address.
   base: './',
   server: { host: '127.0.0.1', port: 5174, strictPort: true },
   plugins: [
