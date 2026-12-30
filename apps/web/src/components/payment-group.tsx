@@ -1,11 +1,20 @@
 import { cn } from 'cn';
+import { PencilIcon } from 'lucide-react';
 import { useId, useState, type ComponentProps } from 'react';
+import { Link, useLocation } from 'react-router';
 import { PendingBadge } from '@/components/contract-badges';
 import { Button } from '@/components/ui/button';
 import { summarizeWork } from '@/lib/contracts';
 import { formatPeriod, writeDate } from '@/lib/date';
 import { formatCents } from '@/lib/number';
-import { isGrossMissing, plural, sumUpPayments, type ContractPayment } from '@/lib/payments';
+import { scrollKeyOf, type ScrollState } from '@/lib/scroll';
+import {
+  isGrossMissing,
+  paymentsPath,
+  plural,
+  sumUpPayments,
+  type ContractPayment,
+} from '@/lib/payments';
 
 /** Number of contracts shown before unfolding the others. */
 const firstCount = 10;
@@ -42,7 +51,7 @@ export function PaymentGroup({
       aria-labelledby={`${id}-name`}
       className="overflow-hidden rounded-[1rem] border bg-card text-[0.9375rem]"
     >
-      <div className="relative flex min-h-11 items-center gap-3.5 border-b px-4 py-3.5 sm:px-4.5">
+      <div className="relative flex min-h-11 items-center gap-3 border-b px-4 py-3.5 sm:gap-3.5 sm:pr-14 sm:pl-4.5">
         <Checkbox
           id={id}
           aria-label={`Tous les contrats : ${employerName}`}
@@ -87,6 +96,7 @@ export function PaymentGroup({
           <PaymentRow
             key={payment.contract.id}
             payment={payment}
+            employerName={employerName}
             isSelected={selectedIds.has(payment.contract.id)}
             disabled={disabled}
             onSelect={onSelect}
@@ -111,22 +121,27 @@ export function PaymentGroup({
   );
 }
 
-interface PaymentRowProps extends Pick<PaymentGroupProps, 'disabled' | 'onSelect'> {
+interface PaymentRowProps extends Pick<
+  PaymentGroupProps,
+  'employerName' | 'disabled' | 'onSelect'
+> {
   payment: ContractPayment;
   isSelected: boolean;
 }
 
-function PaymentRow({ payment, isSelected, disabled, onSelect }: PaymentRowProps) {
+function PaymentRow({ payment, employerName, isSelected, disabled, onSelect }: PaymentRowProps) {
   const { contract } = payment;
+  const location = useLocation();
+  const period = formatPeriod(contract.startDate, contract.endDate);
   const total = sumUpPayments([payment]);
   return (
-    <li>
-      <label
-        className={cn(
-          'flex min-h-11 items-center gap-3.5 px-4 py-2 sm:px-4.5',
-          isSelected ? 'bg-secondary' : 'hover:bg-muted',
-        )}
-      >
+    <li
+      className={cn(
+        'flex items-center gap-1 pr-1.5 sm:pr-2',
+        isSelected ? 'bg-secondary' : 'hover:bg-muted',
+      )}
+    >
+      <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 pl-4 sm:gap-3.5 sm:pl-4.5">
         <Checkbox
           checked={isSelected}
           disabled={disabled}
@@ -135,9 +150,7 @@ function PaymentRow({ payment, isSelected, disabled, onSelect }: PaymentRowProps
           }}
         />
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-0.5">
-          <span className="font-medium sm:min-w-54">
-            {formatPeriod(contract.startDate, contract.endDate)}
-          </span>{' '}
+          <span className="font-medium sm:min-w-54">{period}</span>{' '}
           <span className="min-w-0 text-sm break-words text-muted-foreground">
             {[contract.label, summarizeWork(contract.entries)]
               .filter((part) => part !== '')
@@ -163,6 +176,15 @@ function PaymentRow({ payment, isSelected, disabled, onSelect }: PaymentRowProps
           )}
         </span>
       </label>
+      <Link
+        to={{ pathname: `${paymentsPath}/${contract.id}`, search: location.search }}
+        state={{ openerKey: scrollKeyOf(location) } satisfies ScrollState}
+        aria-label={`Modifier ${employerName}, ${period}`}
+        title="Modifier le contrat"
+        className="flex size-11 shrink-0 items-center justify-center rounded-md text-soft-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset"
+      >
+        <PencilIcon aria-hidden="true" className="size-4.5" />
+      </Link>
     </li>
   );
 }

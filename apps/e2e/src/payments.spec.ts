@@ -59,6 +59,17 @@ test('marks a contract as paid, then exports them', async ({ page }, testInfo) =
   await expect(group).toContainText('301,00 €');
   await expect(contracts).toHaveCount(1);
 
+  // The gross is corrected from the list, which is then found again.
+  await group.getByRole('link', { name: `Modifier ${name}` }).click();
+  const gross = page.getByRole('textbox', { name: 'Brut en euros (facultatif)' });
+  await gross.fill('200');
+  await page.getByRole('button', { name: /^Enregistrer/ }).click();
+  await expect(group).toContainText('400,00 €');
+  await group.getByRole('link', { name: `Modifier ${name}` }).click();
+  await gross.fill('150,50');
+  await page.getByRole('button', { name: /^Enregistrer/ }).click();
+  await expect(group).toContainText('301,00 €');
+
   await page.goto('/contrats');
   await page.getByRole('button', { name: /^(Plus de filtres|Filtres)$/ }).click();
   await page.getByRole('textbox', { name: 'À partir du' }).fill('2026-06-02');

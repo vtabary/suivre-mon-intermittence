@@ -1226,6 +1226,18 @@ describe('contracts', () => {
       expect(screen.getByText('Aucun contrat dans cette liste.')).toBeDefined();
     });
 
+    it('lead to the contract, then come back to the same list', async () => {
+      answers['GET /api/contracts'] = () => Response.json([paid]);
+      renderApp('/contrats/paiements?paiement=payees&employeur=a');
+      answers['PUT /api/contracts/c6'] = () => Response.json(paid);
+      await userEvent.click(await screen.findByRole('link', { name: /^Modifier Théâtre/ }));
+      expect(await screen.findByRole('heading', { name: 'Modifier le contrat' })).toBeDefined();
+      await userEvent.click(screen.getByRole('button', { name: /^Enregistrer/ }));
+      expect(await screen.findByRole('region', { name: 'Reste à payer' })).toBeDefined();
+      expect(tab(/^Payés/).getAttribute('aria-pressed')).toBe('true');
+      expect(screen.getByRole('combobox', { name: 'Employeur' }).textContent).toContain('Théâtre');
+    });
+
     it('unfold a long list before selecting all of it', async () => {
       const contracts = Array.from({ length: 12 }, (_, index) => {
         const day = `2026-06-${String(index + 1).padStart(2, '0')}`;

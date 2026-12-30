@@ -26,7 +26,7 @@ export function ContractPage({ parent }: { parent: string }) {
   const error = contracts.error ?? employers.error;
   const contract = contracts.data?.find((one) => one.id === id);
 
-  /** Goes back to the list or to the calendar, which keeps its filter or its month. */
+  /** Goes back to the page that opened this one, which keeps its filter or its month. */
   const close = () =>
     navigate(parent + withoutNewDate(params), {
       replace: true,

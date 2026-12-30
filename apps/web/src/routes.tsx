@@ -81,6 +81,7 @@ export const routes: RouteObject[] = [
         contractRoute(`${calendarContractsPath}/${path}`, calendarPath),
       ),
       { path: paymentsPath, Component: PaymentsPage },
+      contractRoute(`${paymentsPath}/:id`, paymentsPath),
       {
         path: creditedPeriodsPath,
         Component: CreditedPeriodsPage,

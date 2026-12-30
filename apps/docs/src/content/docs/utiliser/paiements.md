@@ -23,6 +23,8 @@ Un contrat se paie en entier, en une seule fois. Il peut être payé avant d'êt
 
 En cas d'erreur, cocher le contrat dans « Payés », puis « Remettre à payer » : il peut ensuite être marqué avec le bon jour.
 
+Le crayon au bout d'une ligne ouvre le contrat, par exemple pour compléter ou corriger son brut. Une fois le contrat enregistré, on revient à la même liste.
+
 Modifier un contrat garde son paiement, même quand une date y est ajoutée. Si elle n'est pas encore payée, remettre le contrat à payer.
 
 ## Les montants
