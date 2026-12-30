@@ -73,8 +73,7 @@ describe('filterEntries', () => {
     ['both bounds, included', { from: '2026-06-01', to: '2026-06-15' }, ['unknown', 'cachet']],
     ['a start just after a date', { from: '2026-06-02' }, ['hours', 'unknown']],
     ['an end just before a date', { to: '2026-06-29' }, ['unknown', 'cachet']],
-    ['the annexe', { annexe: '8' }, ['unknown']],
-    ['every criterion at once', { employerId: 'a', annexe: '10', state: 'late' }, ['hours']],
+    ['every criterion at once', { employerId: 'a', from: '2026-06-01', state: 'late' }, ['hours']],
   ])('applies %s', (_, filter, ids) => {
     expect(filterEntries(entries, filter).map((one) => one.entry.id)).toEqual(ids);
   });

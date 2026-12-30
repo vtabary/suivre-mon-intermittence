@@ -9,7 +9,8 @@ import { ButtonLink } from '@/components/button-link';
 import { AnnexeBadge, PaymentBadge, PendingBadge } from '@/components/contract-badges';
 import { ContractFilterForm } from '@/components/contract-filter-form';
 import { FormError } from '@/components/form';
-import { DropdownMenuLinkItem } from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+import { DropdownMenuItem, DropdownMenuLinkItem } from '@/components/ui/dropdown-menu';
 import { Loading } from '@/layout/loading';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
@@ -23,13 +24,15 @@ import {
   summarizeWork,
 } from '@/lib/contracts';
 import { formatPeriod, today } from '@/lib/date';
+import { downloadText } from '@/lib/download';
 import { employersQuery } from '@/lib/employers';
-import { exportPath } from '@/lib/export';
+import { exportEntries, exportFileName } from '@/lib/export';
 import { importPath } from '@/lib/import';
 import { useWideScreen } from '@/lib/media';
 import { formatCents } from '@/lib/number';
 import {
   describeGross,
+  filterEntries,
   isPaymentShown,
   listEntries,
   paymentOfContract,
@@ -63,45 +66,96 @@ export function ContractsPage() {
   );
 }
 
-const listActions = [
-  { to: importPath, verb: 'Importer', object: 'des contrats', Icon: UploadIcon },
-  { to: exportPath, verb: 'Exporter', object: 'les dates', Icon: DownloadIcon },
-];
+/** Dates of the contracts that the list shows, within its period, and the way to save them. */
+function useExport() {
+  const { data: contracts = [] } = useQuery(contractsQuery);
+  const { data: employers = [] } = useQuery(employersQuery);
+  const [params] = useSearchParams();
+  const now = today();
+  const filter = readFilter(params, employers);
+  const { from, to } = filter;
+  const shown = filterContracts(contracts, filter, now, employers);
+  const entries = filterEntries(listEntries(shown, now), { from, to });
+  return {
+    count: entries.length,
+    hasPeriod: from !== undefined || to !== undefined,
+    save: () => {
+      downloadText(
+        exportFileName({ from, to }),
+        'text/csv;charset=utf-8',
+        exportEntries(entries, employers),
+      );
+    },
+  };
+}
+
+const listButtonClass = 'h-11 border-input bg-card px-4 text-[0.9375rem]';
 
 /** Occasional actions on the list, that a large screen has room for. */
 function ListButtons() {
+  const { count, save } = useExport();
   return (
     <div className="flex flex-wrap justify-end gap-2.5">
-      {listActions.map(({ to, verb, object, Icon }) => (
-        <ButtonLink
-          key={to}
-          variant="outline"
-          to={to}
-          aria-label={`${verb} ${object}`}
-          className="h-11 border-input bg-card px-4 text-[0.9375rem]"
-        >
-          <Icon />
-          <span>
-            {verb}
-            <span className="max-lg:hidden"> {object}</span>
-          </span>
-        </ButtonLink>
-      ))}
+      <ButtonLink
+        variant="outline"
+        to={importPath}
+        aria-label="Importer des contrats"
+        className={listButtonClass}
+      >
+        <UploadIcon />
+        <span>
+          Importer<span className="max-lg:hidden"> des contrats</span>
+        </span>
+      </ButtonLink>
+      <Button
+        variant="outline"
+        aria-label="Exporter les dates"
+        className={listButtonClass}
+        disabled={count === 0}
+        onClick={save}
+      >
+        <DownloadIcon />
+        <span>
+          Exporter<span className="max-lg:hidden"> les dates</span>
+        </span>
+      </Button>
     </div>
   );
 }
 
 /** Same on a phone. */
 function ListMenu() {
+  const { count, save } = useExport();
   return (
     <ActionsMenu label="Actions sur la liste">
-      {listActions.map(({ to, verb, object, Icon }) => (
-        <DropdownMenuLinkItem key={to} render={<Link to={to} />}>
-          <Icon />
-          {verb} {object}
-        </DropdownMenuLinkItem>
-      ))}
+      <DropdownMenuLinkItem render={<Link to={importPath} />}>
+        <UploadIcon />
+        Importer des contrats
+      </DropdownMenuLinkItem>
+      <DropdownMenuItem disabled={count === 0} onClick={save}>
+        <DownloadIcon />
+        Exporter les dates
+      </DropdownMenuItem>
     </ActionsMenu>
+  );
+}
+
+/** Tells what the file contains, which the filters decide. */
+function ExportNote() {
+  const { count, hasPeriod } = useExport();
+  return (
+    <p className="text-sm text-muted-foreground">
+      {count === 0 ? (
+        `Aucune date à exporter${hasPeriod ? ' dans cette période' : ''}.`
+      ) : (
+        <>
+          « Exporter les dates » enregistre un fichier CSV, pour LibreOffice ou Excel, avec{' '}
+          {plural(count, 'date', 'dates')} : celles des contrats affichés
+          {hasPeriod && ', dans la période choisie'}. Un cachet y compte pour 12 h. Les heures sont
+          celles saisies, avant les plafonds appliqués par France Travail.
+        </>
+      )}
+    </p>
   );
 }
 
@@ -169,6 +223,7 @@ function FilteredContracts({ contracts, employers }: FilteredContractsProps) {
             contracts={found.filter((contract) => isPast(contract, now))}
             {...props}
           />
+          <ExportNote />
         </div>
       )}
     </>

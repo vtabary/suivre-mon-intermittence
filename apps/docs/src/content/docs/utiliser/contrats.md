@@ -26,7 +26,7 @@ La recherche porte sur le nom de l'employeur et sur le libellé. Une partie suff
 
 Sur téléphone, « À payer » et « À signer » sont des raccourcis, et « Filtres » donne accès au reste.
 
-Un contrat est gardé dès qu'un de ses jours, du début à la fin, tombe dans la période. Les filtres font partie de l'adresse de la page : ils restent en place après la modification d'un contrat, et peuvent se garder en favori.
+Un contrat est gardé dès qu'un de ses jours, du début à la fin, tombe dans la période. Les filtres font partie de l'adresse de la page : ils restent en place après la modification d'un contrat, et peuvent se garder en favori. Ils s'appliquent aussi à l'[export des dates](/docs/utiliser/export/).
 
 ## Supprimer un contrat
 

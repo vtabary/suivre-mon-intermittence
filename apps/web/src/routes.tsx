@@ -6,7 +6,6 @@ import { contractsPath, newContractPath } from '@/lib/contracts';
 import { creditedPeriodsPath } from '@/lib/credited-periods';
 import { employersPath, newEmployerPath } from '@/lib/employers';
 import { entitlementsPath } from '@/lib/entitlements';
-import { exportPath } from '@/lib/export';
 import { importPath } from '@/lib/import';
 import { adminPath, legalNoticeFormPath, legalNoticePath } from '@/lib/legal-notice';
 import { forgottenPasswordPath } from '@/lib/password-resets';
@@ -25,7 +24,6 @@ import { EmployerDrawer } from '@/pages/employer-drawer';
 import { EmployersPage } from '@/pages/employers-page';
 import { EntitlementDrawer } from '@/pages/entitlement-drawer';
 import { EntitlementsPage } from '@/pages/entitlements-page';
-import { ExportPage } from '@/pages/export-page';
 import { ImportPage } from '@/pages/import-page';
 import { ForgottenPasswordPage } from '@/pages/forgotten-password-page';
 import { HomePage } from '@/pages/home-page';
@@ -96,7 +94,6 @@ export const routes: RouteObject[] = [
         Component: EntitlementsPage,
         children: ['nouveau', ':id'].map((path) => ({ path, Component: EntitlementDrawer })),
       },
-      { path: exportPath, Component: ExportPage },
       { path: importPath, Component: ImportPage },
       {
         path: employersPath,

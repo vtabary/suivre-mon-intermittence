@@ -1186,7 +1186,11 @@ describe('contracts', () => {
   });
 
   describe('export', () => {
-    const button = () => screen.findByRole('button', { name: 'Télécharger le fichier CSV' });
+    const button = () => screen.findByRole('button', { name: 'Exporter les dates' });
+    const saved = () => {
+      const [name, , text] = vi.mocked(downloadText).mock.lastCall ?? [];
+      return { name, lineCount: text?.trim().split('\r\n').length };
+    };
 
     beforeEach(() => {
       const [first] = contract.entries;
@@ -1194,28 +1198,43 @@ describe('contracts', () => {
       answers['GET /api/contracts'] = () => Response.json([contract, other]);
     });
 
-    it('saves the dates that match the filters', async () => {
+    it('saves every date without a filter', async () => {
       renderApp('/contrats');
-      await userEvent.click(await screen.findByRole('link', { name: 'Exporter les dates' }));
-      expect((await button()).closest('form')?.textContent).toContain('3 dates');
-      await choose('Annexe', 'Annexe 8 (techniciens)');
-      setDate('À partir du', '2026-06-01');
+      expect(
+        await screen.findByText(/avec 3 dates : celles des contrats affichés\./),
+      ).toBeDefined();
       await userEvent.click(await button());
-      expect(downloadText).toHaveBeenCalledOnce();
-      const [name, , text] = vi.mocked(downloadText).mock.calls[0] ?? [];
-      expect(name).toBe('cachets-du-2026-06-01.csv');
-      expect(text?.trim().split('\r\n')).toHaveLength(2);
-
-      setDate('À partir du', '2027-01-01');
-      expect(screen.getByText('Aucune date à exporter.')).toBeDefined();
-      expect(await button()).toHaveProperty('disabled', true);
+      expect(saved()).toEqual({ name: 'cachets.csv', lineCount: 4 });
     });
 
-    it('refuses an incomplete date', async () => {
-      renderApp('/contrats/export');
-      await userEvent.type(await screen.findByLabelText('Jusqu’au'), '01/06');
+    it('saves the dates of the contracts that match the filters', async () => {
+      renderApp('/contrats');
+      await choose('Annexe', 'Annexe 8 (techniciens)');
+      expect(await screen.findByText(/avec 1 date : celles des contrats affichés\./)).toBeDefined();
       await userEvent.click(await button());
-      expect(downloadText).not.toHaveBeenCalled();
+      expect(saved()).toEqual({ name: 'cachets.csv', lineCount: 2 });
+    });
+
+    it('leaves out the dates of these contracts that are outside the period', async () => {
+      const [first, second] = contract.entries;
+      const long = {
+        ...contract,
+        endDate: '2026-06-30',
+        entries: [first, { ...second, date: '2026-06-20' }],
+      };
+      answers['GET /api/contracts'] = () => Response.json([long]);
+      renderApp('/contrats?du=2026-06-15');
+      expect(await screen.findByText(/avec 1 date .* dans la période choisie/)).toBeDefined();
+      await userEvent.click(await button());
+      expect(saved()).toEqual({ name: 'cachets-du-2026-06-15.csv', lineCount: 2 });
+    });
+
+    it('is not possible without any date', async () => {
+      const long = { ...contract, endDate: '2026-06-30' };
+      answers['GET /api/contracts'] = () => Response.json([long]);
+      renderApp('/contrats?du=2026-06-25');
+      expect(await screen.findByText('Aucune date à exporter dans cette période.')).toBeDefined();
+      expect(await button()).toHaveProperty('disabled', true);
     });
   });
 
@@ -2561,7 +2580,7 @@ describe('navigation', () => {
   });
 
   it('keeps the section current on a page that it leads to', async () => {
-    renderApp('/contrats/export');
+    renderApp('/contrats/import');
     expect((await navigationLink('Contrats')).getAttribute('aria-current')).toBe('page');
   });
 
@@ -2585,7 +2604,6 @@ describe('navigation', () => {
       '/contrats/droits',
       '/contrats/absences',
       '/employeurs',
-      '/contrats/export',
       '/reglages',
       '/administration',
       '/a-propos',

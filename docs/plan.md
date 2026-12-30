@@ -38,7 +38,7 @@ Vos choix : Capacitor (mobile) + Tauri (desktop), consultation hors ligne, compt
   - Passkeys (empreinte, visage, clé de sécurité) : elles exigent HTTPS et un nom de domaine fixe, sauf sur `localhost`. Sans l'adresse publique configurée, l'option est masquée.
   - En cas de perte de l'appareil : codes de secours, ou désactivation par l'administrateur. L'administrateur, lui, dépend de ses codes de secours.
   - Une connexion par OIDC ne redemande pas de code : c'est au fournisseur de l'exiger.
-- **Export des cachets** : intervalle de dates au choix, filtres facultatifs (employeur, annexe, paiement), en CSV (compatible LibreOffice et Excel). Colonnes : date, employeur, libellé, base (cachet ou heures), répétition, heures (12 h par cachet, avant plafonds), annexe, brut, payé le, début et fin du contrat, statut.
+- **Export des cachets** : depuis la liste des contrats, avec ses filtres (période, employeur, libellé, annexe, paiement, statut), en CSV (compatible LibreOffice et Excel). Colonnes : date, employeur, libellé, base (cachet ou heures), répétition, heures (12 h par cachet, avant plafonds), annexe, brut, payé le, début et fin du contrat, statut.
 
 ## Architecture (monorepo Nx, TypeScript strict, pnpm)
 

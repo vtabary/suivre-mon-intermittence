@@ -1,4 +1,4 @@
-import type { Annexe, Contract, Employer, PaymentRequest, WorkEntry } from '@smi/schemas';
+import type { Contract, Employer, PaymentRequest, WorkEntry } from '@smi/schemas';
 import { send } from '@/lib/api';
 import { contractsPath, isPast } from '@/lib/contracts';
 import { formatCents } from '@/lib/number';
@@ -49,7 +49,6 @@ export const isPaymentShown = ({ status }: Pick<Contract, 'status'>, state: Paym
 /** What the entries must match. A missing criterion accepts all of them. */
 export interface EntryFilter {
   employerId?: string | undefined;
-  annexe?: Annexe | undefined;
   state?: PaymentState | undefined;
   /** Bounds of the dates, both included. */
   from?: string | undefined;
@@ -60,7 +59,6 @@ export const filterEntries = (entries: ContractEntry[], filter: EntryFilter) =>
   entries.filter(
     ({ entry, contract, state }) =>
       (filter.employerId === undefined || contract.employerId === filter.employerId) &&
-      (filter.annexe === undefined || contract.annexe === filter.annexe) &&
       (filter.state === undefined || state === filter.state) &&
       (filter.from === undefined || entry.date >= filter.from) &&
       (filter.to === undefined || entry.date <= filter.to),

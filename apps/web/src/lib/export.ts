@@ -1,11 +1,9 @@
 import { DAILY_CACHET_HOURS } from '@smi/rules';
 import type { Employer } from '@smi/schemas';
-import { annexeLabels, contractsPath, statusLabels } from '@/lib/contracts';
+import { annexeLabels, statusLabels } from '@/lib/contracts';
 import { writeCsv } from '@/lib/csv';
 import { writeDate } from '@/lib/date';
 import type { ContractEntry, EntryFilter } from '@/lib/payments';
-
-export const exportPath = `${contractsPath}/export`;
 
 /** Columns of the file, which the import also reads. */
 export const tableHeader = [

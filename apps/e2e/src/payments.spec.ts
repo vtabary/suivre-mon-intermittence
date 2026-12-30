@@ -59,15 +59,16 @@ test('marks several dates as paid, then exports them', async ({ page }, testInfo
   await expect(due.filter({ hasText: name })).toContainText('1 date · 150,50 € brut');
 
   await page.goto('/contrats');
-  await actOnContracts(page, 'Exporter les dates');
+  await page.getByRole('button', { name: /^(Plus de filtres|Filtres)$/ }).click();
   await page.getByRole('textbox', { name: 'À partir du' }).fill('2026-06-02');
   await page.getByRole('textbox', { name: 'Jusqu’au' }).fill('2026-06-02');
   await choose(page, 'Employeur', name);
+  await expect(page.getByText(/avec 1 date : .* dans la période choisie/)).toBeVisible();
   expect(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(
     true,
   );
   const downloading = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Télécharger le fichier CSV' }).click();
+  await actOnContracts(page, 'Exporter les dates');
   const download = await downloading;
   expect(download.suggestedFilename()).toBe('cachets-du-2026-06-02-au-2026-06-02.csv');
   expect(await readFile(await download.path(), 'utf8')).toBe(

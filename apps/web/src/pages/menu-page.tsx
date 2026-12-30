@@ -4,7 +4,6 @@ import {
   BuildingIcon,
   CalendarOffIcon,
   ChevronRightIcon,
-  DownloadIcon,
   InfoIcon,
   LogOutIcon,
   SettingsIcon,
@@ -21,7 +20,6 @@ import { creditedPeriodsPath } from '@/lib/credited-periods';
 import { today } from '@/lib/date';
 import { employersPath, employersQuery } from '@/lib/employers';
 import { currentEntitlement, entitlementsPath, entitlementsQuery } from '@/lib/entitlements';
-import { exportPath } from '@/lib/export';
 import { adminPath } from '@/lib/legal-notice';
 import { plural } from '@/lib/payments';
 import { formatDate } from '@/lib/progress';
@@ -78,7 +76,6 @@ export function MenuPage() {
             label="Employeurs"
             detail={employers && plural(employers.length, 'employeur', 'employeurs')}
           />
-          <MenuItem to={exportPath} icon={DownloadIcon} label="Exporter les dates" />
           <MenuItem to={settingsPath} icon={SettingsIcon} label="Réglages" />
           {account.role === 'admin' && (
             <MenuItem to={adminPath} icon={UsersIcon} label="Administration" />

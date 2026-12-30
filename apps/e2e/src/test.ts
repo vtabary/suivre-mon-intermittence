@@ -23,7 +23,7 @@ export async function act(page: Page, menu: string, name: string) {
 /** Same for the list of contracts, whose actions have buttons of their own on a large screen. */
 export async function actOnContracts(page: Page, name: string) {
   const isWide = (page.viewportSize()?.width ?? 0) >= 768;
-  if (isWide) await page.getByRole('link', { name }).click();
+  if (isWide) await page.getByRole('link', { name }).or(page.getByRole('button', { name })).click();
   else await act(page, 'Actions sur la liste', name);
 }
 

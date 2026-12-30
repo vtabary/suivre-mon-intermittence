@@ -17,7 +17,7 @@ L'[accueil](/docs/utiliser/accueil/) indique alors les heures faites, prévues e
 
 Sur ordinateur, le menu est à gauche, avec le bouton « Ajouter un contrat » au-dessus. Tout en bas, l'adresse e-mail du compte ouvre un menu pour choisir l'apparence, aller à l'administration (pour l'administrateur), aux réglages, à la page « À propos », ou se déconnecter.
 
-Sur téléphone, la barre en bas de l'écran mène aux pages principales, et son bouton « + » ajoute un contrat. L'avatar, en haut à droite, ouvre le reste : apparence, droits, absences et formations, employeurs, export, réglages, administration et déconnexion.
+Sur téléphone, la barre en bas de l'écran mène aux pages principales, et son bouton « + » ajoute un contrat. L'avatar, en haut à droite, ouvre le reste : apparence, droits, absences et formations, employeurs, réglages, administration et déconnexion.
 
 L'apparence est claire, sombre, ou suit celle de l'appareil. Ce choix ne concerne que l'appareil utilisé.
 

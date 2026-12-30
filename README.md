@@ -17,7 +17,7 @@ Elle permet de :
 - compter ses heures faites, prévues et manquantes sur les 507 exigées, avec le détail du calcul et l'annexe (8 ou 10) du prochain droit ;
 - saisir ses contrats, un par un ou en important un tableau, ses employeurs, ses absences, ses formations et ses droits ;
 - suivre les paiements et ce que chaque employeur doit encore ;
-- voir ses dates dans un calendrier et les exporter.
+- voir ses dates dans un calendrier et exporter celles des contrats affichés dans la liste.
 
 Elle est multi-utilisateur : on peut la partager avec d'autres intermittents, et chacun ne voit que ses propres données. L'[administrateur du serveur](https://suivre-mon-intermittence.fr/docs/compte/confidentialite/) peut toutefois y accéder techniquement.
 
