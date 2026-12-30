@@ -51,7 +51,17 @@ docker compose up --detach
 
 La première commande remplace `compose.yml` : ne pas le modifier, et placer ses [réglages](/docs/installer/reglages/) dans `.env`. Avec PostgreSQL installé par l'application, télécharger aussi `compose.postgresql.yml` de la même façon.
 
-La dernière version est installée, sauf si `SMI_VERSION` en indique une autre dans `.env`. **Ne pas revenir à une version plus ancienne :** elle peut ne pas savoir lire les données.
+La dernière version est installée, sauf si `SMI_VERSION` en indique une autre dans `.env`. La base de données est mise à jour au démarrage.
+
+Vérifier ensuite que le conteneur est « healthy » :
+
+```sh
+docker compose ps
+```
+
+Si l'application ne démarre pas, `docker compose logs app` en donne la raison.
+
+**Ne pas revenir à une version plus ancienne :** elle peut ne pas savoir lire les données. Le seul moyen est de [restaurer la sauvegarde](/docs/installer/sauvegarde/#restaurer) faite avant la mise à jour, avec le numéro de l'ancienne version dans `SMI_VERSION`. Ce qui a été saisi depuis est alors perdu.
 
 ### Depuis une copie du dépôt
 

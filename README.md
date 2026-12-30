@@ -303,6 +303,6 @@ L'application est un logiciel libre, sous licence [GNU AGPL, version 3](LICENSE)
 
 Ce résumé ne remplace pas le texte de la licence. Prévenir l'auteur d'une modification n'est pas obligatoire, mais apprécié.
 
-## IA disclosure
+## Utilisation de l'IA
 
-This application (bug fixes, new features, tests and documentation) has been written with the assistance of [Claude Code](https://claude.com/claude-code), an AI coding assistant by Anthropic. The maintainer directed this work, made the design decisions and validated the changes before committing them.
+Cette application (corrections, nouvelles fonctionnalités, tests et documentation) a été écrite avec l'aide de [Claude Code](https://claude.com/claude-code), un assistant de programmation par IA d'Anthropic. Le mainteneur a dirigé ce travail, pris les décisions de conception et validé les changements avant de les commiter.

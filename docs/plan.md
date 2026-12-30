@@ -196,7 +196,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 
 37. [ ] **Données personnelles** : export complet de ses données. La suppression de son compte est faite.
 38. [x] **Sauvegarde** : sauvegarde et restauration de SQLite, de PostgreSQL et de la clé `auth-secret`, essayées sur une base réelle.
-39. [ ] **Documentation** : installation, mise à jour, HTTPS derrière un proxy, configuration OIDC (exemples Authentik, Authelia, Keycloak), configuration SMTP, limites de confidentialité, sections « A faire » et « IA disclosure » du README.
+39. [x] **Documentation** : installation, mise à jour, HTTPS derrière un proxy, configuration OIDC (exemples Authentik, Authelia, Keycloak), configuration SMTP, limites de confidentialité, sections « A faire » et « IA disclosure » du README.
 
 Ordre : A → B → C → D, puis E et F sont indépendants l'un de l'autre. G peut commencer dès l'étape 22, et l'étape 38 est à avancer si vous utilisez l'application pour de vrai dès ce moment.
 
