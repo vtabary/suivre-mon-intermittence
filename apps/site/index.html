@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#005161" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#005161" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#092f39" />
     <title>Suivre mon intermittence : vos cachets et vos heures jusqu’aux 507 h</title>
     <meta
       name="description"
@@ -46,7 +47,7 @@
             />
             <circle cx="32" cy="37" r="5.6" fill="#ffffff" />
           </svg>
-          <span>Suivre mon <strong>intermittence</strong></span>
+          <span>suivre mon <strong>intermittence</strong></span>
         </a>
         <nav aria-label="Sections">
           <a href="#fonctions">Fonctions</a>
@@ -97,7 +98,7 @@
 
     <main id="contenu">
       <div class="wrap notice">
-        <p>
+        <p class="caution">
           <strong>L’application est encore en cours de développement.</strong> Elle est utilisable,
           mais des fonctions manquent, d’autres peuvent changer, et des erreurs sont possibles.
           Gardez une copie de vos contrats ailleurs.
@@ -120,7 +121,10 @@
               L’accueil sépare les heures faites, prévues et manquantes pour votre prochain droit.
             </p>
             <ul>
-              <li>Le détail du calcul se déplie, mois par mois.</li>
+              <li>
+                Ce qu’il y a à faire est réuni&nbsp;: paiements à réclamer, contrats à signer.
+              </li>
+              <li>Le détail du calcul s’ouvre à côté, mois par mois.</li>
               <li>
                 L’annexe du prochain droit, 8 ou 10, est déduite de la répartition de vos heures.
               </li>
@@ -144,12 +148,19 @@
               et 10, l’enseignement et le régime général.
             </p>
             <ul>
-              <li>Une date se duplique sur plusieurs jours, choisis dans un calendrier.</li>
-              <li>La liste se filtre par employeur, libellé, annexe, statut et période.</li>
+              <li>
+                Les jours travaillés se choisissent dans un calendrier, avec les mêmes réglages pour
+                toutes les dates.
+              </li>
+              <li>
+                Un résumé montre ce que le contrat apporte au prochain droit, avant de
+                l’enregistrer.
+              </li>
+              <li>La liste se filtre par employeur, annexe, paiement, statut et période.</li>
               <li>
                 Plusieurs contrats s’importent d’un coup, depuis un tableur ou un fichier CSV.
               </li>
-              <li>Les dates s’exportent en CSV, pour LibreOffice ou Excel.</li>
+              <li>Les dates de la liste s’exportent en CSV, pour LibreOffice ou Excel.</li>
             </ul>
           </div>
           <img
@@ -170,6 +181,7 @@
               date anniversaire.
             </p>
             <ul>
+              <li>Une barre relie les jours d’un même contrat.</li>
               <li>Un clic sur un jour vide ouvre un nouveau contrat à cette date.</li>
               <li>Un point rouge signale une date qui reste à payer.</li>
             </ul>
@@ -184,24 +196,65 @@
           />
         </article>
 
+        <article class="feature">
+          <div>
+            <h3>Réclamer ce qui reste à payer</h3>
+            <p>
+              Les contrats passés sont groupés par employeur, avec le total en brut que chacun vous
+              doit encore.
+            </p>
+            <ul>
+              <li>Plusieurs contrats se marquent comme payés d’un coup, au jour du paiement.</li>
+              <li>Les contrats à venir et ceux déjà payés ont chacun leur liste.</li>
+            </ul>
+          </div>
+          <img
+            class="shot"
+            src="../../docs/images/paiements-desktop.png"
+            width="1280"
+            height="720"
+            loading="lazy"
+            alt="Page des paiements : ce qui reste à payer, groupé par employeur."
+          />
+        </article>
+
+        <article class="feature">
+          <div>
+            <h3>Garder l’œil sur ses droits</h3>
+            <p>
+              Votre droit en cours montre les jours qui restent, le jour de l’examen et l’allocation
+              notifiée.
+            </p>
+            <ul>
+              <li>Les droits précédents sont comptés pour la clause de rattrapage.</li>
+              <li>
+                Maladie, maternité, accident du travail et formation sont pris en compte dans vos
+                heures.
+              </li>
+              <li>Les règles sont expliquées sur la page.</li>
+            </ul>
+          </div>
+          <img
+            class="shot"
+            src="../../docs/images/droits-desktop.png"
+            width="1280"
+            height="720"
+            loading="lazy"
+            alt="Page des droits et absences : le droit en cours jusqu’au 20 mars 2027, puis les droits précédents."
+          />
+        </article>
+
         <article class="feature phone">
           <div>
-            <h3>Suivre le reste, même sur téléphone</h3>
-            <dl>
-              <dt>Paiements</dt>
-              <dd>
-                Ce que chaque employeur vous doit encore, en brut, et les contrats déjà payés.
-              </dd>
-              <dt>Absences et formations</dt>
-              <dd>
-                Maladie, maternité, accident du travail ou formation, avec leur effet sur vos
-                heures.
-              </dd>
-              <dt>Droits</dt>
-              <dd>Vos ouvertures de droits, dont la plus récente donne la date anniversaire.</dd>
-              <dt>Employeurs</dt>
-              <dd>Leur liste, avec leurs contrats et leur SIRET s’ils en ont un.</dd>
-            </dl>
+            <h3>Tout faire aussi sur téléphone</h3>
+            <p>
+              Les mêmes pages s’adaptent à un petit écran, avec les principales dans une barre en
+              bas.
+            </p>
+            <ul>
+              <li>Le bouton «&nbsp;+&nbsp;» ajoute un contrat depuis presque toutes les pages.</li>
+              <li>L’apparence claire ou sombre suit votre appareil, ou votre choix.</li>
+            </ul>
           </div>
           <img
             class="shot"

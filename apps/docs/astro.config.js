@@ -22,7 +22,12 @@ export default defineConfig({
         dark: '../../docs/images/logo-dark.svg',
         alt: '',
       },
-      customCss: ['./src/theme.css'],
+      // The fonts are served with the documentation: no request to another website.
+      customCss: [
+        '@fontsource-variable/bricolage-grotesque/opsz.css',
+        '@fontsource-variable/geist/wght.css',
+        './src/theme.css',
+      ],
       social: [{ icon: 'github', label: 'GitHub', href: repository }],
       editLink: { baseUrl: `${repository}/edit/main/apps/docs/` },
       sidebar: [

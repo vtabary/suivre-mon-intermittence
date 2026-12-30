@@ -3,6 +3,8 @@ title: Paiements
 description: Suivre ce que chaque employeur doit encore.
 ---
 
+![Page des paiements : ce qui reste à payer, groupé par employeur](../../../../../../docs/images/paiements-desktop.png)
+
 **« Paiements »**, dans le menu, montre ce que chaque employeur doit encore payer pour les contrats passés, et le jour de paiement de chaque contrat payé. La pastille rouge du menu compte les contrats passés à payer.
 
 ## Les trois listes

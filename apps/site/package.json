@@ -21,5 +21,9 @@
         ]
       }
     }
+  },
+  "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.2",
+    "@fontsource-variable/geist": "^6.0.1"
   }
 }

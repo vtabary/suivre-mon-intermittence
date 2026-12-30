@@ -1,4 +1,4 @@
-/* Colors of the application, from apps/web/src/index.css: teal, amber and tinted neutrals. */
+/* Colors and fonts of the application, from apps/web/src/index.css: teal, amber and tinted neutrals. */
 :root,
 :root[data-theme='dark'] {
   --sl-color-accent-low: #193d48;
@@ -42,7 +42,15 @@
 }
 
 :root {
-  --sl-font: system-ui, 'Noto Sans', sans-serif;
+  --sl-font: 'Geist Variable', Arial, sans-serif;
+}
+
+.site-title,
+h1,
+h2,
+.sl-markdown-content :is(h1, h2) {
+  font-family: 'Bricolage Grotesque Variable', 'Trebuchet MS', sans-serif;
+  letter-spacing: -0.02em;
 }
 
 /* The open page is marked as in the menu of the application. */

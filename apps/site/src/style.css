@@ -1,29 +1,51 @@
-/* The colors are those of the logo; the neutrals come from apps/web/src/index.css. */
+/* Served by the site itself: no request to another website. */
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+@import '@fontsource-variable/geist/wght.css';
+
+/* The colors and the fonts are those of the application, from apps/web/src/index.css. */
 :root {
   color-scheme: light dark;
   --teal: #005161;
   --teal-unlit: #2b7787;
   --amber: #f7ad30;
-  --on-amber: #291906;
+  --on-amber: #311d03;
   --on-teal: #ffffff;
-  --on-teal-soft: #d3e3e7;
+  --on-teal-soft: #d3e6ea;
+  --on-teal-border: #6fa5b1;
 
   --background: #f9fcfc;
   --foreground: #091d25;
   --soft: #4e656c;
-  --band: #e4eff2;
-  --border: #bfd3d8;
+  --card: #ffffff;
+  --band: #eaf2f3;
+  --border: #d6e0e3;
   --link: #005161;
+  --warning: #f8eace;
+  --on-warning: #311d03;
+  --tint: #e4eff2;
+  --on-tint: #07333f;
+
+  --heading-font: 'Bricolage Grotesque Variable', 'Trebuchet MS', sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --teal: #092f39;
+    --teal-unlit: #2b5a67;
+    --on-teal-soft: #b3c9ce;
+    --on-teal-border: #5e8894;
+
     --background: #08161b;
     --foreground: #ecf3f5;
     --soft: #9aafb5;
-    --band: #0f2128;
-    --border: #2f4a53;
+    --card: #0f2128;
+    --band: #0c1c22;
+    --border: #243940;
     --link: #f9b73f;
+    --warning: #473418;
+    --on-warning: #fae6bb;
+    --tint: #18323a;
+    --on-tint: #ecf3f5;
   }
 }
 
@@ -47,8 +69,8 @@ body {
   background: var(--background);
   color: var(--foreground);
   font:
-    1.0625rem/1.6 system-ui,
-    'Noto Sans',
+    1.0625rem/1.6 'Geist Variable',
+    Arial,
     sans-serif;
 }
 
@@ -56,13 +78,14 @@ h1,
 h2,
 h3 {
   margin: 0;
-  line-height: 1.15;
+  font-family: var(--heading-font);
+  line-height: 1.1;
   text-wrap: balance;
 }
 
 h1 {
   font-size: clamp(2.25rem, 1.4rem + 3.4vw, 3.75rem);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
 }
 
 h2 {
@@ -71,7 +94,8 @@ h2 {
 }
 
 h3 {
-  font-size: 1.375rem;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
 }
 
 p,
@@ -119,7 +143,7 @@ img {
   top: 1rem;
 }
 
-/* Teal areas: the top of the page and the installation. Same colors in both themes. */
+/* Teal areas, as the panels of the application: the top of the page and the installation. */
 .stage {
   --link: var(--amber);
   background: var(--teal);
@@ -135,6 +159,7 @@ img {
 
 .bar a {
   color: var(--on-teal);
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -147,16 +172,28 @@ img {
   align-items: center;
   gap: 0.75rem;
   margin-right: auto;
-  line-height: 1.2;
+  font-family: var(--heading-font);
+  font-size: 1.1875rem;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.bar .brand:hover {
+  text-decoration: none;
 }
 
 .brand svg {
-  width: 2.75rem;
+  width: 3.125rem;
   flex: none;
+}
+
+.brand span {
+  font-weight: 400;
 }
 
 .brand strong {
   display: block;
+  font-weight: 700;
 }
 
 nav {
@@ -166,8 +203,8 @@ nav {
 
 .bar .source {
   padding: 0.5rem 1rem;
-  border: 1px solid var(--on-teal-soft);
-  border-radius: 0.5rem;
+  border: 1px solid var(--on-teal-border);
+  border-radius: 0.625rem;
 }
 
 .hero {
@@ -194,10 +231,10 @@ nav {
 
 .button {
   padding: 0.75rem 1.375rem;
-  border-radius: 0.5rem;
+  border-radius: 0.625rem;
   background: var(--amber);
   color: var(--on-amber);
-  font-weight: 650;
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -261,13 +298,23 @@ nav {
 
 .notice {
   display: grid;
-  gap: 0.75rem;
-  padding-block: 1.75rem;
-  border-bottom: 1px solid var(--border);
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  padding-top: 2rem;
 }
 
 .notice p {
-  max-width: none;
+  padding: 1.125rem 1.375rem;
+  border-radius: 0.875rem;
+  background: var(--tint);
+  color: var(--on-tint);
+  font-size: 1rem;
+}
+
+.notice .caution {
+  --link: var(--on-warning);
+  background: var(--warning);
+  color: var(--on-warning);
 }
 
 main > section:not(.stage, .band) {
@@ -303,7 +350,7 @@ main > section:not(.stage, .band) {
 .shot {
   width: 100%;
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: 1rem;
 }
 
 .phone {
@@ -317,7 +364,7 @@ main > section:not(.stage, .band) {
 }
 
 dt {
-  font-weight: 650;
+  font-weight: 600;
 }
 
 dd {
@@ -365,14 +412,25 @@ thead th {
 
 tbody th {
   width: 38%;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .columns {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 2.5rem;
+  gap: 1.25rem;
   margin-top: 2.5rem;
+}
+
+.columns > div {
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+}
+
+.columns h3 {
+  font-size: 1.25rem;
 }
 
 .columns p {
@@ -414,6 +472,10 @@ footer {
   font-size: 0.9375rem;
 }
 
+footer p {
+  max-width: 48ch;
+}
+
 footer ul {
   display: flex;
   flex-wrap: wrap;
@@ -430,10 +492,16 @@ footer ul {
 
 @media (max-width: 56rem) {
   .hero,
+  .notice,
   .feature,
   .columns,
   .install {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero,
+  .feature,
+  .install {
     gap: 2.25rem;
   }
 

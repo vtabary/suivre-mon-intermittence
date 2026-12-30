@@ -3,6 +3,8 @@ title: Droits
 description: Saisir ses ouvertures de droits et sa date anniversaire.
 ---
 
+![Page des droits et absences : le droit en cours jusqu’au 20 mars 2027, puis les droits précédents](../../../../../../docs/images/droits-desktop.png)
+
 **« Droits et absences »**, dans le menu, enregistre les droits ouverts en annexe 8 ou 10, tels que France Travail les a notifiés. Le plus récent donne la date anniversaire du [tableau de bord](/docs/utiliser/accueil/).
 
 - Un droit a une annexe, la fin du contrat retenu pour l'ouvrir, une date anniversaire et, si on le souhaite, une allocation journalière brute.

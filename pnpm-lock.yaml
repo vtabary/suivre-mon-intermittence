@@ -281,6 +281,12 @@ importers:
       '@astrojs/starlight':
         specifier: ^0.43.4
         version: 0.43.4(astro@7.5.3(@types/node@26.6.12)(@typescript-eslint/types@8.77.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(supports-color@7.2.0)(typescript@6.0.3)
+      '@fontsource-variable/bricolage-grotesque':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@fontsource-variable/geist':
+        specifier: ^6.0.1
+        version: 6.0.1
       astro:
         specifier: ^7.5.3
         version: 7.5.3(@types/node@26.6.12)(@typescript-eslint/types@8.77.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)
@@ -294,7 +300,14 @@ importers:
         specifier: ^1.66.1
         version: 1.66.1
 
-  apps/site: {}
+  apps/site:
+    devDependencies:
+      '@fontsource-variable/bricolage-grotesque':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@fontsource-variable/geist':
+        specifier: ^6.0.1
+        version: 6.0.1
 
   apps/web:
     dependencies:
