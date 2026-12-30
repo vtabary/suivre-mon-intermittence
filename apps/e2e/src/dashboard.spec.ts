@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { act, expect, test } from './test.ts';
+import { expect, test } from './test.ts';
 
 const dayFromNow = (count: number) =>
   new Date(Date.now() + count * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -53,14 +53,28 @@ test('shows the hours of the next rights, and their anniversary', async ({ page 
   await expect(figure('Prévues')).toContainText('12 h');
   await expect(figure('Manquantes')).toContainText('471 h');
   await expect(page.getByText(/^72 % de la période/)).toBeVisible();
-  await page.getByRole('button', { name: 'Détail du calcul' }).click();
-  await expect(page.getByLabel('Détail des heures').getByRole('listitem')).toHaveCount(3);
-  await expect(page.getByText('non validé par les services de France Travail')).toHaveCount(3);
-  await expect(page.getByText(/^Annexe 10 : 36\sh, annexe 8 : 0\sh$/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Prochaine année en annexe 10' })).toBeVisible();
   await expect(page.getByText('Provisoire', { exact: true })).toBeVisible();
 
+  await page.getByRole('link', { name: 'Voir le détail du calcul' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Détail du calcul' });
+  await expect(drawer.getByLabel('Détail des heures').getByRole('listitem')).toHaveCount(3);
+  await expect(drawer.getByText('non validé par les services de France Travail')).toBeVisible();
+  // Going back closes it, as people do on a phone.
+  await page.goBack();
+  await expect(drawer).toBeHidden();
+  await expect(page).toHaveURL('/');
+
+  const month = dayFromNow(60).slice(0, 7);
+  await page.getByRole('link', { name: / : 0\sh faites, 12\sh prévues$/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/contrats\\?du=${month}-01&au=${month}-\\d\\d$`));
+  await expect(page.getByRole('group', { name: 'Vos contrats' }).getByRole('listitem')).toHaveCount(
+    1,
+  );
+  await page.goBack();
+
   const downloading = page.waitForEvent('download');
-  await act(page, 'Actions sur vos heures', 'Télécharger en image (PNG)');
+  await page.getByRole('button', { name: 'Télécharger en image' }).click();
   const download = await downloading;
   expect(download.suggestedFilename()).toMatch(/^progression-.*\.png$/);
   const image = await readFile(await download.path());

@@ -71,7 +71,7 @@ test('confirms the address of a new account', async ({ page, browser }, testInfo
   await guest.getByRole('button', { name: 'Confirmer mon adresse' }).click();
   await expect(guest.getByText('est confirmée')).toBeVisible();
   await guest.getByRole('link', { name: 'Continuer' }).click();
-  await expect(guest.getByText('Vos heures pour le prochain droit')).toBeVisible();
+  await expect(guest.getByRole('heading', { name: /à trouver$/ })).toBeVisible();
   await expect(guest.getByText('Confirmez votre adresse e-mail')).toBeHidden();
   await context.close();
 });

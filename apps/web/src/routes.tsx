@@ -11,6 +11,7 @@ import { importPath } from '@/lib/import';
 import { adminPath, legalNoticeFormPath, legalNoticePath } from '@/lib/legal-notice';
 import { forgottenPasswordPath } from '@/lib/password-resets';
 import { paymentsPath } from '@/lib/payments';
+import { progressDetailPath } from '@/lib/progress';
 import { aboutPath, menuPath, registrationPath, settingsPath } from '@/lib/session';
 import { AboutPage } from '@/pages/about-page';
 import { AdminPage } from '@/pages/admin-page';
@@ -36,6 +37,7 @@ import { NotFoundPage } from '@/pages/not-found-page';
 import { OidcFailurePage } from '@/pages/oidc-failure-page';
 import { PasswordResetPage } from '@/pages/password-reset-page';
 import { PaymentsPage } from '@/pages/payments-page';
+import { ProgressDetailDrawer } from '@/pages/progress-detail-drawer';
 import { RegistrationPage } from '@/pages/registration-page';
 import { SettingsPage } from '@/pages/settings-page';
 
@@ -48,8 +50,12 @@ export const routes: RouteObject[] = [
   {
     Component: SessionGate,
     children: [
-      { path: '/', Component: HomePage },
       // A drawer is a child of the page that it covers.
+      {
+        path: '/',
+        Component: HomePage,
+        children: [{ path: progressDetailPath, Component: ProgressDetailDrawer }],
+      },
       {
         path: calendarPath,
         Component: CalendarPage,

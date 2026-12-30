@@ -26,6 +26,15 @@ const monthFormat = new Intl.DateTimeFormat('fr-FR', {
 /** Writes a month given as YYYY-MM, for example "juin 2026". */
 export const formatMonth = (month: string) => monthFormat.format(new Date(`${month}-01`));
 
+const monthNameFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 'UTC' });
+const shortMonthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'short', timeZone: 'UTC' });
+
+/** Name of a month given as YYYY-MM, for example "juillet". */
+export const nameMonth = (month: string) => monthNameFormat.format(new Date(`${month}-01`));
+
+/** Same, shortened: "juil.". */
+export const nameShortMonth = (month: string) => shortMonthFormat.format(new Date(`${month}-01`));
+
 /** Midnight of a civil date in the time zone of the device, as a calendar on the screen expects. */
 export const toLocalDate = (civilDate: string) => new Date(`${civilDate}T00:00:00`);
 

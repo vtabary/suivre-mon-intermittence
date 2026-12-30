@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   filterContracts,
   isFiltering,
+  periodOfMonth,
   readFilter,
   type ContractFilter,
 } from '@/lib/contract-filter';
@@ -52,6 +53,16 @@ describe('filterContracts', () => {
     ['a period between the contracts', { from: '2026-06-21', to: '2026-06-30' }, []],
   ])('applies %s', (_, filter, ids) => {
     expect(filterContracts(contracts, filter, '2026-06-21').map(({ id }) => id)).toEqual(ids);
+  });
+});
+
+describe('periodOfMonth', () => {
+  it.each([
+    ['2026-12', '2026-12-31'],
+    ['2026-02', '2026-02-28'],
+    ['2028-02', '2028-02-29'],
+  ])('ends %s on %s', (month, to) => {
+    expect(periodOfMonth(month)).toEqual({ from: `${month}-01`, to });
   });
 });
 

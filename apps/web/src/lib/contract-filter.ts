@@ -56,6 +56,14 @@ export function readFilterForm(form: HTMLFormElement): URLSearchParams {
   return params;
 }
 
+/** Bounds of a month given as YYYY-MM. */
+export function periodOfMonth(month: string): { from: string; to: string } {
+  const [year, number] = month.split('-').map(Number);
+  // Day 0 of the next month is the last one of this month.
+  const last = new Date(Date.UTC(year ?? 0, number ?? 0, 0)).getUTCDate();
+  return { from: `${month}-01`, to: `${month}-${String(last)}` };
+}
+
 export const isFiltering = (filter: ContractFilter) =>
   Object.values(filter).some((criterion) => criterion !== undefined);
 

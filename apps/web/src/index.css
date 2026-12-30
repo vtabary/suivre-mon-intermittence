@@ -49,9 +49,9 @@
   --panel: #005161;
   --panel-foreground: #d3e6ea;
   --panel-border: #6fa5b1;
-  --panel-planned: #1b6170;
   --panel-track: #2b7787;
-  --panel-track-key: #3f8b9b;
+  --panel-accent: #f7ad30;
+  --panel-accent-foreground: #311d03;
   --logo-lit: #005161;
   --logo-unlit: #bfd3d8;
   --logo-stage: #f7ad30;
@@ -98,9 +98,9 @@
   --panel: #092f39;
   --panel-foreground: #b3c9ce;
   --panel-border: #5e8894;
-  --panel-planned: #173b45;
   --panel-track: #2b5a67;
-  --panel-track-key: #2b5a67;
+  --panel-accent: #f7ad30;
+  --panel-accent-foreground: #311d03;
   --logo-lit: #f7ad30;
   --logo-unlit: #2b7787;
   --logo-stage: #ffffff;
@@ -152,9 +152,9 @@
   --color-panel: var(--panel);
   --color-panel-foreground: var(--panel-foreground);
   --color-panel-border: var(--panel-border);
-  --color-panel-planned: var(--panel-planned);
   --color-panel-track: var(--panel-track);
-  --color-panel-track-key: var(--panel-track-key);
+  --color-panel-accent: var(--panel-accent);
+  --color-panel-accent-foreground: var(--panel-accent-foreground);
   --color-logo-lit: var(--logo-lit);
   --color-logo-unlit: var(--logo-unlit);
   --color-logo-stage: var(--logo-stage);

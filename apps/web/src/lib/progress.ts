@@ -5,6 +5,7 @@ import {
   EXTENSION_HOURS,
   REFERENCE_PERIOD_DAYS,
   REQUIRED_HOURS,
+  roundHours,
   type Career,
   type HoursCount,
   type MonthHours,
@@ -19,6 +20,7 @@ import {
   type Entitlement,
   type Profile,
 } from '@smi/schemas';
+import { addMonths } from '@/lib/calendar';
 import { formatPeriod } from '@/lib/date';
 import { formatDecimal } from '@/lib/number';
 import { plural } from '@/lib/payments';
@@ -134,16 +136,8 @@ export interface AnnexeForecast {
   basis: string;
   /** Null when both annexes have as many hours. */
   annexe: HoursCount['annexe'];
-  /** For example "Annexe 10 : 320 h, annexe 8 : 210 h", the most hours first. */
-  split: string;
-}
-
-function describeSplit({ 8: technician, 10: artist }: HoursCount['hoursByAnnexe']) {
-  const artistText = `nnexe 10 : ${formatHours(artist)}`;
-  const technicianText = `nnexe 8 : ${formatHours(technician)}`;
-  return technician > artist
-    ? `A${technicianText}, a${artistText}`
-    : `A${artistText}, a${technicianText}`;
+  /** Hours of each annexe, under its own caps. */
+  hoursByAnnexe: HoursCount['hoursByAnnexe'];
 }
 
 /**
@@ -155,15 +149,21 @@ export function forecastAnnexe({ search, doneCount }: Progress): AnnexeForecast[
   const forecast = (basis: string, { annexe, hoursByAnnexe }: HoursCount): AnnexeForecast => ({
     basis,
     annexe,
-    split: describeSplit(hoursByAnnexe),
+    hoursByAnnexe,
   });
   if (!search || !doneCount || !hasWork(search.count)) return [];
   const all = forecast('Selon les dates faites et prévues', search.count);
   if (!hasWork(doneCount)) return [all];
   const done = forecast('Selon les dates faites', doneCount);
   if (done.annexe !== all.annexe) return [done, all];
-  return [done.split === all.split ? done : all];
+  const isSame = ([8, 10] as const).every(
+    (annexe) => done.hoursByAnnexe[annexe] === all.hoursByAnnexe[annexe],
+  );
+  return [isSame ? done : all];
 }
+
+/** Over the home page. */
+export const progressDetailPath = '/calcul';
 
 export const progressTitle = 'Vos heures pour le prochain droit';
 export const progressDisclaimer =
@@ -217,4 +217,27 @@ export function describeElapsed(
 ): string {
   const expected = Math.round((requiredHours * share) / 100);
   return `${String(Math.floor(share))} % de la période avant la date anniversaire est passée (${plural(days, 'jour', 'jours')} sur ${String(totalDays)}). À un rythme régulier, ${formatHours(expected)} seraient déjà faites : vous en avez ${formatHours(doneHours)}.`;
+}
+
+export interface MonthlyHours {
+  month: string;
+  done: number;
+  planned: number;
+}
+
+/** Hours of work kept each month, from the first month with work to the last. */
+export function monthlyHours({ search, doneCount }: Progress): MonthlyHours[] {
+  const months = search?.count.months ?? [];
+  const last = months.at(-1)?.month ?? '';
+  const hoursOf = (count: HoursCount | null | undefined, month: string) =>
+    count?.months.find((one) => one.month === month)?.hours ?? 0;
+  const result: MonthlyHours[] = [];
+  let month = months[0]?.month;
+  while (month !== undefined && month <= last) {
+    const total = hoursOf(search?.count, month);
+    const done = Math.min(hoursOf(doneCount, month), total);
+    result.push({ month, done, planned: roundHours(total - done) });
+    month = addMonths(month, 1);
+  }
+  return result;
 }

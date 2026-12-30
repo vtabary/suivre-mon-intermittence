@@ -14,6 +14,7 @@ import {
   explainMonth,
   explainPeriod,
   forecastAnnexe,
+  monthlyHours,
   toCareer,
 } from './progress';
 
@@ -150,7 +151,7 @@ describe('forecastAnnexe', () => {
   const forecast = (...works: Work[]) => {
     const contracts = works.map(({ date }) => ({ start: date, end: date }));
     return forecastAnnexe(trackProgress('2026-06-01', { works, contracts, openings: [] })).map(
-      ({ basis, annexe, split }) => [basis, annexe, split.replace(/\s/g, ' ')],
+      ({ basis, annexe, hoursByAnnexe }) => [basis, annexe, hoursByAnnexe],
     );
   };
   const done = 'Selon les dates faites';
@@ -162,27 +163,25 @@ describe('forecastAnnexe', () => {
 
   it('gives a single value when the planned dates do not change it', () => {
     expect(forecast(work(10, '2026-05-04', 20), work(8, '2026-05-05', 8))).toEqual([
-      [done, 10, 'Annexe 10 : 20 h, annexe 8 : 8 h'],
+      [done, 10, { 8: 8, 10: 20 }],
     ]);
     expect(forecast(work(10, '2026-05-04', 20), work(8, '2026-07-05', 8))).toEqual([
-      [all, 10, 'Annexe 10 : 20 h, annexe 8 : 8 h'],
+      [all, 10, { 8: 8, 10: 20 }],
     ]);
-    expect(forecast(work(8, '2026-07-05', 8))).toEqual([
-      [all, 8, 'Annexe 8 : 8 h, annexe 10 : 0 h'],
-    ]);
+    expect(forecast(work(8, '2026-07-05', 8))).toEqual([[all, 8, { 8: 8, 10: 0 }]]);
   });
 
   it('gives both values when the planned dates reverse the majority', () => {
     expect(forecast(work(10, '2026-05-04', 20), work(8, '2026-07-05', 30))).toEqual([
-      [done, 10, 'Annexe 10 : 20 h, annexe 8 : 0 h'],
-      [all, 8, 'Annexe 8 : 30 h, annexe 10 : 20 h'],
+      [done, 10, { 8: 0, 10: 20 }],
+      [all, 8, { 8: 30, 10: 20 }],
     ]);
   });
 
   it('does not settle a tie', () => {
     expect(forecast(work(10, '2026-05-04', 20), work(8, '2026-07-05', 20))).toEqual([
-      [done, 10, 'Annexe 10 : 20 h, annexe 8 : 0 h'],
-      [all, null, 'Annexe 10 : 20 h, annexe 8 : 20 h'],
+      [done, 10, { 8: 0, 10: 20 }],
+      [all, null, { 8: 20, 10: 20 }],
     ]);
   });
 });
@@ -215,5 +214,28 @@ describe('elapsedPeriod', () => {
     expect(text.replace(/\s/g, ' ')).toBe(
       '75 % de la période avant la date anniversaire est passée (274 jours sur 365). À un rythme régulier, 380 h seraient déjà faites : vous en avez 0 h.',
     );
+  });
+});
+
+describe('monthlyHours', () => {
+  it('separates the hours of each month, without skipping one', () => {
+    const works: Work[] = [
+      ['2026-04-10', 8],
+      ['2026-06-02', 6],
+      ['2026-06-20', 5],
+    ].map(([date, hours]) => ({
+      annexe: 8,
+      basis: 'hours',
+      hours: Number(hours),
+      date: String(date),
+      contractEnd: String(date),
+      employerId: 'a',
+    }));
+    const contracts = works.map(({ date }) => ({ start: date, end: date }));
+    expect(monthlyHours(trackProgress('2026-06-10', { works, contracts, openings: [] }))).toEqual([
+      { month: '2026-04', done: 8, planned: 0 },
+      { month: '2026-05', done: 0, planned: 0 },
+      { month: '2026-06', done: 6, planned: 5 },
+    ]);
   });
 });

@@ -10,17 +10,27 @@ interface PageProps {
   title: string;
   /** Shows the name of the application instead of the title on a phone, which has no side column. */
   showBrand?: boolean;
+  /** Shown beside the title of a large screen. */
+  detail?: string;
   children: ReactNode;
 }
 
 /** Common frame of every page: title of the browser tab, and heading. */
-export function Page({ title, showBrand = false, children }: PageProps) {
+export function Page({ title, showBrand = false, detail, children }: PageProps) {
   const isWide = useWideScreen();
   const hasBrand = showBrand && !isWide;
   return (
     <>
       <title>{`${title} · Suivre mon intermittence`}</title>
-      <header className="mb-5 flex min-h-11 items-center gap-3 md:mb-7">
+      <header
+        className={cn(
+          'flex min-h-11 items-center gap-3',
+          hasBrand
+            ? // Up to the edges of the screen, and joined to the panel that the page starts with.
+              '-mx-5 -mt-[calc(0.875rem+env(safe-area-inset-top))] bg-panel px-5 pt-[calc(0.875rem+env(safe-area-inset-top))] pb-4 text-white [--logo-lit:var(--panel-accent)] [--logo-stage:#ffffff] [--logo-unlit:#2b7787]'
+            : 'mb-5 md:mb-7',
+        )}
+      >
         {hasBrand && <Brand className="flex-1" />}
         <h1
           className={cn(
@@ -30,7 +40,10 @@ export function Page({ title, showBrand = false, children }: PageProps) {
         >
           {title}
         </h1>
-        {!isWide && <MenuLink />}
+        {isWide && detail !== undefined && (
+          <p className="text-[0.9375rem] text-muted-foreground first-letter:uppercase">{detail}</p>
+        )}
+        {!isWide && <MenuLink isOnPanel={hasBrand} />}
       </header>
       {children}
     </>
@@ -38,7 +51,7 @@ export function Page({ title, showBrand = false, children }: PageProps) {
 }
 
 /** Leads a phone to what the bar at the bottom of the screen has no room for. */
-function MenuLink() {
+function MenuLink({ isOnPanel }: { isOnPanel: boolean }) {
   const account = useAccount();
   const { pathname } = useLocation();
   if (!account || pathname === menuPath) return null;
@@ -46,9 +59,15 @@ function MenuLink() {
     <Link
       to={menuPath}
       aria-label="Menu et compte"
-      className="-mr-1 flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+      className={cn(
+        '-mr-1 flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-[3px]',
+        isOnPanel ? 'focus-visible:ring-white' : 'focus-visible:ring-ring',
+      )}
     >
-      <Avatar email={account.email} />
+      <Avatar
+        email={account.email}
+        className={isOnPanel ? 'bg-panel-accent text-panel-accent-foreground' : ''}
+      />
     </Link>
   );
 }

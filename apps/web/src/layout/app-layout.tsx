@@ -23,6 +23,7 @@ import { employersPath } from '@/lib/employers';
 import { entitlementsPath } from '@/lib/entitlements';
 import { useWideScreen } from '@/lib/media';
 import { filterEntries, listEntries, paymentsPath, plural } from '@/lib/payments';
+import { progressDetailPath } from '@/lib/progress';
 
 interface Section {
   to: string;
@@ -201,6 +202,7 @@ function useNewContractLink() {
 /** Address of the open section: the most precise one, as some are below the contracts. */
 function useCurrentPath(): string | undefined {
   const { pathname } = useLocation();
+  if (pathname === progressDetailPath) return home.to;
   return sections
     .map(({ to }) => to)
     .filter((to) => pathname === to || (to !== '/' && pathname.startsWith(`${to}/`)))

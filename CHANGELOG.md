@@ -8,6 +8,7 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 - Le menu indique le nombre de dates à payer des contrats passés, à côté de « Paiements ».
 - Sur téléphone, « Paiements » est dans la barre du bas, et l'avatar ouvre un menu avec les droits, les absences, les employeurs et les réglages.
 - L'apparence claire ou sombre se choisit aussi depuis le menu, sans passer par les réglages.
+- L'accueil est refait : la jauge dans un grand panneau de couleur, ce qu'il y a à faire (droit à saisir, paiements à réclamer, contrats à signer), les prochaines dates et les heures de chaque mois, avec un lien vers les contrats du mois. Le détail du calcul s'ouvre dans un tiroir.
 
 ## [0.2.0] - 2026-12-29
 

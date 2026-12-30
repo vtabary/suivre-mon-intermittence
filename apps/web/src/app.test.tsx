@@ -1975,14 +1975,14 @@ describe('e-mails', () => {
 
     answers['GET /api/auth/get-session'] = () => Response.json(confirmed);
     renderApp();
-    expect(await screen.findByText('Vos heures pour le prochain droit')).toBeDefined();
+    expect(await screen.findByText(/à trouver$/)).toBeDefined();
     expect(screen.queryByRole('button', { name })).toBeNull();
     cleanup();
 
     answers['GET /api/auth/get-session'] = () => Response.json(signedIn);
     answers['GET /api/sign-in-options'] = () => Response.json(signInOptions);
     renderApp();
-    expect(await screen.findByText('Vos heures pour le prochain droit')).toBeDefined();
+    expect(await screen.findByText(/à trouver$/)).toBeDefined();
     expect(screen.queryByRole('button', { name })).toBeNull();
   });
 
@@ -2336,10 +2336,12 @@ describe('dashboard', () => {
     expect(await screen.findByText(/^Aucun droit saisi/)).toBeDefined();
     expect(figure('Faites')).toBe('0 h');
     expect(figure('Manquantes')).toBe('507 h');
-    expect(screen.getByRole('link', { name: 'Saisir votre droit' })).toBeDefined();
+    expect(screen.getByRole('link', { name: /^Saisir votre droit/ })).toBeDefined();
     expect(screen.getByText(/titre indicatif, non validé/)).toBeDefined();
-    expect(screen.queryByText('Détail du calcul')).toBeNull();
-    expect(screen.queryByText('Annexe de la prochaine année')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Voir le détail du calcul' })).toBeNull();
+    expect(screen.queryByText(/prochaine année/i)).toBeNull();
+    expect(screen.queryByText('Heures par mois')).toBeNull();
+    expect(screen.getByText('Aucune date prévue.')).toBeDefined();
     expect(screen.queryByText(/À un rythme régulier/)).toBeNull();
     expect(document.querySelector('[data-slot=elapsed-marker]')).toBeNull();
   });
@@ -2364,17 +2366,53 @@ describe('dashboard', () => {
     expect(figure('Manquantes')).toBe('471 h');
     expect(screen.getByText(/^72 % de la période/).textContent).toContain('264 jours sur 365');
     expect(document.querySelector('[data-slot=elapsed-marker]')).not.toBeNull();
-    expect(screen.getAllByText(/titre indicatif, non validé/)).toHaveLength(2);
-    const toggle = screen.getByRole('button', { name: 'Détail du calcul' });
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByRole('list', { name: 'Détail des heures' })).toBeNull();
-    await userEvent.click(toggle);
-    const detail = within(screen.getByRole('list', { name: 'Détail des heures' }));
-    expect(detail.getAllByRole('listitem')).toHaveLength(3);
-    expect(screen.getAllByText(/titre indicatif, non validé/)).toHaveLength(3);
+    expect(screen.getByRole('heading', { name: /^Encore 471\sh à trouver$/ })).toBeDefined();
     expect(screen.getByText('Selon les dates faites et prévues')).toBeDefined();
-    expect(screen.getByText(/^Annexe 10 : 36\sh, annexe 8 : 0\sh$/)).toBeDefined();
-    expect(screen.getByText('Provisoire')).toBeDefined();
+    const annexe = within(screen.getByRole('region', { name: 'Prochaine année en annexe 10' }));
+    expect(annexe.getByText(/^36\sh$/)).toBeDefined();
+    expect(annexe.getByText('Provisoire')).toBeDefined();
+    const months = within(screen.getByRole('list', { name: 'Heures par mois' }));
+    expect(months.getByText(/ : 24\sh faites, 0\sh prévues$/)).toBeDefined();
+    expect(months.getByText(/ : 0\sh faites, 12\sh prévues$/)).toBeDefined();
+    // Only the months that have contracts lead to the list.
+    const month = dayFromNow(60).slice(0, 7);
+    const links = months.getAllByRole('link');
+    expect(links).toHaveLength(2);
+    expect(links[1]?.getAttribute('href')).toMatch(
+      new RegExp(`^/contrats\\?du=${month}-01&au=${month}-(28|29|30|31)$`),
+    );
+
+    expect(screen.getAllByText(/titre indicatif, non validé/)).toHaveLength(1);
+    await userEvent.click(screen.getByRole('link', { name: 'Voir le détail du calcul' }));
+    const drawer = within(await screen.findByRole('dialog', { name: 'Détail du calcul' }));
+    const detail = within(drawer.getByRole('list', { name: 'Détail des heures' }));
+    expect(detail.getAllByRole('listitem')).toHaveLength(3);
+    expect(drawer.getByText(/titre indicatif, non validé/)).toBeDefined();
+    await userEvent.click(drawer.getByRole('button', { name: 'Fermer' }));
+    await waitForDrawerToClose();
+  });
+
+  it('lists what is to do and the next dates', async () => {
+    answers['GET /api/employers'] = () =>
+      Response.json([{ id: 'a', name: 'Théâtre', siret: null }]);
+    const pending = { ...cachets('b', dayFromNow(60), 1), status: 'pending' };
+    answers['GET /api/contracts'] = () =>
+      Response.json([cachets('c', dayFromNow(70), 1), pending, cachets('a', dayFromNow(-60), 2)]);
+    renderApp();
+    const todo = within(await screen.findByRole('region', { name: 'À faire' }));
+    const links = todo.getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/contrats/droits',
+      '/contrats/paiements',
+      '/contrats?statut=pending',
+    ]);
+    expect(links[1]?.textContent).toContain('2 dates passées, 1 employeur');
+    expect(links[2]?.textContent).toContain('1 contrat à signer Théâtre');
+    const upcoming = within(screen.getByRole('list', { name: 'Prochaines dates' }));
+    const dates = upcoming.getAllByRole('link');
+    expect(dates.map((link) => link.getAttribute('href'))).toEqual(['/contrats/b', '/contrats/c']);
+    expect(dates[0]?.textContent).toContain('En attente de signature');
+    expect(dates[1]?.textContent).not.toContain('En attente de signature');
   });
 
   const withTechnician = (hours: number) => () => {
@@ -2386,15 +2424,15 @@ describe('dashboard', () => {
   it('shows both annexes when the planned dates change it', async () => {
     answers['GET /api/contracts'] = withTechnician(20);
     renderApp();
-    expect(await screen.findByText('Annexe 10 (artistes)')).toBeDefined();
-    expect(screen.getByText('Annexe 8 (techniciens)')).toBeDefined();
+    expect(await screen.findByText('annexe 10', { selector: 'strong' })).toBeDefined();
+    expect(screen.getByText('annexe 8', { selector: 'strong' })).toBeDefined();
   });
 
   it('reports a tie between the annexes', async () => {
     answers['GET /api/contracts'] = withTechnician(12);
     renderApp();
-    expect(await screen.findByText('Égalité')).toBeDefined();
-    expect(screen.queryByText('Annexe 8 (techniciens)')).toBeNull();
+    expect(await screen.findByText('égalité', { selector: 'strong' })).toBeDefined();
+    expect(screen.queryByText('annexe 8', { selector: 'strong' })).toBeNull();
   });
 
   it('saves the progress as an image, or explains the failure', async () => {
@@ -2402,7 +2440,8 @@ describe('dashboard', () => {
     vi.mocked(drawProgress).mockRejectedValueOnce(new Error('No canvas'));
     vi.mocked(drawProgress).mockResolvedValueOnce(image);
     renderApp();
-    const save = () => act('Actions sur vos heures', 'Télécharger en image (PNG)');
+    const save = async () =>
+      userEvent.click(await screen.findByRole('button', { name: 'Télécharger en image' }));
     await save();
     expect((await screen.findByRole('alert')).textContent).toContain('image');
     expect(downloadBlob).not.toHaveBeenCalled();
@@ -2450,7 +2489,7 @@ describe('server status', () => {
 
   it('stays out of the home page', async () => {
     renderApp();
-    expect(await screen.findByText('Vos heures pour le prochain droit')).toBeDefined();
+    expect(await screen.findByText(/à trouver$/)).toBeDefined();
     expect(screen.queryByText('État du serveur')).toBeNull();
   });
 });
