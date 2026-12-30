@@ -1,10 +1,17 @@
 import type { CreditedPeriod } from '@smi/schemas';
 import { cn } from 'cn';
 import { Link } from 'react-router';
-import { contractDayColor, markColors, periodColors } from '@/components/calendar-marks';
+import {
+  contractDayColor,
+  lateDotClass,
+  markColors,
+  periodColors,
+  todayColor,
+} from '@/components/calendar-marks';
 import {
   isDone,
   listMonths,
+  listOfMonth,
   listWeeks,
   monthAddress,
   monthOf,
@@ -40,19 +47,15 @@ export function YearCalendar({
         const own = entries.filter(({ entry }) => monthOf(entry.date) === month);
         const lateCount = filterEntries(own, { state: 'late' }).length;
         const kinds = new Set(
-          periods
-            .filter(
-              ({ startDate, endDate }) => monthOf(startDate) <= month && monthOf(endDate) >= month,
-            )
-            .map(({ kind }) => periodKindLabels[kind]),
+          listOfMonth(periods, month).map(({ kind }) => periodKindLabels[kind]),
         );
         return (
           <li key={month}>
             <Link
               to={monthAddress(month)}
-              className="flex h-full flex-col gap-2 rounded-lg border p-2 outline-none hover:border-ring focus-visible:ring-[3px] focus-visible:ring-ring sm:p-3"
+              className="flex h-full flex-col gap-2 rounded-xl border bg-card p-2 outline-none hover:border-ring focus-visible:ring-[3px] focus-visible:ring-ring sm:p-3"
             >
-              <span className="text-sm font-medium first-letter:uppercase">
+              <span className="font-heading text-base leading-tight font-bold first-letter:uppercase">
                 {formatMonth(month)}
               </span>
               <span aria-hidden="true" className="grid grid-cols-7 gap-px">
@@ -106,12 +109,12 @@ function SmallDay({ date, dayOf, today }: SmallDayProps) {
             ? periodColors(kind, done)
             : otherContracts.length > 0 && contractDayColor,
         isAnniversary && 'ring-2 ring-primary',
-        date === today && 'font-bold underline underline-offset-2',
+        date === today && todayColor,
       )}
     >
       {Number(date.slice(8))}
       {entries.some(({ state }) => state === 'late') && (
-        <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-destructive" />
+        <span className={cn(lateDotClass, '-top-0.5 -right-0.5 size-1.5')} />
       )}
     </span>
   );

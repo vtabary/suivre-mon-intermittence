@@ -45,6 +45,8 @@
   --annex8: #2b7787;
   --annex8-text: #2b7787;
   --annex8-soft: #9cc3cc;
+  --absence: #935400;
+  --absence-foreground: #ffffff;
   /* Large colored panel, with the gauge. */
   --panel: #005161;
   --panel-foreground: #d3e6ea;
@@ -95,6 +97,8 @@
   --annex8: #2b7787;
   --annex8-text: #66c0d2;
   --annex8-soft: #64b2c2;
+  --absence: #f7ad30;
+  --absence-foreground: #311d03;
   --panel: #092f39;
   --panel-foreground: #b3c9ce;
   --panel-border: #5e8894;
@@ -149,6 +153,8 @@
   --color-annex8: var(--annex8);
   --color-annex8-text: var(--annex8-text);
   --color-annex8-soft: var(--annex8-soft);
+  --color-absence: var(--absence);
+  --color-absence-foreground: var(--absence-foreground);
   --color-panel: var(--panel);
   --color-panel-foreground: var(--panel-foreground);
   --color-panel-border: var(--panel-border);

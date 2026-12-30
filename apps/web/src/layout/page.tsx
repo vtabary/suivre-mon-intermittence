@@ -12,11 +12,13 @@ interface PageProps {
   showBrand?: boolean;
   /** Shown beside the title of a large screen. */
   detail?: string;
+  /** Same place, for what changes the page. A phone shows it in the content instead. */
+  actions?: ReactNode;
   children: ReactNode;
 }
 
 /** Common frame of every page: title of the browser tab, and heading. */
-export function Page({ title, showBrand = false, detail, children }: PageProps) {
+export function Page({ title, showBrand = false, detail, actions, children }: PageProps) {
   const isWide = useWideScreen();
   const hasBrand = showBrand && !isWide;
   return (
@@ -43,6 +45,7 @@ export function Page({ title, showBrand = false, detail, children }: PageProps) 
         {isWide && detail !== undefined && (
           <p className="text-[0.9375rem] text-muted-foreground first-letter:uppercase">{detail}</p>
         )}
+        {isWide && actions}
         {!isWide && <MenuLink isOnPanel={hasBrand} />}
       </header>
       {children}

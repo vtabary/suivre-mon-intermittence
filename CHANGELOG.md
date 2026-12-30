@@ -9,6 +9,7 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 - Sur téléphone, « Paiements » est dans la barre du bas, et l'avatar ouvre un menu avec les droits, les absences, les employeurs et les réglages.
 - L'apparence claire ou sombre se choisit aussi depuis le menu, sans passer par les réglages.
 - L'accueil est refait : la jauge dans un grand panneau de couleur, ce qu'il y a à faire (droit à saisir, paiements à réclamer, contrats à signer), les prochaines dates et les heures de chaque mois, avec un lien vers les contrats du mois. Le détail du calcul s'ouvre dans un tiroir.
+- Le calendrier est refait : une barre relie les jours d'un même contrat, avec l'employeur et les cachets ou les heures. « Dates du mois » liste les contrats, les absences et les formations du mois. Un point rouge signale une date qui reste à payer.
 
 ## [0.2.0] - 2026-12-29
 

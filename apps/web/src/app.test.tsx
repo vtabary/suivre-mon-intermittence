@@ -1324,6 +1324,20 @@ describe('contracts', () => {
       expect(screen.getAllByRole('link', { name: /, date anniversaire$/ })).toHaveLength(1);
     });
 
+    it('lists the contracts of the month, and says which ones are not signed', async () => {
+      const pending = { ...spread, id: 'c3', status: 'pending', label: 'Phèdre' };
+      const later = { ...spread, id: 'c4', startDate: '2026-07-01', endDate: '2026-07-01' };
+      answers['GET /api/contracts'] = () => Response.json([later, pending, spread]);
+      renderApp('/calendrier?mois=2026-06');
+      const list = within(await screen.findByRole('list', { name: 'Dates du mois' }));
+      const [first, second, ...others] = list.getAllByRole('link');
+      expect(others).toHaveLength(0);
+      expect(first?.textContent).toContain('Phèdre');
+      expect(first?.textContent).toContain('En attente de signature');
+      expect(second?.textContent).toContain('À payer');
+      expect(second?.getAttribute('href')).toBe('/calendrier/contrats/c1?mois=2026-06');
+    });
+
     it('shows the days of a contract that have no date', async () => {
       renderApp('/calendrier?mois=2026-06');
       await userEvent.click(

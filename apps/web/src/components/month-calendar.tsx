@@ -1,15 +1,10 @@
 import type { Contract } from '@smi/schemas';
 import { cn } from 'cn';
 import { PencilIcon, PlusIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ButtonLink } from '@/components/button-link';
-import {
-  AnniversaryMark,
-  contractDayColor,
-  EntryMark,
-  PeriodMark,
-} from '@/components/calendar-marks';
+import { lateDotClass, markColors, periodColors, todayColor } from '@/components/calendar-marks';
 import { AnnexeBadge, PaymentBadge } from '@/components/contract-badges';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,22 +19,23 @@ import {
 } from '@/components/ui/dialog';
 import {
   contractAddress,
-  isDone,
+  listBars,
   listWeeks,
   monthOf,
   newContractAddress,
   periodAddress,
   type CalendarDay,
+  type WeekBar,
 } from '@/lib/calendar';
-import { annexeLabels, shownStatus, statusLabels, summarize } from '@/lib/contracts';
+import { annexeLabels, shownStatus, statusLabels, summarize, summarizeWork } from '@/lib/contracts';
 import { periodKindLabels } from '@/lib/credited-periods';
 import { formatDay, formatPeriod, writeDate } from '@/lib/date';
 import { formatDecimal } from '@/lib/number';
 import { plural } from '@/lib/payments';
 
 const weekdays = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-/** The other entries and periods of a day are only counted. */
-const maxMarks = 3;
+/** The other contracts and periods of a day are only counted. */
+const maxLanes = 3;
 
 interface CalendarProps {
   dayOf: (date: string) => CalendarDay;
@@ -67,23 +63,17 @@ export function MonthCalendar({ month, labelledBy, ...props }: MonthCalendarProp
               role="columnheader"
               scope="col"
               abbr={weekday}
-              className="flex h-8 items-center justify-center text-xs font-normal text-muted-foreground"
+              className="pb-2 text-center text-[0.8125rem] font-normal text-muted-foreground sm:px-2.5 sm:text-left"
             >
-              {weekday.slice(0, 3)}.
+              <span className="uppercase sm:hidden">{weekday.slice(0, 1)}</span>
+              <span className="max-sm:hidden">{weekday.slice(0, 3)}.</span>
             </th>
           ))}
         </tr>
       </thead>
-      <tbody role="rowgroup" className="block border-r border-b">
+      <tbody role="rowgroup" className="block">
         {listWeeks(month).map((week, index) => (
-          <tr key={index} role="row" className={weekClass}>
-            {week.map((date, weekday) => (
-              // A single row and column, that the day fills.
-              <td key={weekday} role="cell" className="grid min-w-0 border-t border-l">
-                {date !== undefined && <Day date={date} {...props} />}
-              </td>
-            ))}
-          </tr>
+          <Week key={index} week={week} {...props} />
         ))}
       </tbody>
     </table>
@@ -92,8 +82,102 @@ export function MonthCalendar({ month, labelledBy, ...props }: MonthCalendarProp
 
 const weekClass = 'grid grid-cols-7';
 
+/** Height of the numbers and of a bar, that the days leave room for. */
+const sizeClass =
+  '[--day:3.625rem] [--head:2.375rem] [--lane:0.9375rem] sm:[--day:6.75rem] sm:[--head:2.75rem] sm:[--lane:2.125rem]';
+
+function Week({ week, ...props }: CalendarProps & { week: (string | undefined)[] }) {
+  const { dayOf, nameOf, today } = props;
+  const bars = listBars(week, dayOf, today);
+  const shown = bars.filter(({ lane }) => lane < maxLanes);
+  const lanes = Math.max(0, ...bars.map(({ lane }) => Math.min(lane, maxLanes) + 1));
+  const isCovering = (index: number) => (bar: WeekBar) =>
+    bar.start <= index && bar.start + bar.span > index;
+  return (
+    <tr role="row" className={cn(weekClass, sizeClass)}>
+      {week.map((date, index) => (
+        // A single row and column, that the day fills. The bars lie over the days, which take the
+        // clicks.
+        <td
+          key={index}
+          role="cell"
+          className={cn('relative grid min-w-0 border-t', index > 4 && date && 'bg-weekend')}
+          style={{
+            minHeight: `max(var(--day), calc(var(--head) + ${String(lanes)} * var(--lane) + 0.25rem))`,
+          }}
+        >
+          {date !== undefined && <Day date={date} {...props} />}
+          {shown
+            .filter(({ start }) => start === index)
+            .map((bar) => (
+              <Bar key={bar.key} bar={bar} nameOf={nameOf} />
+            ))}
+          <HiddenCount
+            count={bars.filter(({ lane }) => lane >= maxLanes).filter(isCovering(index)).length}
+          />
+        </td>
+      ))}
+    </tr>
+  );
+}
+
+const barClass =
+  'pointer-events-none absolute left-0.5 z-1 flex w-[calc(var(--span)*100%-0.25rem)] sm:left-1.25 sm:w-[calc(var(--span)*100%-0.625rem)]';
+
+/** The days below describe the same to screen readers. */
+function Bar({ bar, nameOf }: { bar: WeekBar; nameOf: CalendarProps['nameOf'] }) {
+  const { lane, span, done, source, entries } = bar;
+  const isPeriod = 'kind' in source;
+  const isEmpty = !isPeriod && entries.length === 0;
+  const text = isPeriod
+    ? periodKindLabels[source.kind]
+    : `${nameOf(source.employerId)}, ${summarizeWork(entries.map(({ entry }) => entry))}`;
+  return (
+    <span
+      aria-hidden="true"
+      data-slot="calendar-bar"
+      className={cn(barClass, 'h-3 items-center sm:h-7.5')}
+      style={
+        {
+          '--span': span,
+          top: `calc(var(--head) + ${String(lane)} * var(--lane))`,
+        } as CSSProperties
+      }
+    >
+      {isEmpty ? (
+        <span
+          className={cn('h-0.75 w-full rounded-full border-none', markColors(source.annexe, true))}
+        />
+      ) : (
+        <span
+          className={cn(
+            'h-full w-full rounded-sm sm:rounded-md sm:px-2 sm:text-[0.8125rem] sm:leading-6.5 sm:font-medium',
+            isPeriod ? periodColors(source.kind, done) : markColors(source.annexe, done),
+            'border-2',
+          )}
+        >
+          <span className="block truncate max-sm:hidden">{text}</span>
+        </span>
+      )}
+    </span>
+  );
+}
+
+function HiddenCount({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 text-center text-xs leading-none text-muted-foreground sm:px-2.5 sm:text-left"
+      style={{ top: `calc(var(--head) + ${String(maxLanes)} * var(--lane))` }}
+    >
+      +{count}
+    </span>
+  );
+}
+
 const dayClass =
-  'flex min-h-18 min-w-0 flex-col gap-0.5 p-0.5 max-[359px]:px-px text-left outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset sm:min-h-24 sm:p-1';
+  'flex min-w-0 items-start justify-center gap-1.5 py-1.25 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset sm:justify-start sm:px-1.5 sm:py-2';
 
 function Day({ date, ...props }: CalendarProps & { date: string }) {
   const { dayOf, nameOf, today } = props;
@@ -104,12 +188,24 @@ function Day({ date, ...props }: CalendarProps & { date: string }) {
   const number = (
     <span
       className={cn(
-        'flex size-6 items-center justify-center self-center rounded-full text-xs sm:self-start',
-        isToday && 'bg-primary font-bold text-primary-foreground',
+        'relative flex size-7 shrink-0 items-center justify-center rounded-full text-[0.9375rem] font-medium',
+        isToday && todayColor,
+        isAnniversary && 'ring-2 ring-primary',
       )}
     >
       {Number(date.slice(8))}
+      {entries.some(({ state }) => state === 'late') && (
+        <span className={cn(lateDotClass, 'top-0 right-0 size-2')} />
+      )}
     </span>
+  );
+  const content = (
+    <>
+      {number}
+      {isAnniversary && (
+        <span className="min-w-0 truncate text-xs leading-7 font-medium max-sm:hidden">Anniv.</span>
+      )}
+    </>
   );
   const current = isToday ? { 'aria-current': 'date' as const } : {};
 
@@ -122,8 +218,7 @@ function Day({ date, ...props }: CalendarProps & { date: string }) {
         className={dayClass}
         {...current}
       >
-        {number}
-        {isAnniversary && <AnniversaryMark />}
+        {content}
       </Link>
     );
   }
@@ -140,35 +235,10 @@ function Day({ date, ...props }: CalendarProps & { date: string }) {
     ...otherContracts.map(({ employerId }) => `en contrat, ${nameOf(employerId)}`),
     ...periods.map(({ kind }) => periodKindLabels[kind]),
   ].join(' ; ');
-  const done = isDone(date, today);
-  const marks = [
-    ...entries.map(({ entry, contract, state }) => (
-      <EntryMark
-        key={entry.id}
-        annexe={contract.annexe}
-        done={done}
-        payment={state}
-        name={nameOf(contract.employerId)}
-      />
-    )),
-    ...periods.map(({ id, kind }) => <PeriodMark key={id} kind={kind} done={done} />),
-  ];
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        aria-label={description}
-        className={cn(
-          dayClass,
-          entries.length === 0 && otherContracts.length > 0 && contractDayColor,
-        )}
-        {...current}
-      >
-        {number}
-        {isAnniversary && <AnniversaryMark />}
-        {marks.slice(0, maxMarks)}
-        {marks.length > maxMarks && (
-          <span className="text-center text-xs sm:text-left">+{marks.length - maxMarks}</span>
-        )}
+      <DialogTrigger aria-label={description} className={dayClass} {...current}>
+        {content}
       </DialogTrigger>
       <DialogContent>
         <DayDetail

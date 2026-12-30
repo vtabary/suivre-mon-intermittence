@@ -134,3 +134,86 @@ export function indexDays(
 
 /** Like a contract, a date is only done once the day is over. */
 export const isDone = (date: string, today: string) => date < today;
+
+/** Days in a row of a week that look the same, and belong to one contract or to one period. */
+export interface WeekBar {
+  key: string;
+  /** Row of the bar below the numbers of the days, from 0. */
+  lane: number;
+  /** Position of the first day in the week, from 0. */
+  start: number;
+  /** Number of days. */
+  span: number;
+  done: boolean;
+  source: Contract | CreditedPeriod;
+  /** Empty on the days of a contract that have no entry, and for a period. */
+  entries: ContractEntry[];
+}
+
+/** Lays out what a week contains. What overlaps goes on separate lanes. */
+export function listBars(
+  week: (string | undefined)[],
+  dayOf: (date: string) => CalendarDay,
+  today: string,
+): WeekBar[] {
+  const rows = new Map<string, WeekBar[]>();
+  /** First day that is free on each lane. */
+  const lanes: number[] = [];
+  const add = (
+    source: WeekBar['source'],
+    entries: ContractEntry[],
+    start: number,
+    date: string,
+  ) => {
+    let row = rows.get(source.id);
+    if (!row) {
+      row = [];
+      rows.set(source.id, row);
+    }
+    const done = isDone(date, today);
+    const last = row.at(-1);
+    if (last?.done === done && last.entries.length > 0 === entries.length > 0) {
+      last.span += 1;
+      last.entries.push(...entries);
+    } else {
+      const free = lanes.findIndex((end) => end <= start);
+      const lane = last?.lane ?? (free === -1 ? lanes.length : free);
+      row.push({
+        key: `${source.id}-${String(start)}`,
+        lane,
+        start,
+        span: 1,
+        done,
+        source,
+        entries,
+      });
+    }
+    const { lane } = row.at(-1) ?? { lane: 0 };
+    lanes[lane] = start + 1;
+  };
+  week.forEach((date, index) => {
+    if (date === undefined) return;
+    const { entries, otherContracts, periods } = dayOf(date);
+    const own = [
+      ...Map.groupBy(entries, ({ contract }) => contract).entries(),
+      ...[...otherContracts, ...periods].map((source) => [source, []] as const),
+    ];
+    // What goes on keeps its lane: it comes before what starts.
+    own
+      .sort(([a], [b]) => Number(rows.has(b.id)) - Number(rows.has(a.id)))
+      .forEach(([source, found]) => {
+        add(source, [...found], index, date);
+      });
+  });
+  return [...rows.values()].flat();
+}
+
+/** Contracts and periods that have at least one day in a month, the first to start first. */
+export function listOfMonth<T extends { startDate: string; endDate: string }>(
+  items: T[],
+  month: string,
+): T[] {
+  return items
+    .filter(({ startDate, endDate }) => monthOf(startDate) <= month && monthOf(endDate) >= month)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+}

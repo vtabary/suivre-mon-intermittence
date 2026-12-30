@@ -1,151 +1,79 @@
 import type { Annexe, CreditedPeriodKind } from '@smi/schemas';
 import { cn } from 'cn';
-import { CircleAlertIcon, CircleCheckIcon, CircleIcon, FlagIcon } from 'lucide-react';
-import { annexeColors } from '@/components/contract-badges';
-import { annexeLabels } from '@/lib/contracts';
-import { periodKindLabels } from '@/lib/credited-periods';
-import type { PaymentState } from '@/lib/payments';
+import type { ReactNode } from 'react';
 
-const shortAnnexes: Record<Annexe, string> = {
-  '10': 'A10',
-  '8': 'A8',
-  teaching: 'Ens',
-  general: 'Gén',
+const annexeFills: Record<Annexe, string> = {
+  '10': 'border-annex10 bg-annex10 text-white',
+  '8': 'border-annex8 bg-annex8 text-white',
+  teaching: 'border-soft-foreground bg-soft-foreground text-background',
+  general: 'border-soft-foreground bg-soft-foreground text-background',
 };
-
-const shortKinds: Record<CreditedPeriodKind, string> = {
-  sickness: 'Mal',
-  contractSickness: 'Mal',
-  maternity: 'Mat',
-  adoption: 'Ado',
-  workAccident: 'AT',
-  longTermIllness: 'ALD',
-  training: 'For',
+/** On the background of the page, once the fill is gone. */
+const annexeTexts: Record<Annexe, string> = {
+  '10': 'text-annex10-text',
+  '8': 'text-annex8-text',
+  teaching: 'text-soft-foreground',
+  general: 'text-soft-foreground',
 };
-
-const absenceColor = 'bg-warning text-warning-foreground';
-const trainingColor = 'bg-teal-100 text-teal-900 dark:bg-teal-900 dark:text-teal-100';
 
 /** Filled once the day is over, only outlined until then. */
-const fillColors = (color: string, done: boolean) =>
-  cn(
-    'border bg-secondary text-secondary-foreground',
-    color,
-    done ? 'border-transparent' : 'border-dashed border-current bg-transparent dark:bg-transparent',
-  );
+const fillColors = (fill: string, text: string, done: boolean) =>
+  cn('border', fill, !done && ['border-dashed bg-card', text]);
 
-export const markColors = (annexe: Annexe, done: boolean) => fillColors(annexeColors[annexe], done);
+export const markColors = (annexe: Annexe, done: boolean) =>
+  fillColors(annexeFills[annexe], annexeTexts[annexe], done);
+
 export const periodColors = (kind: CreditedPeriodKind, done: boolean) =>
-  fillColors(kind === 'training' ? trainingColor : absenceColor, done);
+  kind === 'training'
+    ? fillColors('border-success bg-success text-background', 'text-success', done)
+    : fillColors('border-absence bg-absence text-absence-foreground', 'text-absence', done);
 
-const markClass =
-  'flex min-w-0 items-center justify-center gap-0.5 rounded-sm px-0.5 text-[0.6875rem] leading-4 font-medium max-[359px]:gap-px max-[359px]:px-0 max-[359px]:text-[0.625rem] sm:justify-start sm:gap-1 sm:px-1 sm:text-xs';
+/** Day of a contract without any entry, in the view of the year. */
+export const contractDayColor = 'bg-accent';
 
-const paymentIcons = {
-  paid: [CircleCheckIcon, 'text-success'],
-  late: [CircleAlertIcon, 'text-destructive'],
-  upcoming: [CircleIcon, ''],
-} as const satisfies Record<PaymentState, unknown>;
+export const todayColor = 'bg-panel-accent font-bold text-panel-accent-foreground';
 
-export function PaymentIcon({ state }: { state: PaymentState }) {
-  const [Icon, color] = paymentIcons[state];
-  return <Icon aria-hidden="true" className={cn('size-3 shrink-0 max-[359px]:size-2.5', color)} />;
-}
+/** On a corner of a day whose contract is over without being paid. */
+export const lateDotClass = 'absolute rounded-full bg-danger';
 
-interface EntryMarkProps {
-  annexe: Annexe;
-  done: boolean;
-  payment?: PaymentState;
-  /** Only shown where there is enough room for it. */
-  name?: string;
-}
-
-/** Entry in a day of the calendar. The day itself describes it to screen readers. */
-export function EntryMark({ annexe, done, payment, name }: EntryMarkProps) {
-  return (
-    <span className={cn(markClass, markColors(annexe, done))}>
-      {payment && <PaymentIcon state={payment} />}
-      <span className="shrink-0">{shortAnnexes[annexe]}</span>
-      {name !== undefined && <span className="hidden truncate font-normal sm:inline">{name}</span>}
-    </span>
-  );
-}
-
-/** Absence or training in a day of the calendar. Its whole name needs more room. */
-export function PeriodMark({ kind, done }: { kind: CreditedPeriodKind; done: boolean }) {
-  return (
-    <span className={cn(markClass, periodColors(kind, done))}>
-      <span className="sm:hidden">{shortKinds[kind]}</span>
-      <span className="hidden truncate sm:inline">{periodKindLabels[kind]}</span>
-    </span>
-  );
-}
-
-/** Last day of the latest rights. */
-export function AnniversaryMark() {
-  return (
-    <span className={cn(markClass, 'bg-primary text-primary-foreground')}>
-      <FlagIcon aria-hidden="true" className="size-3 shrink-0" />
-      <span className="hidden truncate sm:inline">Anniv.</span>
-    </span>
-  );
-}
-
-/** Day of a contract without any entry. */
-export const contractDayColor = 'bg-muted';
-
-const paymentLabels: [PaymentState, string][] = [
-  ['paid', 'Payée'],
-  ['late', 'À payer, contrat passé'],
-  ['upcoming', 'À payer, contrat en cours ou à venir'],
-];
+const swatchClass = 'h-3.5 w-6.5 shrink-0 rounded-sm border-2';
 
 /** Explains the marks of the month. */
 export function CalendarLegend() {
+  const items: [string, ReactNode][] = [
+    ['Annexe 10', <Swatch className={markColors('10', true)} />],
+    ['Annexe 8', <Swatch className={markColors('8', true)} />],
+    ['Enseignement ou régime général', <Swatch className={markColors('general', true)} />],
+    ['Absence', <Swatch className={periodColors('sickness', true)} />],
+    ['Formation', <Swatch className={periodColors('training', true)} />],
+    ['En pointillés : aujourd’hui ou à venir', <Swatch className={markColors('10', false)} />],
+    [
+      'Trait fin : jour d’un contrat, sans date saisie',
+      <span className="h-0.75 w-6.5 shrink-0 rounded-full bg-annex10" />,
+    ],
+    ['Reste à payer, contrat passé', <span className="size-2 shrink-0 rounded-full bg-danger" />],
+    [
+      'Date anniversaire du dernier droit saisi',
+      <span className="size-4 shrink-0 rounded-full ring-2 ring-primary ring-inset" />,
+    ],
+  ];
   return (
     <ul
       aria-label="Légende"
-      className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground [&>li]:flex [&>li]:items-center [&>li]:gap-1.5"
+      className="flex flex-wrap gap-x-5 gap-y-2 text-[0.8125rem] text-muted-foreground"
     >
-      {(['10', '8', 'teaching', 'general'] as const).map((annexe) => (
-        <li key={annexe}>
-          <EntryMark annexe={annexe} done />
-          {annexeLabels[annexe]}
-        </li>
-      ))}
-      {(['maternity', 'training'] as const).map((kind) => (
-        <li key={kind}>
-          <span aria-hidden="true" className={cn('h-4 w-6 rounded-sm', periodColors(kind, true))} />
-          {kind === 'training' ? 'Formation' : 'Absence'}
-        </li>
-      ))}
-      <li>
-        <span aria-hidden="true" className="h-4 w-6 rounded-sm bg-muted-foreground/40" />
-        Date passée
-      </li>
-      <li>
-        <span
-          aria-hidden="true"
-          className="h-4 w-6 rounded-sm border border-dashed border-current"
-        />
-        Aujourd’hui ou à venir
-      </li>
-      {paymentLabels.map(([state, label]) => (
-        <li key={state}>
-          <PaymentIcon state={state} />
+      {items.map(([label, mark]) => (
+        <li key={label} className="flex items-center gap-2">
+          <span aria-hidden="true" className="flex">
+            {mark}
+          </span>
           {label}
         </li>
       ))}
-      <li>
-        <span aria-hidden="true" className="rounded-sm bg-primary p-0.5 text-primary-foreground">
-          <FlagIcon className="size-3" />
-        </span>
-        Date anniversaire du dernier droit saisi
-      </li>
-      <li>
-        <span aria-hidden="true" className={cn('h-4 w-6 rounded-sm border', contractDayColor)} />
-        Jour d’un contrat, sans date saisie
-      </li>
     </ul>
   );
 }
+
+const Swatch = ({ className }: { className: string }) => (
+  <span className={cn(swatchClass, className, 'border-2')} />
+);
