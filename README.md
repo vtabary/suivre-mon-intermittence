@@ -5,6 +5,12 @@
 
 # Suivre mon intermittence
 
+[![Dernière version](https://img.shields.io/github/v/release/vtabary/suivre-mon-intermittence?label=version)](https://github.com/vtabary/suivre-mon-intermittence/releases/latest)
+[![CI](https://github.com/vtabary/suivre-mon-intermittence/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vtabary/suivre-mon-intermittence/actions/workflows/ci.yml?query=branch%3Amain)
+[![Image Docker](https://img.shields.io/badge/docker-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white)](https://github.com/vtabary/suivre-mon-intermittence/pkgs/container/suivre-mon-intermittence)
+[![Licence](https://img.shields.io/github/license/vtabary/suivre-mon-intermittence?label=licence)](LICENSE)
+[![Documentation](https://img.shields.io/badge/documentation-en%20ligne-blue)](https://suivre-mon-intermittence.fr/docs/)
+
 > [!WARNING]
 > **L'application est encore en cours de développement.** Elle est utilisable, mais des fonctions manquent, d'autres peuvent changer, et des erreurs sont possibles. Garder une copie de ses contrats ailleurs.
 

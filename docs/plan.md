@@ -219,9 +219,7 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Séparer la page d'administration en plusieurs pages
 - Ajouter la possibilité de traduire l'interface
 - Proposer l'utilisation d'un service communautaire pour proposer des traductions
-- Utiliser la favicon pour afficher un indicateur de l'avancement des cachets (rouge: très en retard, orange: attention, vert: ok ou en avance). On peut aussi utiliser le pourcentage d'avancement dans le logo du favicon
 - Permettre de changer le rôle d'un membre depuis la page d'administration (member -> admin, admin -> member)
-- Afficher le nombre de contrats cumulé par employeurs et le nombre de contrats depuis le renouvellement de l'allocation
 - Pagination ou liste infinie sur les listes (employeurs, contrats, utilisateurs, ...)
 - Filtre de la liste des employeurs
 - Filtre de la liste des utilisateurs
@@ -230,7 +228,6 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Ajouter un avertissement si les artistes dépassent 28 cachets par mois, et les techniciens 208h
 - Estimer et afficher le coût employeur estimé après saisie du brut, ainsi que le net
 - Ajouter des écrans de configuration lors du premier accès (identifiants bdd, smtp, compte administrateur)
-- Ajouter un accès rapide aux dates et un rappel avec un calendrier présent dans le menu (ex: https://ui.shadcn.com/blocks/sidebar#sidebar-12)
 - Ajouter la possibilité de créer une absence ou une formation depuis le calendrier au même titre qu'un contrat
 - Ajouter la possibilité d'indiquer qu'il n'y a pas d'intermittence avant, et qu'on est au chomage, pour permettre une aide à la décision sur la date de demande d'intermittence
 - Pouvoir changer son adresse email
