@@ -12,6 +12,7 @@ const app = buildApp({
   secret: loadSecret(config.secretPath),
   webFolder: config.webFolder,
   trustedProxies: config.trustedProxies,
+  hsts: config.hsts,
   oidc: config.oidc,
   passkeys: config.passkeys,
   email: config.email,

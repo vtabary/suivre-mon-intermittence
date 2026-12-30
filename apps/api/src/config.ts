@@ -31,6 +31,8 @@ const environmentSchema = z.object({
         .filter((address) => address !== ''),
     )
     .pipe(z.array(z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]))),
+  // On unless the host opts out.
+  HSTS: optional(z.stringbool()),
   PUBLIC_URL: optional(
     httpUrl
       .refine((value) => {
@@ -62,6 +64,8 @@ export interface Config {
   secretPath: string;
   webFolder: string | undefined;
   trustedProxies: string[];
+  /** Whether browsers that came over HTTPS are told to keep using it. */
+  hsts: boolean;
   /** Undefined when nobody signs in with OpenID Connect. */
   oidc: OidcConfig | undefined;
   /** Undefined when the public address is missing or does not allow passkeys. */
@@ -128,7 +132,8 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
   if (!result.success) {
     throw new Error(`Invalid configuration:\n${z.prettifyError(result.error)}`);
   }
-  const { HOST, PORT, DATA_DIR, DATABASE_URL, WEB_DIR, TRUSTED_PROXIES, LOG_LEVEL } = result.data;
+  const { HOST, PORT, DATA_DIR, DATABASE_URL, WEB_DIR, TRUSTED_PROXIES, HSTS, LOG_LEVEL } =
+    result.data;
   return {
     host: HOST,
     port: PORT,
@@ -137,6 +142,7 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
     secretPath: resolve(DATA_DIR, 'auth-secret'),
     webFolder: WEB_DIR === undefined ? undefined : resolve(WEB_DIR),
     trustedProxies: TRUSTED_PROXIES,
+    hsts: HSTS ?? true,
     oidc: readOidc(result.data),
     passkeys: readPasskeys(result.data.PUBLIC_URL),
     email: readEmail(result.data),

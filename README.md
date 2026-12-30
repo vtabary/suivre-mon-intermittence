@@ -168,6 +168,7 @@ Hors Docker, le serveur se règle par variables d'environnement, toutes facultat
 | `DATA_DIR` | `data` | dossier de la base SQLite et de la clé `auth-secret` ; un chemin relatif part du dossier de lancement, soit `apps/api/data` avec les commandes ci-dessus |
 | `WEB_DIR` | aucun | dossier de l'interface compilée à distribuer ; sans lui, le serveur ne fournit que l'API |
 | `TRUSTED_PROXIES` | aucun | adresses IP ou plages CIDR des proxys dont les en-têtes `X-Forwarded-*` sont pris en compte, séparées par des virgules |
+| `HSTS` | `true` | envoi de `Strict-Transport-Security` (30 jours, sans les sous-domaines) aux requêtes arrivées en HTTPS ; `false` pour ne pas l'envoyer |
 | `PUBLIC_URL` | aucun | adresse de l'application dans le navigateur, sans chemin ; obligatoire avec OIDC, SMTP et les passkeys ; en développement, `http://127.0.0.1:5173`, ou `http://localhost:5173` pour essayer les passkeys |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | aucun | fournisseur d'identité ; à renseigner tous les trois |
 | `OIDC_LABEL` | `OpenID` | nom du fournisseur affiché sur les boutons |
@@ -196,6 +197,8 @@ PUBLIC_URL=http://127.0.0.1:5173 SMTP_HOST=127.0.0.1 SMTP_PORT=1025 SMTP_SECURIT
 ```
 
 Toute route sous `/api` exige une session, sauf si elle est déclarée avec `config: { public: true }`. Celles sous `/api/admin` et `/api/auth/admin` sont réservées à l'administrateur. Les requêtes de modification venant d'un autre site sont refusées.
+
+Les en-têtes de sécurité sont dans `apps/api/src/security-headers.ts`. La `Content-Security-Policy` n'autorise que les fichiers de l'application : un script écrit dans la page ou venant d'un autre site est bloqué, et un test de bout en bout échoue si une page tente ce qu'elle interdit. Elle ne s'applique pas avec `pnpm serve`, où Vite sert l'interface.
 
 Les données personnelles portent l'identifiant de leur compte (`user_id`). Les dépôts, dans `apps/api/src/repositories`, l'exigent en paramètre, et l'élément d'un autre compte répond 404, comme s'il n'existait pas. Chaque route de ce type a un test d'isolation entre deux comptes. Supprimer un compte efface ses données par les clés étrangères (`onDelete: 'cascade'`) : toute nouvelle table de ce type doit en avoir une, et un test échoue si elle n'est pas remplie puis vidée.
 

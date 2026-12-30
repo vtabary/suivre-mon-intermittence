@@ -185,4 +185,18 @@ describe('behind a reverse proxy', () => {
     expect(response.cookies[0]?.secure).toBe(secure);
     await proxied.close();
   });
+
+  it.each([
+    [{ trustedProxies: ['127.0.0.1'] }, 'max-age=2592000'],
+    [{ trustedProxies: ['127.0.0.1'], hsts: false }, undefined],
+    // The application does not know that the visitor uses HTTPS.
+    [{}, undefined],
+  ])('with %o, asks browsers to keep using HTTPS: %s', async (options, expected) => {
+    const proxied = await createTestServer(options);
+    const send = (more = {}) =>
+      proxied.app.inject({ url: '/api/health', remoteAddress: '127.0.0.1', ...more });
+    expect((await send({ headers })).headers['strict-transport-security']).toBe(expected);
+    expect((await send()).headers).not.toHaveProperty('strict-transport-security');
+    await proxied.close();
+  });
 });

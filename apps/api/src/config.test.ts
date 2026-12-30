@@ -12,6 +12,7 @@ describe('loadConfig', () => {
       secretPath: resolve('data/auth-secret'),
       webFolder: undefined,
       trustedProxies: [],
+      hsts: true,
       oidc: undefined,
       passkeys: undefined,
       email: undefined,
@@ -39,6 +40,18 @@ describe('loadConfig', () => {
 
   it.each(['abc', '', '70000'])('rejects port "%s" and names the setting', (PORT) => {
     expect(() => loadConfig({ PORT })).toThrow(/PORT/);
+  });
+
+  it.each([
+    ['', true],
+    ['true', true],
+    ['false', false],
+  ])('reads HSTS "%s" as %s', (HSTS, hsts) => {
+    expect(loadConfig({ HSTS }).hsts).toBe(hsts);
+  });
+
+  it('rejects an unclear HSTS', () => {
+    expect(() => loadConfig({ HSTS: 'maybe' })).toThrow(/HSTS/);
   });
 
   it('rejects a trusted proxy that is not an address', () => {

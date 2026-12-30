@@ -31,6 +31,7 @@ import { registerLegalNoticeRoutes } from './routes/legal-notice.ts';
 import { registerPasswordResetRoutes } from './routes/password-resets.ts';
 import { registerProfileRoutes } from './routes/profile.ts';
 import { registerSettingsRoutes } from './routes/settings.ts';
+import { registerSecurityHeaders } from './security-headers.ts';
 import { registerWeb } from './web.ts';
 
 export interface AppOptions {
@@ -41,6 +42,8 @@ export interface AppOptions {
   webFolder?: string | undefined;
   /** Addresses of the reverse proxies whose `X-Forwarded-*` headers can be believed. */
   trustedProxies?: string[] | undefined;
+  /** Tells browsers that came over HTTPS to keep using it. On by default. */
+  hsts?: boolean | undefined;
   /** Provider of OpenID Connect. Without it, people only sign in with a password. */
   oidc?: OidcConfig | undefined;
   /** Address at which passkeys work. Without it, they are not offered. */
@@ -56,6 +59,7 @@ export function buildApp({
   secret,
   webFolder,
   trustedProxies = [],
+  hsts = true,
   oidc,
   passkeys,
   email: emailConfig,
@@ -89,6 +93,7 @@ export function buildApp({
   });
   if (emails) app.addHook('onClose', () => emails.close());
 
+  registerSecurityHeaders(app, { hsts });
   registerGuard(app, auth);
   registerHealthRoute(app, database);
   registerAuthRoutes(app, auth, { oidc, hasPasskeys: passkeys !== undefined });

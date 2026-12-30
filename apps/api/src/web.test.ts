@@ -66,6 +66,32 @@ describe('interface', () => {
     expect(response.statusCode).not.toBe(200);
   });
 
+  it.each([
+    '/',
+    '/reglages',
+    '/assets/index-abc123.js',
+    '/api/health',
+    '/api/profile',
+    '/api/unknown',
+  ])('protects %s with the security headers', async (url) => {
+    const { headers } = await app.inject({ url, headers: page });
+    const policy = String(headers['content-security-policy']).split(';');
+    expect(policy).toContain("default-src 'self'");
+    expect(policy).toContain("frame-ancestors 'none'");
+    expect(policy.some((rule) => rule.startsWith('script-src'))).toBe(false);
+    expect(headers).toMatchObject({
+      'x-content-type-options': 'nosniff',
+      'x-frame-options': 'DENY',
+      'referrer-policy': 'same-origin',
+    });
+  });
+
+  it('never forces HTTPS, which a local network does not have', async () => {
+    const { headers } = await app.inject({ url: '/', headers: page });
+    expect(headers['content-security-policy']).not.toContain('upgrade-insecure-requests');
+    expect(headers).not.toHaveProperty('strict-transport-security');
+  });
+
   it('keeps the API available', async () => {
     expect((await app.inject('/api/health')).statusCode).toBe(200);
   });

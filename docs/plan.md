@@ -208,10 +208,9 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 
 ## A faire plus tard
 
-- Export des utilisateurs (Nom, prénom, email)
+- Export des utilisateurs (emails)
 - Interdire la connexion par mot de passe
-- Possibilité de configurer les informations SMTP depuis la page d'administration
-- Possibilité de configurer l'intitulé du "sender" pour les emails depuis la page d'administration
+- Possibilité de configurer l'email et l'intitulé du "sender" pour les emails depuis la page d'administration
 - Envoyer des emails au contenu HTML
 - Vérifier les failles de sécurité (xss, injections sql, ...)
 - Intégrer le coverage dans le README, et ajouter une règle pour ne jamais diminuer le coverage

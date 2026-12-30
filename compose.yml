@@ -11,6 +11,7 @@ services:
     environment:
       DATABASE_URL: ${SMI_DATABASE_URL:-}
       TRUSTED_PROXIES: ${SMI_TRUSTED_PROXIES:-}
+      HSTS: ${SMI_HSTS:-}
       PUBLIC_URL: ${SMI_PUBLIC_URL:-}
       OIDC_ISSUER: ${SMI_OIDC_ISSUER:-}
       OIDC_CLIENT_ID: ${SMI_OIDC_CLIENT_ID:-}

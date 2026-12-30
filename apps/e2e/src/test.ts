@@ -1,17 +1,29 @@
 import { randomInt } from 'node:crypto';
-import { test as base, type Locator, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
 
-export { expect } from '@playwright/test';
+export { expect };
 
 /**
  * Gives an address of its own to each test, as a reverse proxy does. The server limits the attempts
  * of each address, and the tests sign in faster than people.
  */
-export const test = base.extend({
+export const test = base.extend<{ policyViolations: undefined }>({
   // eslint-disable-next-line no-empty-pattern -- Playwright requires this form.
   extraHTTPHeaders: async ({}, use) => {
     await use({ 'x-forwarded-for': `198.18.${String(randomInt(256))}.${String(randomInt(256))}` });
   },
+  /** Fails a test whose pages try something that the Content-Security-Policy refuses. */
+  policyViolations: [
+    async ({ context }, use) => {
+      const violations: string[] = [];
+      context.on('console', (message) => {
+        if (message.text().includes('Content Security Policy')) violations.push(message.text());
+      });
+      await use(undefined);
+      expect(violations).toEqual([]);
+    },
+    { auto: true },
+  ],
 });
 
 /** Chooses an action in the menu next to an item. */
@@ -43,5 +55,5 @@ export async function pick(page: Page, label: string, option: string) {
   const more = page.getByRole('button', { name: /^Afficher (les|le) / });
   while ((await chosen.count()) === 0) await more.click();
   await group.getByText(option, { exact: true }).click();
-  await base.expect(chosen).toBeChecked();
+  await expect(chosen).toBeChecked();
 }

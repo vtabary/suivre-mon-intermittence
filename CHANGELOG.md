@@ -16,6 +16,8 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 - **Les paiements se saisissent par contrat, et non plus date par date. Ceux qui étaient déjà saisis sont effacés à la mise à jour : tous les contrats redeviennent à payer, et il faut les saisir à nouveau.** Pour garder une trace des anciens, exporter les dates avant la mise à jour.
 - La page des paiements est refaite avec trois listes, « À payer », « À venir » et « Payés », groupées par employeur, avec ce que chacun doit. Tous les contrats d'un employeur se cochent d'un coup, et le total de la sélection reste visible pendant le choix. Un crayon ouvre le contrat, par exemple pour compléter son brut.
 - Les droits, les absences et les formations sont réunis dans une seule page, « Droits et absences ». Le droit en cours y montre les jours qui restent, le jour de l'examen et l'allocation, et les droits précédents sont comptés pour la clause de rattrapage. La suppression se fait depuis le crayon, avec la modification.
+- Le navigateur bloque les scripts étrangers à l'application, et aucun autre site ne peut plus l'afficher dans un cadre (iframe).
+- **Derrière un proxy HTTPS déclaré dans `SMI_TRUSTED_PROXIES`, les navigateurs refusent désormais le HTTP à l'adresse de l'application, pendant 30 jours après chaque visite.** Pour garder la possibilité de revenir au HTTP, mettre `SMI_HSTS=false` avant la mise à jour.
 - Dans un fichier à importer, « Payé le » doit être le même sur toutes les lignes d'un contrat.
 
 ## [0.2.0] - 2026-12-29
