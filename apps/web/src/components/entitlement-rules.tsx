@@ -1,0 +1,73 @@
+import {
+  CATCH_UP_HOURS,
+  CATCH_UP_OPENINGS,
+  EXTENSION_DAYS,
+  EXTENSION_HOURS,
+  REFERENCE_PERIOD_DAYS,
+  REQUIRED_HOURS,
+  trainingCap,
+} from '@smi/rules';
+import type { ReactNode } from 'react';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+
+/** Rules that decide what happens at the anniversary. Folded at first, as they never change. */
+export function EntitlementRules() {
+  return (
+    <section aria-labelledby="rules">
+      <h2 id="rules" className="mb-1.5 text-xl leading-tight font-bold">
+        Comment ça fonctionne
+      </h2>
+      <Accordion multiple>
+        <Rule title="Ouvrir un droit">
+          Il faut {REQUIRED_HOURS} h sur les {REFERENCE_PERIOD_DAYS} jours qui se terminent à la fin
+          de votre dernier contrat d’annexe 8 ou 10. Une maladie entre deux contrats allonge cette
+          période d’autant.
+        </Rule>
+        <Rule title="À la date anniversaire">
+          France Travail réexamine votre situation le lendemain. Si un contrat d’annexe 8 ou 10 est
+          en cours ce jour-là, l’examen attend le premier jour sans contrat.
+        </Rule>
+        <Rule title="Les heures ne servent qu’une fois">
+          Celles faites jusqu’à la fin de contrat retenue ne comptent plus pour le droit suivant.
+        </Rule>
+        <Rule title="S’il manque des heures">
+          La période peut s’allonger, sans remonter avant le droit précédent : {EXTENSION_HOURS} h
+          de plus sont exigées par tranche de {EXTENSION_DAYS} jours, par exemple{' '}
+          {REQUIRED_HOURS + EXTENSION_HOURS} h sur {REFERENCE_PERIOD_DAYS + EXTENSION_DAYS} jours.
+        </Rule>
+        <Rule title="La clause de rattrapage">
+          Elle peut être demandée de {CATCH_UP_HOURS} à {REQUIRED_HOURS - 1}&nbsp;h&nbsp;: vous êtes
+          indemnisé six mois au plus, le temps de compléter vos heures. Il faut aussi{' '}
+          {CATCH_UP_OPENINGS} droits ouverts, ou 2&nbsp;535&nbsp;h, en dix ans. Les formations y
+          comptent pour {trainingCap(CATCH_UP_HOURS)} h au plus, enseignement compris.
+        </Rule>
+        <Rule title="Les absences et les formations">
+          Tous les jours d’une absence comptent, week-ends compris, et un jour présent dans deux
+          absences ne compte qu’une fois. Une maladie entre deux contrats n’ajoute pas d’heures. Les
+          règles de chaque nature s’affichent quand vous la choisissez.
+        </Rule>
+      </Accordion>
+      <p className="mt-3.5 text-[0.8125rem] text-muted-foreground">
+        Informations données à titre indicatif : seul France Travail fait foi.
+      </p>
+    </section>
+  );
+}
+
+function Rule({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <AccordionItem className="border-b">
+      <AccordionTrigger className="min-h-12 items-center py-0 text-[0.9375rem]">
+        {title}
+      </AccordionTrigger>
+      <AccordionContent className="text-[0.9375rem] text-soft-foreground">
+        <p>{children}</p>
+      </AccordionContent>
+    </AccordionItem>
+  );
+}

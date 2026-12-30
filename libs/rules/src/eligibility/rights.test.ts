@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Work } from './count-hours.ts';
 import {
   anniversaryOf,
+  countOpenings,
   examinationDate,
   findCatchUp,
   findRights,
@@ -189,6 +190,14 @@ describe('findRights', () => {
       period: { start: '2025-09-30' },
       count: { hours: 240 },
     });
+  });
+});
+
+describe('countOpenings', () => {
+  it('counts the rights of the ten years that end with the last ones', () => {
+    const openings = ['2026-03-14', '2025-03-09', '2025-03-09', '2016-03-15', '2016-03-14'];
+    expect(countOpenings(openings, '2026-03-14')).toBe(3);
+    expect(countOpenings(openings, '2025-03-09')).toBe(3);
   });
 });
 

@@ -5,7 +5,7 @@ test('adds a training, changes it, then deletes it', async ({ page }, testInfo) 
   // Every test project uses the same account: each has a year of its own.
   const year = testInfo.project.name.includes('mobile') ? '2031' : '2030';
   await page.goto('/contrats');
-  await openFromMenu(page, 'Absences et formations');
+  await openFromMenu(page, 'Droits et absences');
   await page.getByRole('link', { name: 'Ajouter une période' }).click();
   await choose(page, 'Nature', 'Formation');
   await page.getByRole('textbox', { name: 'Premier jour' }).fill(`${year}-09-01`);
@@ -17,7 +17,7 @@ test('adds a training, changes it, then deletes it', async ({ page }, testInfo) 
   );
   await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
 
-  const items = page.getByLabel('Vos périodes').getByRole('listitem');
+  const items = page.getByLabel('Absences et formations').getByRole('listitem');
   const item = items.filter({ hasText: `sept. ${year}` });
   await expect(item).toContainText('32,5 h');
   await item.getByRole('link', { name: 'Modifier' }).click();
@@ -45,8 +45,10 @@ test('adds a training, changes it, then deletes it', async ({ page }, testInfo) 
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page).toHaveURL(`/calendrier?mois=${year}-09`);
 
+  // Former address of the list.
   await page.goto('/contrats/absences');
-  await item.getByRole('button', { name: 'Supprimer' }).click();
+  await item.getByRole('link', { name: 'Modifier' }).click();
+  await page.getByRole('button', { name: 'Supprimer la période' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer' }).click();
   await expect(item).toHaveCount(0);
 });

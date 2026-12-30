@@ -77,6 +77,12 @@ const lastOpening = (openings: string[], examination: string) =>
     .sort()
     .at(-1);
 
+/** Rights opened over the ten years that end with one of them, itself included. */
+export function countOpenings(openings: string[], last: string): number {
+  const tenYearsBefore = addYears(last, -10);
+  return new Set(openings.filter((one) => one > tenYearsBefore && one <= last)).size;
+}
+
 /** What each search needs: the hours used by the last rights cannot be used again. */
 function prepare({ absences = [], contracts, openings, ...career }: Career, examination: string) {
   const opening = lastOpening(openings, examination);
@@ -141,10 +147,7 @@ export function findCatchUp(examination: string, career: Career): CatchUp | null
   const period = referencePeriod(addDays(examination, -1), neutralized, earliest);
   const counted = count(period, CATCH_UP_HOURS);
   if (counted.hours < CATCH_UP_HOURS) return null;
-  const tenYearsBefore = addYears(opening, -10);
-  const openings = new Set(career.openings.filter((one) => one > tenYearsBefore && one <= opening))
-    .size;
-  return { period, count: counted, openings };
+  return { period, count: counted, openings: countOpenings(career.openings, opening) };
 }
 
 /** What separates a person from their next rights. */

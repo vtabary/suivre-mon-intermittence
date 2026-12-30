@@ -6,7 +6,7 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 
 - L'application a de nouvelles couleurs, de nouvelles polices et un nouveau menu. « Ajouter un contrat » est accessible depuis toutes les pages.
 - Le menu indique le nombre de contrats passés à payer, à côté de « Paiements ».
-- Sur téléphone, « Paiements » est dans la barre du bas, et l'avatar ouvre un menu avec les droits, les absences, les employeurs et les réglages.
+- Sur téléphone, « Paiements » est dans la barre du bas, et l'avatar ouvre un menu avec les droits et absences, les employeurs et les réglages.
 - L'apparence claire ou sombre se choisit aussi depuis le menu, sans passer par les réglages.
 - L'accueil est refait : la jauge dans un grand panneau de couleur, ce qu'il y a à faire (droit à saisir, paiements à réclamer, contrats à signer), les prochaines dates et les heures de chaque mois, avec un lien vers les contrats du mois. Le détail du calcul s'ouvre dans un tiroir.
 - Le calendrier est refait : une barre relie les jours d'un même contrat, avec l'employeur et les cachets ou les heures. « Dates du mois » liste les contrats, les absences et les formations du mois. Un point rouge signale une date qui reste à payer.
@@ -15,6 +15,7 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 - Le formulaire d'un contrat est refait, dans une page à part : les jours travaillés se touchent dans un calendrier, les mêmes réglages s'appliquent à toutes les dates, sauf à celles réglées à part, et le début et la fin du contrat suivent les jours choisis. Un résumé montre ce que le contrat apporte au prochain droit avant de l'enregistrer. Les employeurs les plus utilisés sont proposés en premier, et un nouvel employeur s'ajoute depuis cette page.
 - **Les paiements se saisissent par contrat, et non plus date par date. Ceux qui étaient déjà saisis sont effacés à la mise à jour : tous les contrats redeviennent à payer, et il faut les saisir à nouveau.** Pour garder une trace des anciens, exporter les dates avant la mise à jour.
 - La page des paiements est refaite avec trois listes, « À payer », « À venir » et « Payés », groupées par employeur, avec ce que chacun doit. Tous les contrats d'un employeur se cochent d'un coup, et le total de la sélection reste visible pendant le choix. Un crayon ouvre le contrat, par exemple pour compléter son brut.
+- Les droits, les absences et les formations sont réunis dans une seule page, « Droits et absences ». Le droit en cours y montre les jours qui restent, le jour de l'examen et l'allocation, et les droits précédents sont comptés pour la clause de rattrapage. La suppression se fait depuis le crayon, avec la modification.
 - Dans un fichier à importer, « Payé le » doit être le même sur toutes les lignes d'un contrat.
 
 ## [0.2.0] - 2026-12-29

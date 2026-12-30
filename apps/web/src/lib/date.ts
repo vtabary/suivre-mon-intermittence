@@ -12,6 +12,11 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZ
 export const formatPeriod = (first: string, last: string) =>
   dateFormat.formatRange(new Date(first), new Date(last));
 
+const longDateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' });
+
+/** Writes a civil date with the whole name of its month. */
+export const formatLongDate = (date: string) => longDateFormat.format(new Date(date));
+
 const dayFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'UTC' });
 
 /** Writes a civil date with its day of the week. */

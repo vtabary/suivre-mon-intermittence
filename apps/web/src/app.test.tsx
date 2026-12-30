@@ -514,7 +514,7 @@ describe('credited periods', () => {
       return Response.json(training, { status: 201 });
     };
     renderApp('/contrats');
-    await userEvent.click(await navigationLink('Absences et formations'));
+    await userEvent.click(await navigationLink('Droits et absences'));
     expect(await screen.findByText('Aucune période pour le moment.')).toBeDefined();
     await userEvent.click(screen.getByRole('link', { name: 'Ajouter une période' }));
     await choose('Nature', 'Maternité');
@@ -532,7 +532,7 @@ describe('credited periods', () => {
     await userEvent.type(screen.getByLabelText('Heures'), '32,5');
     await add();
 
-    const list = await screen.findByRole('list', { name: 'Vos périodes' });
+    const list = await screen.findByRole('list', { name: 'Absences et formations' });
     expect(list.textContent).toContain('32,5 h');
     expect(screen.queryByRole('alert')).toBeNull();
     expect(sentBody('POST /api/credited-periods')).toEqual({
@@ -546,7 +546,7 @@ describe('credited periods', () => {
   it('are changed, and lose the hours of a training', async () => {
     answers['GET /api/credited-periods'] = () => Response.json([training]);
     answers['PUT /api/credited-periods/a'] = () => Response.json(training);
-    renderApp('/contrats/absences');
+    renderApp('/contrats/droits');
     await userEvent.click(await screen.findByRole('link', { name: /^Modifier : Formation/ }));
     const form = within(await screen.findByRole('form', { name: 'Modifier la période' }));
     expect(form.getByLabelText<HTMLInputElement>('Heures').value).toBe('32,5');
@@ -568,7 +568,9 @@ describe('credited periods', () => {
       periods = [];
       return new Response(null, { status: 204 });
     };
+    // Former address of the list.
     renderApp('/contrats/absences');
+    await userEvent.click(await screen.findByRole('link', { name: /^Modifier : Formation/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Supprimer la période' }));
     await confirmDeletion();
     expect(await screen.findByText('Aucune période pour le moment.')).toBeDefined();
@@ -597,13 +599,15 @@ describe('entitlements', () => {
       return Response.json(entitlement, { status: 201 });
     };
     renderApp('/contrats');
-    await userEvent.click(await navigationLink('Droits'));
-    expect(await screen.findByText('Aucun droit pour le moment.')).toBeDefined();
+    await userEvent.click(await navigationLink('Droits et absences'));
+    expect(await screen.findByText('Aucun droit précédent.')).toBeDefined();
+    expect(screen.getByText(/Rien à saisir pour une première demande/)).toBeDefined();
     const rule = /par exemple 549 h sur 395 jours/;
     expect(screen.queryByText(rule)).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Comment ça fonctionne' }));
+    await userEvent.click(screen.getByRole('button', { name: 'S’il manque des heures' }));
     expect(screen.getByText(rule)).toBeDefined();
-    expect(screen.getByText(/de 338 à 506 h/)).toBeDefined();
+    await userEvent.click(screen.getByRole('button', { name: 'La clause de rattrapage' }));
+    expect(screen.getByText(/de 338 à 506\sh/)).toBeDefined();
     await userEvent.click(screen.getByRole('link', { name: 'Ajouter un droit' }));
     await choose('Annexe', 'Annexe 10 (artistes)');
     setDate('Fin de contrat retenue', '2025-03-10');
@@ -621,8 +625,8 @@ describe('entitlements', () => {
     await userEvent.type(allowance, '52,43');
     await add();
 
-    const list = await screen.findByRole('list', { name: 'Vos droits' });
-    expect(list.textContent).toMatch(/52,43\s€ brut par jour/);
+    // Over when the test runs, or not: either way, it is shown.
+    expect(await screen.findByText(/52,43\s€/)).toBeDefined();
     expect(sentBody('POST /api/entitlements')).toEqual(values);
   });
 
@@ -652,10 +656,14 @@ describe('entitlements', () => {
     answers['GET /api/entitlements'] = () => Response.json([current, entitlement]);
     answers[`PUT /api/entitlements/${id}`] = () => Response.json(entitlement);
     renderApp('/contrats/droits');
-    const items = within(await screen.findByRole('list', { name: 'Vos droits' })).getAllByRole(
-      'listitem',
-    );
-    expect(items.map((item) => item.textContent.includes('En cours'))).toEqual([true, false]);
+    const panel = within(await screen.findByRole('region', { name: 'Droit en cours' }));
+    expect(panel.getByRole('heading', { name: 'Jusqu’au 10 janvier 2099' })).toBeDefined();
+    expect(await panel.findByText(/examen le 11 janv. 2099/)).toBeDefined();
+    const items = within(screen.getByRole('list', { name: 'Droits précédents' }));
+    expect(items.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+      expect.stringMatching(/^15 mars 2025\s–\s15 mars 2026Annexe 10, 52,43\s€ brut par jour$/),
+    ]);
+    expect(screen.getByText(/^2 droits ouverts en dix ans, sur les 5/)).toBeDefined();
     await userEvent.click(screen.getByRole('link', { name: /^Modifier : .* 15 mars 2025$/ }));
     const form = within(await screen.findByRole('form', { name: 'Modifier le droit' }));
     // It is only a field when it differs from the usual one.
@@ -667,7 +675,7 @@ describe('entitlements', () => {
       ...values,
       dailyAllowanceCents: null,
     });
-    await userEvent.click(screen.getByRole('link', { name: /^Modifier : .* 10 janv. 2026$/ }));
+    await userEvent.click(screen.getByRole('link', { name: 'Modifier ce droit' }));
     await screen.findByRole('dialog');
     expect(field('Date anniversaire').value).toBe('10/01/2099');
   });
@@ -680,9 +688,46 @@ describe('entitlements', () => {
       return new Response(null, { status: 204 });
     };
     renderApp('/contrats/droits');
+    await userEvent.click(
+      // Its dates decide where it is shown.
+      await screen.findByRole('link', { name: /^Modifier (ce droit|: Annexe 10)/ }),
+    );
     await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le droit' }));
     await confirmDeletion();
-    expect(await screen.findByText('Aucun droit pour le moment.')).toBeDefined();
+    expect(await screen.findByText(/Rien à saisir pour une première demande/)).toBeDefined();
+  });
+
+  it('tell when the examination waits for a contract, and which periods are used', async () => {
+    const current = { ...entitlement, anniversaryDate: '2099-01-10' };
+    const contract = {
+      id: 'c',
+      employerId: 'a',
+      annexe: '10',
+      startDate: '2099-01-08',
+      endDate: '2099-01-12',
+      status: 'signed',
+      grossCents: null,
+      paidOn: null,
+      createdAt: date,
+      label: '',
+      entries: [],
+    };
+    const period = { id: 'p', kind: 'maternity', hours: null, startDate: '2025-03-01' };
+    answers['GET /api/entitlements'] = () => Response.json([current]);
+    answers['GET /api/contracts'] = () => Response.json([contract]);
+    let endDate = '2025-03-16';
+    answers['GET /api/credited-periods'] = () => Response.json([{ ...period, endDate }]);
+    renderApp('/contrats/droits');
+    expect(await screen.findByText(/examen le 13 janv. 2099/)).toBeDefined();
+    expect(
+      screen.getByText(/attend le premier jour sans contrat d’annexe 8 ou 10\.$/),
+    ).toBeDefined();
+    const note = /terminées au plus tard le 15 mars 2025/;
+    expect(screen.queryByText(note)).toBeNull();
+    cleanup();
+    endDate = '2025-03-15';
+    renderApp('/contrats/droits');
+    expect(await screen.findByText(note)).toBeDefined();
   });
 });
 
@@ -2659,7 +2704,7 @@ describe('navigation', () => {
 
   it('marks the most precise section as current', async () => {
     renderApp('/contrats/droits');
-    expect((await navigationLink('Droits')).getAttribute('aria-current')).toBe('page');
+    expect((await navigationLink('Droits et absences')).getAttribute('aria-current')).toBe('page');
     expect((await navigationLink('Contrats')).getAttribute('aria-current')).toBeNull();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
@@ -2687,7 +2732,6 @@ describe('navigation', () => {
     const menu = within(screen.getByRole('main'));
     expect(menu.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/contrats/droits',
-      '/contrats/absences',
       '/employeurs',
       '/reglages',
       '/administration',

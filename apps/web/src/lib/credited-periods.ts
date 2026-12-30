@@ -7,9 +7,9 @@ import {
 } from '@smi/schemas';
 import { queryOptions } from '@tanstack/react-query';
 import { send, sendAndRead } from '@/lib/api';
-import { contractsPath } from '@/lib/contracts';
+import { entitlementsPath } from '@/lib/entitlements';
 
-export const creditedPeriodsPath = `${contractsPath}/absences`;
+export const creditedPeriodsPath = `${entitlementsPath}/absences`;
 
 export const periodKindLabels: Record<CreditedPeriodKind, string> = {
   sickness: 'Maladie, entre deux contrats',
@@ -32,7 +32,7 @@ export const periodKindHints: Record<CreditedPeriodKind, string> = {
   workAccident:
     'Arrêt indemnisé par la sécurité sociale, y compris après la fin du contrat. Compte pour 5 h par jour.',
   longTermIllness:
-    'Arrêt indemnisé par la sécurité sociale. Compte pour 5 h par jour, à condition d’avoir déjà ouvert un droit en annexe 8 ou 10, saisi dans la page « Droits ». Sinon, elle est traitée comme une maladie entre deux contrats.',
+    'Arrêt indemnisé par la sécurité sociale. Compte pour 5 h par jour, à condition d’avoir déjà ouvert un droit en annexe 8 ou 10, saisi dans la page « Droits et absences ». Sinon, elle est traitée comme une maladie entre deux contrats.',
   training: `Sauf si elle est rémunérée par l’assurance chômage. Compte au plus pour les deux tiers des heures exigées, soit ${String(trainingCap(REQUIRED_HOURS))} h sur ${String(REQUIRED_HOURS)}, heures d’enseignement comprises.`,
 };
 

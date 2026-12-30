@@ -1,13 +1,12 @@
 import { cn } from 'cn';
 import {
-  BadgeCheckIcon,
   BuildingIcon,
   CalendarDaysIcon,
-  CalendarOffIcon,
   EuroIcon,
   FileTextIcon,
   HouseIcon,
   PlusIcon,
+  ShieldCheckIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -17,7 +16,6 @@ import { ButtonLink } from '@/components/button-link';
 import { Brand } from '@/components/logo';
 import { calendarPath } from '@/lib/calendar';
 import { contractsPath, contractsQuery, newContractPath } from '@/lib/contracts';
-import { creditedPeriodsPath } from '@/lib/credited-periods';
 import { today } from '@/lib/date';
 import { employersPath } from '@/lib/employers';
 import { entitlementsPath } from '@/lib/entitlements';
@@ -48,8 +46,7 @@ const sections: Section[] = [
   calendar,
   contracts,
   payments,
-  { to: entitlementsPath, label: 'Droits', icon: BadgeCheckIcon },
-  { to: creditedPeriodsPath, label: 'Absences et formations', icon: CalendarOffIcon },
+  { to: entitlementsPath, label: 'Droits et absences', icon: ShieldCheckIcon },
   { to: employersPath, label: 'Employeurs', icon: BuildingIcon },
 ];
 

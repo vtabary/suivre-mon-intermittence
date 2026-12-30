@@ -1,5 +1,5 @@
 import { linkPaths, oidcFailurePath } from '@smi/schemas';
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 import type { PageHandle } from '@/layout/app-layout';
 import { SessionGate } from '@/layout/session-gate';
 import { calendarContractsPath, calendarPath, calendarPeriodsPath } from '@/lib/calendar';
@@ -19,7 +19,6 @@ import { CalendarPage } from '@/pages/calendar-page';
 import { ContractPage } from '@/pages/contract-page';
 import { ContractsPage } from '@/pages/contracts-page';
 import { CreditedPeriodDrawer } from '@/pages/credited-period-drawer';
-import { CreditedPeriodsPage } from '@/pages/credited-periods-page';
 import { EmailConfirmationPage } from '@/pages/email-confirmation-page';
 import { ContractEmployerDrawer, EmployerDrawer } from '@/pages/employer-drawer';
 import { EmployersPage } from '@/pages/employers-page';
@@ -83,18 +82,18 @@ export const routes: RouteObject[] = [
       { path: paymentsPath, Component: PaymentsPage },
       contractRoute(`${paymentsPath}/:id`, paymentsPath),
       {
-        path: creditedPeriodsPath,
-        Component: CreditedPeriodsPage,
-        children: ['nouvelle', ':id'].map((path) => ({
-          path,
-          element: <CreditedPeriodDrawer parent={creditedPeriodsPath} />,
-        })),
-      },
-      {
         path: entitlementsPath,
         Component: EntitlementsPage,
-        children: ['nouveau', ':id'].map((path) => ({ path, Component: EntitlementDrawer })),
+        children: [
+          ...['nouveau', ':id'].map((path) => ({ path, Component: EntitlementDrawer })),
+          ...['nouvelle', ':id'].map((path) => ({
+            path: `${creditedPeriodsPath}/${path}`,
+            element: <CreditedPeriodDrawer parent={entitlementsPath} />,
+          })),
+        ],
       },
+      // Former page of the absences, which may be in a bookmark.
+      { path: `${contractsPath}/absences/*`, element: <Navigate to={entitlementsPath} replace /> },
       { path: importPath, Component: ImportPage },
       {
         path: employersPath,

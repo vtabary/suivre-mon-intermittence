@@ -6,7 +6,8 @@ import {
 } from '@smi/schemas';
 import { queryOptions } from '@tanstack/react-query';
 import { send, sendAndRead } from '@/lib/api';
-import { contractsPath } from '@/lib/contracts';
+import { annexeLabels, contractsPath } from '@/lib/contracts';
+import { formatPeriod } from '@/lib/date';
 
 export const entitlementsPath = `${contractsPath}/droits`;
 
@@ -24,6 +25,10 @@ export const updateEntitlement = (id: string, body: EntitlementRequest) =>
   sendAndRead(entitlementSchema, pathOf(id), { method: 'PUT', body });
 
 export const deleteEntitlement = (id: string) => send(pathOf(id), { method: 'DELETE' });
+
+/** Tells rights apart from the others. */
+export const nameEntitlement = ({ annexe, contractEndDate }: Entitlement) =>
+  `${annexeLabels[annexe]}, fin de contrat le ${formatPeriod(contractEndDate, contractEndDate)}`;
 
 /** Rights that still run, from a list that starts with the latest: they replace all the others. */
 export function currentEntitlement(

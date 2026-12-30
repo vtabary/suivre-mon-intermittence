@@ -11,12 +11,11 @@ import { formatPeriod } from '@/lib/date';
 
 interface PeriodDeletionProps {
   period: CreditedPeriod;
-  shortLabel?: string;
   /** Closes the drawer that shows the period, before the period disappears. */
-  onClose?: Close;
+  onClose: Close;
 }
 
-export function PeriodDeletion({ period, onClose, ...props }: PeriodDeletionProps) {
+export function PeriodDeletion({ period, onClose }: PeriodDeletionProps) {
   const client = useQueryClient();
   const dates = formatPeriod(period.startDate, period.endDate);
   return (
@@ -25,10 +24,9 @@ export function PeriodDeletion({ period, onClose, ...props }: PeriodDeletionProp
       description={`${periodKindLabels[period.kind]}, ${dates} : cette période sera supprimée définitivement.`}
       onDelete={() => deleteCreditedPeriod(period.id)}
       onDeleted={async () => {
-        await onClose?.();
+        await onClose();
         await client.invalidateQueries({ queryKey: creditedPeriodsQuery.queryKey });
       }}
-      {...props}
     />
   );
 }

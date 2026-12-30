@@ -1,12 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-  BadgeCheckIcon,
   BuildingIcon,
-  CalendarOffIcon,
   ChevronRightIcon,
   InfoIcon,
   LogOutIcon,
   SettingsIcon,
+  ShieldCheckIcon,
   UsersIcon,
   type LucideIcon,
 } from 'lucide-react';
@@ -16,7 +15,6 @@ import { FormError } from '@/components/form';
 import { ThemePicker } from '@/components/theme-picker';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
-import { creditedPeriodsPath } from '@/lib/credited-periods';
 import { today } from '@/lib/date';
 import { employersPath, employersQuery } from '@/lib/employers';
 import { currentEntitlement, entitlementsPath, entitlementsQuery } from '@/lib/entitlements';
@@ -61,14 +59,9 @@ export function MenuPage() {
         <ul className="divide-y border-b">
           <MenuItem
             to={entitlementsPath}
-            icon={BadgeCheckIcon}
-            label="Droits"
+            icon={ShieldCheckIcon}
+            label="Droits et absences"
             detail={current && `Jusqu’au ${formatDate(current.anniversaryDate)}`}
-          />
-          <MenuItem
-            to={creditedPeriodsPath}
-            icon={CalendarOffIcon}
-            label="Absences et formations"
           />
           <MenuItem
             to={employersPath}
