@@ -1,5 +1,5 @@
 import { linkPaths, oidcFailurePath } from '@smi/schemas';
-import { Navigate, type RouteObject } from 'react-router';
+import type { RouteObject } from 'react-router';
 import type { PageHandle } from '@/layout/app-layout';
 import { SessionGate } from '@/layout/session-gate';
 import { calendarContractsPath, calendarPath, calendarPeriodsPath } from '@/lib/calendar';
@@ -92,8 +92,6 @@ export const routes: RouteObject[] = [
           })),
         ],
       },
-      // Former page of the absences, which may be in a bookmark.
-      { path: `${contractsPath}/absences/*`, element: <Navigate to={entitlementsPath} replace /> },
       { path: importPath, Component: ImportPage },
       {
         path: employersPath,

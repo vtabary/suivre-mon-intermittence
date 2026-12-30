@@ -45,8 +45,7 @@ test('adds a training, changes it, then deletes it', async ({ page }, testInfo) 
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page).toHaveURL(`/calendrier?mois=${year}-09`);
 
-  // Former address of the list.
-  await page.goto('/contrats/absences');
+  await page.goto('/contrats/droits');
   await item.getByRole('link', { name: 'Modifier' }).click();
   await page.getByRole('button', { name: 'Supprimer la période' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer' }).click();

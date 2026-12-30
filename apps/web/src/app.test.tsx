@@ -568,8 +568,7 @@ describe('credited periods', () => {
       periods = [];
       return new Response(null, { status: 204 });
     };
-    // Former address of the list.
-    renderApp('/contrats/absences');
+    renderApp('/contrats/droits');
     await userEvent.click(await screen.findByRole('link', { name: /^Modifier : Formation/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Supprimer la période' }));
     await confirmDeletion();
