@@ -5,14 +5,33 @@ export const admin = { email: 'admin@example.org', password: 'a long password' }
 /** Browser state of the signed-in administrator, saved by `installation.setup.ts`. */
 export const adminState = 'test-results/.auth/admin.json';
 
-/** Opens the menu of the top bar, which shows who is signed in. */
+/** From the `md` breakpoint, the navigation is in a side column. */
+const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 768;
+
+/** Opens the menu that shows who is signed in. On a phone, it is a page. */
 export async function openAccountMenu(page: Page) {
-  await page.getByRole('button', { name: 'Menu du compte' }).click();
-  return page.getByRole('menu');
+  if (isWide(page)) {
+    await page.getByRole('button', { name: 'Compte et apparence' }).click();
+    return page.getByRole('menu');
+  }
+  if (new URL(page.url()).pathname !== '/menu') {
+    await page.getByRole('link', { name: 'Menu et compte' }).click();
+  }
+  await expect(page.getByRole('heading', { level: 1, name: 'Menu' })).toBeVisible();
+  return page.getByRole('main');
 }
 
+/** Opens a page that the bar at the bottom of a phone has no room for. */
+export async function openFromMenu(page: Page, name: string) {
+  if (!isWide(page)) await openAccountMenu(page);
+  await page.getByRole('link', { name }).click();
+}
+
+/** Signs out, and stays at the same address: the menu of a phone goes back to the home page. */
 export async function signOut(page: Page) {
+  const address = page.url();
   const menu = await openAccountMenu(page);
-  await menu.getByRole('menuitem', { name: 'Se déconnecter' }).click();
+  await menu.getByText('Se déconnecter').click();
   await expect(page.getByRole('heading', { name: 'Connexion', exact: true })).toBeVisible();
+  if (page.url() !== address) await page.goto(address);
 }

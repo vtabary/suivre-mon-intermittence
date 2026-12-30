@@ -1,11 +1,11 @@
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
-// jsdom has no media queries: the system theme is light in tests.
+// jsdom has no media queries: in tests, the system theme is light and the screen is wide.
 window.matchMedia = (media) =>
   Object.assign(new EventTarget(), {
     media,
-    matches: false,
+    matches: media.startsWith('(min-width'),
     onchange: null,
     addListener: () => undefined,
     removeListener: () => undefined,

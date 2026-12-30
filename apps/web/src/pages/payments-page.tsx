@@ -1,5 +1,4 @@
-import { ArrowLeftIcon, CheckIcon, Undo2Icon } from 'lucide-react';
-import { ButtonLink } from '@/components/button-link';
+import { CheckIcon, Undo2Icon } from 'lucide-react';
 import { PaymentBadge } from '@/components/contract-badges';
 import { DateField } from '@/components/date-field';
 import { FormError, SelectField } from '@/components/form';
@@ -14,13 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loading } from '@/layout/loading';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
-import {
-  contractsPage,
-  contractsPath,
-  contractsQuery,
-  summarize,
-  summarizeWork,
-} from '@/lib/contracts';
+import { contractsQuery, summarize, summarizeWork } from '@/lib/contracts';
 import { formatDay, today, writeDate } from '@/lib/date';
 import { employersQuery } from '@/lib/employers';
 import {
@@ -48,12 +41,8 @@ export function PaymentsPage() {
   const employers = useQuery(employersQuery);
   const error = contracts.error ?? employers.error;
   return (
-    <Page title="Paiements" parent={contractsPage}>
+    <Page title="Paiements">
       <div className="grid gap-6">
-        <ButtonLink variant="outline" size="lg" className="justify-self-start" to={contractsPath}>
-          <ArrowLeftIcon />
-          Retour aux contrats
-        </ButtonLink>
         {error && <FormError>{describeError(error)}</FormError>}
         {contracts.data && employers.data ? (
           <Payments contracts={contracts.data} employers={employers.data} />

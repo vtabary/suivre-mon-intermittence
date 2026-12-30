@@ -1,67 +1,54 @@
-import { ChevronRightIcon } from 'lucide-react';
+import { cn } from 'cn';
 import type { ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { Link, useOutletContext } from 'react-router';
+import { Link, useLocation } from 'react-router';
+import { Avatar } from '@/components/avatar';
+import { Brand } from '@/components/logo';
+import { useWideScreen } from '@/lib/media';
+import { menuPath, useAccount } from '@/lib/session';
 
 interface PageProps {
   title: string;
-  /** Page that leads to this one, in addition to the home page. */
-  parent?: { title: string; to: string };
+  /** Shows the name of the application instead of the title on a phone, which has no side column. */
+  showBrand?: boolean;
   children: ReactNode;
 }
 
-const homePage = { title: 'Accueil', to: '/' };
-
-/** Common frame of every page: title of the browser tab, and breadcrumb in the top bar. */
-export function Page({ title, parent, children }: PageProps) {
-  // Missing until the layout has displayed its top bar.
-  const topBar = useOutletContext<HTMLElement | null>();
+/** Common frame of every page: title of the browser tab, and heading. */
+export function Page({ title, showBrand = false, children }: PageProps) {
+  const isWide = useWideScreen();
+  const hasBrand = showBrand && !isWide;
   return (
     <>
       <title>{`${title} · Suivre mon intermittence`}</title>
-      {topBar && createPortal(<Breadcrumb title={title} parent={parent} />, topBar)}
+      <header className="mb-5 flex min-h-11 items-center gap-3 md:mb-7">
+        {hasBrand && <Brand className="flex-1" />}
+        <h1
+          className={cn(
+            'min-w-0 flex-1 text-[1.75rem] leading-[1.1] font-bold tracking-[-0.03em] break-words md:text-[2.125rem]',
+            hasBrand && 'sr-only',
+          )}
+        >
+          {title}
+        </h1>
+        {!isWide && <MenuLink />}
+      </header>
       {children}
     </>
   );
 }
 
-function Breadcrumb({ title, parent }: Pick<PageProps, 'title'> & { parent: PageProps['parent'] }) {
+/** Leads a phone to what the bar at the bottom of the screen has no room for. */
+function MenuLink() {
+  const account = useAccount();
+  const { pathname } = useLocation();
+  if (!account || pathname === menuPath) return null;
   return (
-    <nav aria-label="Fil d’Ariane">
-      <ol className="flex items-center gap-1.5 text-sm leading-tight md:gap-2">
-        {title !== homePage.title && (
-          // The navigation of a phone already shows it, and the space is scarce.
-          <ParentPage {...homePage} className="max-md:hidden" />
-        )}
-        {parent && <ParentPage {...parent} />}
-        <li className="min-w-0">
-          <h1 aria-current="page" className="text-base font-semibold break-words">
-            {title}
-          </h1>
-        </li>
-      </ol>
-    </nav>
-  );
-}
-
-interface ParentPageProps {
-  title: string;
-  to: string;
-  className?: string;
-}
-
-function ParentPage({ title, to, className = '' }: ParentPageProps) {
-  return (
-    <li
-      className={`flex shrink-0 items-center gap-1.5 text-muted-foreground md:gap-2 ${className}`}
+    <Link
+      to={menuPath}
+      aria-label="Menu et compte"
+      className="-mr-1 flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
     >
-      <Link
-        to={to}
-        className="rounded-sm py-2 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
-      >
-        {title}
-      </Link>
-      <ChevronRightIcon aria-hidden="true" className="size-4" />
-    </li>
+      <Avatar email={account.email} />
+    </Link>
   );
 }

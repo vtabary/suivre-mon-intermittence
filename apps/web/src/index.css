@@ -1,10 +1,13 @@
 @import 'tailwindcss';
+/* Served by the application itself: no request to another website. */
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+@import '@fontsource-variable/geist/wght.css';
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
   color-scheme: light;
-  --radius: 0.625rem;
+  --radius: 0.75rem;
   --background: #f9fcfc;
   --foreground: #091d25;
   --card: #ffffff;
@@ -12,18 +15,44 @@
   --popover: #ffffff;
   --popover-foreground: #091d25;
   --primary: #005161;
-  --primary-foreground: #f7fbfc;
+  --primary-foreground: #ffffff;
   --secondary: #e4eff2;
   --secondary-foreground: #07333f;
   --muted: #eaf2f3;
   --muted-foreground: #4e656c;
+  --soft-foreground: #37505a;
   --hint-foreground: #6b7376;
-  --accent: #f8eace;
-  --accent-foreground: #311d03;
-  --destructive: #cc2538;
+  --accent: #d9eaee;
+  --accent-foreground: #07333f;
+  /* Text and outline of an error. A filled button or badge uses `danger`. */
+  --destructive: #a81b2c;
+  --danger: #cc2538;
+  --danger-soft: #fbe9eb;
+  --warning: #f8eace;
+  --warning-foreground: #311d03;
+  --success: #1d5c41;
   --border: #d6e0e3;
+  --border-strong: #b9c9ce;
   --input: #798d93;
   --ring: #287d93;
+  --sidebar: #eaf2f3;
+  --sidebar-active: #ffffff;
+  --weekend: #eaf2f3;
+  --annex10: #884783;
+  --annex10-text: #884783;
+  --annex10-soft: #f2e6f1;
+  --annex10-soft-foreground: #6b3567;
+  --annex8: #2b7787;
+  --annex8-text: #2b7787;
+  --annex8-soft: #9cc3cc;
+  /* Large colored panel, with the gauge. */
+  --panel: #005161;
+  --panel-foreground: #d3e6ea;
+  --panel-border: #6fa5b1;
+  --panel-planned: #1b6170;
+  --panel-track: #2b7787;
+  --panel-track-key: #3f8b9b;
+  --logo-lit: #005161;
   --logo-unlit: #bfd3d8;
   --logo-stage: #f7ad30;
 }
@@ -42,19 +71,45 @@
   --secondary-foreground: #ecf3f5;
   --muted: #192c33;
   --muted-foreground: #9aafb5;
+  --soft-foreground: #c1d1d5;
   --hint-foreground: #899195;
   --accent: #193d48;
   --accent-foreground: #ecf3f5;
-  --destructive: #f66c6d;
+  --destructive: #fda0a3;
+  --danger: #cc2538;
+  --danger-soft: #451e20;
+  --warning: #473418;
+  --warning-foreground: #fae6bb;
+  --success: #88d8ae;
   --border: #243940;
+  --border-strong: #38525b;
   --input: #5e7a83;
   --ring: #dba341;
-  --logo-unlit: #2f4a53;
-  --logo-stage: #ecf3f5;
+  --sidebar: #0c1c22;
+  --sidebar-active: #18323a;
+  --weekend: #102229;
+  --annex10: #9a5895;
+  --annex10-text: #dea9db;
+  --annex10-soft: #412940;
+  --annex10-soft-foreground: #eecaec;
+  --annex8: #2b7787;
+  --annex8-text: #66c0d2;
+  --annex8-soft: #64b2c2;
+  --panel: #092f39;
+  --panel-foreground: #b3c9ce;
+  --panel-border: #5e8894;
+  --panel-planned: #173b45;
+  --panel-track: #2b5a67;
+  --panel-track-key: #2b5a67;
+  --logo-lit: #f7ad30;
+  --logo-unlit: #2b7787;
+  --logo-stage: #ffffff;
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
+  --font-sans: 'Geist Variable', Arial, sans-serif;
+  --font-heading: 'Bricolage Grotesque Variable', 'Trebuchet MS', sans-serif;
+  --radius-sm: calc(var(--radius) - 6px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
@@ -70,21 +125,46 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-soft-foreground: var(--soft-foreground);
   --color-hint-foreground: var(--hint-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-success: var(--success);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-weekend: var(--weekend);
+  --color-annex10: var(--annex10);
+  --color-annex10-text: var(--annex10-text);
+  --color-annex10-soft: var(--annex10-soft);
+  --color-annex10-soft-foreground: var(--annex10-soft-foreground);
+  --color-annex8: var(--annex8);
+  --color-annex8-text: var(--annex8-text);
+  --color-annex8-soft: var(--annex8-soft);
+  --color-panel: var(--panel);
+  --color-panel-foreground: var(--panel-foreground);
+  --color-panel-border: var(--panel-border);
+  --color-panel-planned: var(--panel-planned);
+  --color-panel-track: var(--panel-track);
+  --color-panel-track-key: var(--panel-track-key);
+  --color-logo-lit: var(--logo-lit);
   --color-logo-unlit: var(--logo-unlit);
   --color-logo-stage: var(--logo-stage);
 }
 
 @layer base {
   html {
-    /* Keeps what takes the focus out from under the top bar. */
-    scroll-padding-top: calc(4.5rem + env(safe-area-inset-top));
+    /* Keeps what takes the focus out from under the bar at the bottom of a phone. */
+    scroll-padding-block: 1rem calc(6.5rem + env(safe-area-inset-bottom));
+    @apply md:[scroll-padding-block:1rem];
   }
   * {
     @apply border-border outline-ring/50;
@@ -92,6 +172,10 @@
   body {
     /* Lets an overlay cover the whole screen of an iPhone, even once the page is scrolled. */
     @apply relative bg-background text-foreground;
+  }
+  h1,
+  h2 {
+    @apply font-heading tracking-tight;
   }
   /* What opens over the page stays above everything it contains. */
   #root {

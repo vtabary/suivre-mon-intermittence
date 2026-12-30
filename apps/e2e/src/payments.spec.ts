@@ -31,8 +31,7 @@ test('marks several dates as paid, then exports them', async ({ page }, testInfo
   const item = page.getByLabel('Vos contrats').getByRole('listitem').filter({ hasText: name });
   await expect(item).toContainText('Terminé');
   await expect(item).toContainText('À payer');
-  // In the side column of a large screen, or on the page itself on a phone.
-  await page.getByRole('link', { name: /paiements$/i }).click();
+  await page.getByRole('link', { name: /^Paiements/ }).click();
   const summary = page.getByRole('button', { name: /^Reste à payer/ });
   await expect(summary).toContainText('301,00 € brut');
   await summary.click();

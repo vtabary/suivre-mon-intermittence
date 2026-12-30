@@ -23,7 +23,7 @@ const shortKinds: Record<CreditedPeriodKind, string> = {
   training: 'For',
 };
 
-const absenceColor = 'bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100';
+const absenceColor = 'bg-warning text-warning-foreground';
 const trainingColor = 'bg-teal-100 text-teal-900 dark:bg-teal-900 dark:text-teal-100';
 
 /** Filled once the day is over, only outlined until then. */
@@ -42,8 +42,8 @@ const markClass =
   'flex min-w-0 items-center justify-center gap-0.5 rounded-sm px-0.5 text-[0.6875rem] leading-4 font-medium max-[359px]:gap-px max-[359px]:px-0 max-[359px]:text-[0.625rem] sm:justify-start sm:gap-1 sm:px-1 sm:text-xs';
 
 const paymentIcons = {
-  paid: [CircleCheckIcon, 'text-green-700 dark:text-green-300'],
-  late: [CircleAlertIcon, 'text-red-700 dark:text-red-300'],
+  paid: [CircleCheckIcon, 'text-success'],
+  late: [CircleAlertIcon, 'text-destructive'],
   upcoming: [CircleIcon, ''],
 } as const satisfies Record<PaymentState, unknown>;
 

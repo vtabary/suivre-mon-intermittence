@@ -16,7 +16,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Loading } from '@/layout/loading';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
-import { annexeLabels, contractsPage, contractsPath, contractsQuery } from '@/lib/contracts';
+import { annexeLabels, contractsPath, contractsQuery } from '@/lib/contracts';
 import { today } from '@/lib/date';
 import { downloadText } from '@/lib/download';
 import { employersQuery } from '@/lib/employers';
@@ -37,7 +37,7 @@ export function ExportPage() {
   const employers = useQuery(employersQuery);
   const error = contracts.error ?? employers.error;
   return (
-    <Page title="Exporter les dates" parent={contractsPage}>
+    <Page title="Exporter les dates">
       <div className="grid gap-6">
         <ButtonLink variant="outline" size="lg" className="justify-self-start" to={contractsPath}>
           <ArrowLeftIcon />

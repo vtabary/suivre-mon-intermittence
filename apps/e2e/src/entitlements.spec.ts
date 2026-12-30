@@ -1,10 +1,11 @@
+import { openFromMenu } from './account.ts';
 import { choose, expect, test } from './test.ts';
 
 test('adds rights, changes them, then deletes them', async ({ page }, testInfo) => {
   // Every test project uses the same account: each has a year of its own.
   const year = testInfo.project.name.includes('mobile') ? 2021 : 2020;
   await page.goto('/contrats');
-  await page.getByRole('link', { name: 'Droits' }).click();
+  await openFromMenu(page, 'Droits');
   await page.getByRole('link', { name: 'Ajouter un droit' }).click();
   await choose(page, 'Annexe', 'Annexe 10 (artistes)');
   await page.getByRole('textbox', { name: 'Fin de contrat retenue' }).fill(`${String(year)}-03-15`);

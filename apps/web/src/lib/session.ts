@@ -19,6 +19,8 @@ export type SessionState =
 export const registrationPath = '/inscription';
 export const settingsPath = '/reglages';
 export const aboutPath = '/a-propos';
+/** Only linked from a phone: the side column shows the same pages. */
+export const menuPath = '/menu';
 
 const sessionKey = ['session'];
 

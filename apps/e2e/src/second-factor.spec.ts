@@ -129,7 +129,7 @@ test('signs in with a passkey', async ({ page, browser }, testInfo) => {
   const button = guest.getByRole('button', { name: 'Continuer avec une passkey' });
   await button.click();
   await expect((await openAccountMenu(guest)).getByText(email)).toBeVisible();
-  await guest.keyboard.press('Escape');
+  await guest.goto('/reglages');
 
   await removal.click();
   const dialog = guest.getByRole('alertdialog');

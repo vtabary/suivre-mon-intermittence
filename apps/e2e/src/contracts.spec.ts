@@ -1,3 +1,4 @@
+import { openFromMenu } from './account.ts';
 import { choose, expect, test } from './test.ts';
 
 test('enters a date, changes it, then deletes it', async ({ page }, testInfo) => {
@@ -29,7 +30,7 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   // An employer that is used cannot be deleted.
   const dialog = page.getByRole('alertdialog');
   const removal = page.getByRole('button', { name: `Supprimer ${employer}` });
-  await page.getByRole('link', { name: 'Employeurs' }).click();
+  await openFromMenu(page, 'Employeurs');
   const used = page.getByLabel('Vos employeurs').getByRole('listitem');
   await expect(used.filter({ hasText: employer })).toContainText('1 contrat');
   await expect(removal).toBeDisabled();
@@ -109,7 +110,7 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await expect(page).toHaveURL('/contrats');
   await expect(item).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'Employeurs' }).click();
+  await openFromMenu(page, 'Employeurs');
   await removal.click();
   await dialog.getByRole('button', { name: 'Supprimer' }).click();
   await expect(dialog).toBeHidden();

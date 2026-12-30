@@ -240,6 +240,7 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Exporter les dates saisies dans un fichier calendrier interpretable par les logiciels. Activer le libellé de la date et du lieu ou non pour limiter le partage d'infos
 - Activer ou désactiver des fonctionnalités : chamsp facultatifs dans les contrats (lieu, spectacle, ...), calendriers, ... Configurable dans le profil utilisateur ou dans l'administration en fonction du niveau voulu
 - Permettre l'ajout d'indisponibilités. Evènements qui bloque le calendrier sur des dates, mais ne sont liées à aucun contrat, uniquement pour compléter le calendrier partagé.
+- Ajouter un écran pour aider à la saisie de l'actualisation
 
 ## Fichiers clés à créer
 

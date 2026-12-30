@@ -1,6 +1,8 @@
-import { InfoIcon, LogOutIcon, SettingsIcon } from 'lucide-react';
+import { InfoIcon, LogOutIcon, SettingsIcon, UsersIcon } from 'lucide-react';
 import { Link } from 'react-router';
+import { Avatar } from '@/components/avatar';
 import { FormError } from '@/components/form';
+import { ThemeMenuGroup } from '@/components/theme-picker';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,10 +12,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { describeError } from '@/lib/api';
-import { initialsOf } from '@/lib/initials';
+import { adminPath } from '@/lib/legal-notice';
 import { aboutPath, settingsPath, useAccount, useSignOut } from '@/lib/session';
 
-/** Shows who is signed in, and opens the settings, the about page or signs out. */
+/** At the bottom of the side column: who is signed in, the theme, and the pages of the account. */
 export function AccountMenu() {
   const account = useAccount();
   const { mutate, reset, isPending, error } = useSignOut();
@@ -26,21 +28,26 @@ export function AccountMenu() {
         if (open) reset();
       }}
     >
-      <DropdownMenuTrigger
-        aria-label="Menu du compte"
-        className="shrink-0 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
-      >
+      <DropdownMenuTrigger className="flex min-h-13 w-full items-center gap-3 rounded-md px-2.5 py-1.5 text-left text-sm outline-none hover:bg-sidebar-active/50 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset">
         <Avatar email={email} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{email}</span>{' '}
+          <span className="block text-[0.8125rem] text-muted-foreground">Compte et apparence</span>
+        </span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-72">
-        <div className="flex items-center gap-3 p-2">
-          <Avatar email={email} />
-          <div className="min-w-0 text-sm">
-            <p className="font-medium break-all">{email}</p>
-            {role === 'admin' && <p className="text-muted-foreground">Administrateur</p>}
-          </div>
+      <DropdownMenuContent side="top" sideOffset={8} className="w-72 rounded-xl p-2">
+        <div className="px-2 pt-1 pb-2 text-sm">
+          <p className="font-medium break-all">{email}</p>
+          {role === 'admin' && <p className="text-muted-foreground">Administrateur</p>}
         </div>
-        <DropdownMenuSeparator />
+        <ThemeMenuGroup />
+        <DropdownMenuSeparator className="mx-0 my-2" />
+        {role === 'admin' && (
+          <DropdownMenuLinkItem render={<Link to={adminPath} />}>
+            <UsersIcon />
+            Administration
+          </DropdownMenuLinkItem>
+        )}
         <DropdownMenuLinkItem render={<Link to={settingsPath} />}>
           <SettingsIcon />
           Réglages
@@ -66,16 +73,5 @@ export function AccountMenu() {
         )}
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function Avatar({ email }: { email: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
-    >
-      {initialsOf(email)}
-    </span>
   );
 }

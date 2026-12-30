@@ -13,11 +13,11 @@
   --sl-color-gray-6: #18323a;
   --sl-color-black: #08161b;
   --sl-color-bg-nav: #0f2128;
-  --sl-color-bg-sidebar: #0f2128;
+  --sl-color-bg-sidebar: #0c1c22;
   --sl-color-hairline-shade: #243940;
   --sl-color-text-invert: #291906;
-  --docs-current: #193d48;
-  --docs-on-current: #ecf3f5;
+  --docs-current: #18323a;
+  --docs-on-current: #f9b73f;
 }
 
 :root[data-theme='light'] {
@@ -34,11 +34,11 @@
   --sl-color-gray-7: #f3f8f9;
   --sl-color-black: #f9fcfc;
   --sl-color-bg-nav: #ffffff;
-  --sl-color-bg-sidebar: #ffffff;
+  --sl-color-bg-sidebar: #eaf2f3;
   --sl-color-hairline-shade: #d6e0e3;
   --sl-color-text-invert: #f7fbfc;
-  --docs-current: #f8eace;
-  --docs-on-current: #311d03;
+  --docs-current: #ffffff;
+  --docs-on-current: #005161;
 }
 
 :root {

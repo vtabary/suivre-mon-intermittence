@@ -22,7 +22,6 @@ import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
 import {
   annexeLabels,
-  contractsPage,
   contractsPath,
   contractsQuery,
   importContracts,
@@ -51,7 +50,7 @@ export function ImportPage() {
   const employers = useQuery(employersQuery);
   const error = contracts.error ?? employers.error;
   return (
-    <Page title="Importer des contrats" parent={contractsPage}>
+    <Page title="Importer des contrats">
       <div className="grid gap-6">
         <ButtonLink variant="outline" size="lg" className="justify-self-start" to={contractsPath}>
           <ArrowLeftIcon />
@@ -275,7 +274,7 @@ function TableFormat() {
 }
 
 /** For what deserves a check, without being an error. */
-const warningColor = 'bg-orange-100 text-orange-900 dark:bg-orange-400/20 dark:text-orange-200';
+const warningColor = 'bg-warning text-warning-foreground';
 
 /** A long list of problems often has a single cause: the first ones are enough. */
 const maxShownProblems = 20;

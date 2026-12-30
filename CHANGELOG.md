@@ -4,6 +4,11 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 
 ## [Unreleased]
 
+- L'application a de nouvelles couleurs, de nouvelles polices et un nouveau menu. « Ajouter un contrat » est accessible depuis toutes les pages.
+- Le menu indique le nombre de dates à payer des contrats passés, à côté de « Paiements ».
+- Sur téléphone, « Paiements » est dans la barre du bas, et l'avatar ouvre un menu avec les droits, les absences, les employeurs et les réglages.
+- L'apparence claire ou sombre se choisit aussi depuis le menu, sans passer par les réglages.
+
 ## [0.2.0] - 2026-12-29
 
 - Plusieurs contrats s'ajoutent d'un coup, avec « Importer des contrats » dans le menu ⋮ de la liste : coller un tableau copié depuis un tableur, ou choisir un fichier CSV. Un aperçu permet de vérifier avant d'enregistrer.

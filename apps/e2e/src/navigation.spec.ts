@@ -1,3 +1,4 @@
+import { openAccountMenu } from './account.ts';
 import { expect, test } from './test.ts';
 
 test('shows a working server', async ({ page }) => {
@@ -7,8 +8,7 @@ test('shows a working server', async ({ page }) => {
 
 test('opens the settings from the account menu, then reloads them', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Menu du compte' }).click();
-  await page.getByRole('menuitem', { name: 'Réglages' }).click();
+  await (await openAccountMenu(page)).getByText('Réglages').click();
   await expect(page).toHaveURL('/reglages');
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Réglages' })).toBeVisible();

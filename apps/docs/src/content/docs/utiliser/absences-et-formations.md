@@ -3,7 +3,7 @@ title: Absences et formations
 description: Les périodes qui comptent sans être du travail, et leur effet sur les heures.
 ---
 
-**« Absences et formations »**, sous « Contrats » dans le menu, enregistre les périodes qui comptent dans la recherche des 507 h sans être du travail. Elles sont prises en compte dans le [tableau de bord](/docs/utiliser/accueil/).
+**« Absences et formations »**, dans le menu, enregistre les périodes qui comptent dans la recherche des 507 h sans être du travail. Elles sont prises en compte dans le [tableau de bord](/docs/utiliser/accueil/).
 
 | Nature | Effet |
 |---|---|

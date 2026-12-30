@@ -13,60 +13,28 @@ import { filterContracts, isFiltering, readFilter } from '@/lib/contract-filter'
 import {
   contractsPath,
   contractsQuery,
-  newContractPath,
   shownStatus,
   statusLabels,
   summarize,
 } from '@/lib/contracts';
-import { creditedPeriodsPath } from '@/lib/credited-periods';
 import { formatPeriod, today } from '@/lib/date';
 import { employersQuery } from '@/lib/employers';
-import { entitlementsPath } from '@/lib/entitlements';
 import { exportPath } from '@/lib/export';
 import { importPath } from '@/lib/import';
-import { isPaymentShown, paymentOfContract, paymentsPath } from '@/lib/payments';
+import { isPaymentShown, paymentOfContract } from '@/lib/payments';
 import type { Contract, Employer } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
-import {
-  BadgeCheckIcon,
-  CalendarOffIcon,
-  DownloadIcon,
-  EuroIcon,
-  PencilIcon,
-  PlusIcon,
-  UploadIcon,
-  XIcon,
-} from 'lucide-react';
+import { DownloadIcon, PencilIcon, UploadIcon, XIcon } from 'lucide-react';
 import { useId } from 'react';
 import { Link, Outlet, useLocation, useSearchParams } from 'react-router';
 
 export function ContractsPage() {
   const contracts = useQuery(contractsQuery);
   const employers = useQuery(employersQuery);
-  const { search } = useLocation();
   const error = contracts.error ?? employers.error;
   return (
     <Page title="Contrats">
       <div className="grid gap-6">
-        <div className="flex flex-wrap gap-2">
-          <ButtonLink size="lg" to={{ pathname: newContractPath, search }} preventScrollReset>
-            <PlusIcon />
-            Ajouter un contrat
-          </ButtonLink>
-          {/* From the `md` breakpoint, these pages are in the side column. */}
-          <ButtonLink variant="outline" size="lg" className="md:hidden" to={paymentsPath}>
-            <EuroIcon />
-            Suivre les paiements
-          </ButtonLink>
-          <ButtonLink variant="outline" size="lg" className="md:hidden" to={creditedPeriodsPath}>
-            <CalendarOffIcon />
-            Absences et formations
-          </ButtonLink>
-          <ButtonLink variant="outline" size="lg" className="md:hidden" to={entitlementsPath}>
-            <BadgeCheckIcon />
-            Droits
-          </ButtonLink>
-        </div>
         <Card>
           <CardHeader className="items-center">
             <CardTitle>

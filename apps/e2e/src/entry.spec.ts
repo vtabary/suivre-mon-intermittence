@@ -1,3 +1,4 @@
+import { openFromMenu } from './account.ts';
 import { expect, test } from './test.ts';
 
 test('fills in the profile', async ({ page }) => {
@@ -23,7 +24,7 @@ test('adds an employer, then changes it', async ({ page }, testInfo) => {
   // Every test project uses the same account.
   const name = `Théâtre ${testInfo.project.name}`;
   await page.goto('/');
-  await page.getByRole('link', { name: 'Employeurs' }).click();
+  await openFromMenu(page, 'Employeurs');
   await page.getByRole('link', { name: 'Ajouter un employeur' }).click();
   await page.getByLabel('Nom').fill(name);
   await page.getByRole('button', { name: 'Ajouter' }).click();

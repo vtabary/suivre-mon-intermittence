@@ -19,6 +19,8 @@
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@better-auth/passkey": "^1.7.31",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.2",
+    "@fontsource-variable/geist": "^6.0.1",
     "@smi/rules": "workspace:*",
     "@smi/schemas": "workspace:*",
     "@tanstack/react-query": "^5.108.9",

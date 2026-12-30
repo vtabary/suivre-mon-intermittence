@@ -19,7 +19,7 @@ export function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle>
-              <h2>Thème</h2>
+              <h2>Apparence</h2>
             </CardTitle>
             <CardDescription>Ce choix ne concerne que cet appareil.</CardDescription>
           </CardHeader>

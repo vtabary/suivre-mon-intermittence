@@ -1,10 +1,11 @@
+import { openFromMenu } from './account.ts';
 import { choose, expect, test } from './test.ts';
 
 test('adds a training, changes it, then deletes it', async ({ page }, testInfo) => {
   // Every test project uses the same account: each has a year of its own.
   const year = testInfo.project.name.includes('mobile') ? '2031' : '2030';
   await page.goto('/contrats');
-  await page.getByRole('link', { name: 'Absences et formations' }).click();
+  await openFromMenu(page, 'Absences et formations');
   await page.getByRole('link', { name: 'Ajouter une période' }).click();
   await choose(page, 'Nature', 'Formation');
   await page.getByRole('textbox', { name: 'Premier jour' }).fill(`${year}-09-01`);

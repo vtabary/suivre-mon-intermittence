@@ -102,14 +102,17 @@ async function choose(label: string, option: string) {
   await userEvent.click(await screen.findByRole('option', { name: option }));
 }
 
-/** Link of the main navigation. The page can have the same one, for the phones. */
-async function navigationLink(name: string) {
+/** Name of the button that opens the menu of the account, after its address. */
+const accountMenu = /Compte et apparence$/;
+
+/** Link of the main navigation. */
+async function navigationLink(name: string | RegExp) {
   const navigation = await screen.findByRole('navigation', { name: 'Navigation principale' });
   return within(navigation).getByRole('link', { name });
 }
 
 /** Chooses an action in the menu next to an item. */
-async function act(menu: string, name: string) {
+async function act(menu: string | RegExp, name: string) {
   await userEvent.click(await screen.findByRole('button', { name: menu }));
   await userEvent.click(await screen.findByRole('menuitem', { name }));
 }
@@ -1089,7 +1092,7 @@ describe('contracts', () => {
 
     it('show what each employer has to pay', async () => {
       renderApp('/contrats');
-      await userEvent.click(await screen.findByRole('link', { name: 'Suivre les paiements' }));
+      await userEvent.click(await screen.findByRole('link', { name: /^Paiements/ }));
       const summary = await screen.findByRole('button', { name: /^Reste à payer/ });
       expect(textOf(summary)).toBe(
         'Reste à payer2 cachets · 150,50 € brut, sans compter 1 date au brut à compléter',
@@ -1434,7 +1437,8 @@ describe('invitations', () => {
     };
     const user = userEvent.setup();
     renderApp();
-    await user.click(await screen.findByRole('link', { name: 'Administration' }));
+    await user.click(await screen.findByRole('button', { name: accountMenu }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Administration' }));
     expect(await screen.findByText('Aucune invitation en attente.')).toBeDefined();
     await user.type(screen.getByLabelText('Pour qui ? (facultatif)'), 'Camille');
     await user.click(screen.getByRole('button', { name: 'Créer un lien' }));
@@ -1471,7 +1475,9 @@ describe('invitations', () => {
     answers['GET /api/auth/get-session'] = () => Response.json(member);
     renderApp('/administration');
     expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeDefined();
-    expect(screen.queryByRole('link', { name: 'Administration' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: accountMenu }));
+    expect(await screen.findByRole('menuitem', { name: 'Réglages' })).toBeDefined();
+    expect(screen.queryByRole('menuitem', { name: 'Administration' })).toBeNull();
   });
 
   it('creates an account from a link', async () => {
@@ -1628,7 +1634,8 @@ describe('administration', () => {
     answers['GET /api/admin/accounts'] = () => Response.json([own]);
     renderApp('/administration');
     expect(await screen.findByText('Administrateur')).toBeDefined();
-    expect(screen.queryByRole('button', { name: /camille@example.org/ })).toBeNull();
+    const page = within(screen.getByRole('main'));
+    expect(page.queryByRole('button', { name: /camille@example.org/ })).toBeNull();
   });
 });
 
@@ -2460,30 +2467,57 @@ describe('navigation', () => {
     });
   });
 
-  it('marks the page of a section as current, rather than the section', async () => {
+  it('marks the most precise section as current', async () => {
     renderApp('/contrats/droits');
     expect((await navigationLink('Droits')).getAttribute('aria-current')).toBe('page');
-    expect((await navigationLink('Contrats')).getAttribute('aria-current')).toBe('true');
-    expect((await navigationLink('Paiements')).getAttribute('aria-current')).toBeNull();
+    expect((await navigationLink('Contrats')).getAttribute('aria-current')).toBeNull();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
-  it('shows the way to the page, and goes back up', async () => {
-    renderApp('/contrats/paiements');
-    await screen.findByRole('heading', { level: 1, name: 'Paiements' });
-    const breadcrumb = within(screen.getByRole('navigation', { name: 'Fil d’Ariane' }));
-    expect(breadcrumb.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'Accueil',
-      'Contrats',
-      'Paiements',
+  it('keeps the section current on a page that it leads to', async () => {
+    renderApp('/contrats/export');
+    expect((await navigationLink('Contrats')).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('shows the choice of the theme in the menu of the account', async () => {
+    setThemePreference('system');
+    renderApp();
+    await userEvent.click(await screen.findByRole('button', { name: accountMenu }));
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Sombre' }));
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    // Stays open, to see the result and change one's mind.
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Système' }));
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(screen.getByText('Suit votre appareil, en mode clair actuellement.')).toBeDefined();
+  });
+
+  it('leads to every page from the menu of a phone', async () => {
+    renderApp('/menu');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Menu' })).toBeDefined();
+    const menu = within(screen.getByRole('main'));
+    expect(menu.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/contrats/droits',
+      '/contrats/absences',
+      '/employeurs',
+      '/contrats/export',
+      '/reglages',
+      '/administration',
+      '/a-propos',
     ]);
-    await userEvent.click(breadcrumb.getByRole('link', { name: 'Contrats' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Contrats' })).toBeDefined();
-    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    answers['POST /api/auth/sign-out'] = success;
+    await userEvent.click(menu.getByRole('button', { name: 'Se déconnecter' }));
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeDefined();
+
+    answers['POST /api/auth/sign-in/email'] = () => Response.json(signedIn);
+    await userEvent.type(screen.getByLabelText('Adresse e-mail'), account.email);
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'a long password');
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
   });
 
   it('opens the settings from the menu of the account', async () => {
     renderApp();
-    await userEvent.click(await screen.findByRole('button', { name: 'Menu du compte' }));
+    await userEvent.click(await screen.findByRole('button', { name: accountMenu }));
     const menu = within(await screen.findByRole('menu'));
     expect(menu.getByText('camille@example.org')).toBeDefined();
     expect(menu.getByText('Administrateur')).toBeDefined();
@@ -2496,7 +2530,7 @@ describe('navigation', () => {
 
   it('tells what the application is, from the menu of the account', async () => {
     renderApp();
-    await act('Menu du compte', 'À propos');
+    await act(accountMenu, 'À propos');
     expect(await screen.findByRole('heading', { level: 1, name: 'À propos' })).toBeDefined();
     expect(screen.getByText(/seul France Travail fait foi/)).toBeDefined();
     expect(screen.getByText(/développée par Vincent Tabary/)).toBeDefined();
@@ -2508,7 +2542,7 @@ describe('navigation', () => {
   it('signs out from the menu of the account, or explains the failure', async () => {
     answers['POST /api/auth/sign-out'] = refuse(500, 'INTERNAL');
     renderApp();
-    await userEvent.click(await screen.findByRole('button', { name: 'Menu du compte' }));
+    await userEvent.click(await screen.findByRole('button', { name: accountMenu }));
     const item = await screen.findByRole('menuitem', { name: 'Se déconnecter' });
     await userEvent.click(item);
     expect(await screen.findByRole('alert')).toBeDefined();

@@ -4,8 +4,8 @@ import { annexeLabels } from '@/lib/contracts';
 import type { PaymentState } from '@/lib/payments';
 
 export const annexeColors: Record<Annexe, string> = {
-  '10': 'bg-violet-100 text-violet-900 dark:bg-violet-900 dark:text-violet-100',
-  '8': 'bg-sky-100 text-sky-900 dark:bg-sky-900 dark:text-sky-100',
+  '10': 'bg-annex10-soft text-annex10-soft-foreground',
+  '8': 'bg-annex8-soft text-secondary-foreground dark:bg-annex8/60',
   teaching: '',
   general: '',
 };
@@ -19,9 +19,9 @@ export function AnnexeBadge({ annexe }: { annexe: Annexe }) {
 }
 
 const paymentColors: Record<PaymentState, string> = {
-  paid: 'bg-green-100 text-green-900 dark:bg-green-900 dark:text-green-100',
-  late: 'bg-red-100 text-red-900 dark:bg-red-900 dark:text-red-100',
-  upcoming: 'bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-100',
+  paid: 'bg-secondary text-success',
+  late: 'bg-danger-soft text-destructive',
+  upcoming: 'bg-secondary text-soft-foreground',
 };
 
 interface PaymentBadgeProps {

@@ -63,3 +63,14 @@ function subscribe(listener: () => void): () => void {
 export function useThemePreference(): ThemePreference {
   return useSyncExternalStore(subscribe, () => current);
 }
+
+function subscribeToSystem(listener: () => void): () => void {
+  systemDark.addEventListener('change', listener);
+  return () => {
+    systemDark.removeEventListener('change', listener);
+  };
+}
+
+/** Tells whether the device itself is in dark mode. */
+export const useSystemDark = () =>
+  useSyncExternalStore(subscribeToSystem, () => systemDark.matches);

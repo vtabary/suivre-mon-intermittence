@@ -4,7 +4,7 @@ import { Page } from '@/layout/page';
 
 export function HomePage() {
   return (
-    <Page title="Accueil">
+    <Page title="Accueil" showBrand>
       <div className="grid gap-6">
         <EmailConfirmationCard />
         <ProgressCards />

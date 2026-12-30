@@ -15,9 +15,11 @@ L'[accueil](/docs/utiliser/accueil/) indique alors les heures faites, prévues e
 
 ## Se repérer
 
-Sur ordinateur, le menu est à gauche : « Paiements », « Absences et formations » et « Droits » sont sous « Contrats ». Sur téléphone, il est en bas de l'écran, et des boutons de la page « Contrats » mènent à ces trois pages.
+Sur ordinateur, le menu est à gauche, avec le bouton « Ajouter un contrat » au-dessus. Tout en bas, l'adresse e-mail du compte ouvre un menu pour choisir l'apparence, aller à l'administration (pour l'administrateur), aux réglages, à la page « À propos », ou se déconnecter.
 
-L'avatar, en haut à droite, ouvre un menu pour aller aux réglages, à la page « À propos », ou se déconnecter. Les réglages permettent aussi de choisir un thème clair, sombre ou identique à celui de l'appareil.
+Sur téléphone, la barre en bas de l'écran mène aux pages principales, et son bouton « + » ajoute un contrat. L'avatar, en haut à droite, ouvre le reste : apparence, droits, absences et formations, employeurs, export, réglages, administration et déconnexion.
+
+L'apparence est claire, sombre, ou suit celle de l'appareil. Ce choix ne concerne que l'appareil utilisé.
 
 ## Ajouter et modifier
 

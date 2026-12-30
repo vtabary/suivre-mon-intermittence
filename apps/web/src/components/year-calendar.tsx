@@ -74,7 +74,7 @@ export function YearCalendar({
                 </span>
               )}
               {lateCount > 0 && (
-                <span className="text-xs font-medium text-red-700 dark:text-red-300">
+                <span className="text-xs font-medium text-destructive">
                   {plural(lateCount, 'date reste', 'dates restent')} à payer
                 </span>
               )}
@@ -111,7 +111,7 @@ function SmallDay({ date, dayOf, today }: SmallDayProps) {
     >
       {Number(date.slice(8))}
       {entries.some(({ state }) => state === 'late') && (
-        <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-red-600 dark:bg-red-400" />
+        <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-destructive" />
       )}
     </span>
   );

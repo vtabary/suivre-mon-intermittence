@@ -11,7 +11,7 @@ import { importPath } from '@/lib/import';
 import { adminPath, legalNoticeFormPath, legalNoticePath } from '@/lib/legal-notice';
 import { forgottenPasswordPath } from '@/lib/password-resets';
 import { paymentsPath } from '@/lib/payments';
-import { aboutPath, registrationPath, settingsPath } from '@/lib/session';
+import { aboutPath, menuPath, registrationPath, settingsPath } from '@/lib/session';
 import { AboutPage } from '@/pages/about-page';
 import { AdminPage } from '@/pages/admin-page';
 import { CalendarPage } from '@/pages/calendar-page';
@@ -31,6 +31,7 @@ import { HomePage } from '@/pages/home-page';
 import { InvitationPage } from '@/pages/invitation-page';
 import { LegalNoticeDrawer } from '@/pages/legal-notice-drawer';
 import { LegalNoticePage } from '@/pages/legal-notice-page';
+import { MenuPage } from '@/pages/menu-page';
 import { NotFoundPage } from '@/pages/not-found-page';
 import { OidcFailurePage } from '@/pages/oidc-failure-page';
 import { PasswordResetPage } from '@/pages/password-reset-page';
@@ -101,6 +102,7 @@ export const routes: RouteObject[] = [
       },
       { path: settingsPath, Component: SettingsPage },
       { path: aboutPath, Component: AboutPage },
+      { path: menuPath, Component: MenuPage },
       // The gate also shows this one without a session.
       { path: legalNoticePath, Component: LegalNoticePage },
       {

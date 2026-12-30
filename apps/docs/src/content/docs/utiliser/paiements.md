@@ -3,7 +3,7 @@ title: Paiements
 description: Suivre ce que chaque employeur doit encore.
 ---
 
-**« Paiements »**, sous « Contrats » dans le menu, montre ce que chaque employeur doit encore payer pour les contrats passés, et l'état de chaque date : « À payer » ou « Payée le … ».
+**« Paiements »**, dans le menu, montre ce que chaque employeur doit encore payer pour les contrats passés, et l'état de chaque date : « À payer » ou « Payée le … ». La pastille rouge du menu compte les dates à payer des contrats passés.
 
 - Pour enregistrer un paiement, cocher une ou plusieurs dates, même de contrats différents, indiquer le jour du paiement, puis « Marquer comme payées ». En cas d'erreur, afficher les dates payées, les cocher, puis « Remettre à payer ».
 - Une date peut être payée avant d'être travaillée. Le jour du paiement, lui, ne peut pas être dans le futur.

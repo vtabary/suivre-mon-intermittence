@@ -22,7 +22,6 @@ import { send, sendAndRead } from '@/lib/api';
 import { formatCents, formatDecimal } from '@/lib/number';
 
 export const contractsPath = '/contrats';
-export const contractsPage = { title: 'Contrats', to: contractsPath };
 export const newContractPath = `${contractsPath}/nouveau`;
 
 export const annexeLabels: Record<Annexe, string> = {
