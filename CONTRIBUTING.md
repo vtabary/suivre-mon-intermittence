@@ -46,12 +46,16 @@ feat: separate the years in the list of contracts
 Show the calendar year between the contracts, according to their start.
 ```
 
+**Code**
+
+Un fichier fait 300 lignes au plus en règle générale. Au-delà, séparer les composants ou la logique dans d'autres fichiers.
+
 **Interface**
 
 - Elle doit fonctionner sur téléphone et sur ordinateur, au clavier et avec un lecteur d'écran.
 - Toute règle ou limite est expliquée à l'écran, là où elle s'applique.
 - Tout résultat de calcul rappelle qu'il est donné à titre indicatif.
-- Les formulaires d'ajout et de modification s'ouvrent dans un tiroir.
+- Les formulaires d'ajout et de modification s'ouvrent dans un tiroir, sauf celui d'un contrat, qui a sa propre page.
 - Les composants viennent de shadcn/ui, dans sa version basée sur Base UI.
 
 Les boutons, les icônes et les menus suivent les règles de la section [Interface](README.md#interface) du README.

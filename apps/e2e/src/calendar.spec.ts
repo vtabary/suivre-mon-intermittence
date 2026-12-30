@@ -1,4 +1,4 @@
-import { choose, expect, test } from './test.ts';
+import { expect, pick, test } from './test.ts';
 
 test('creates a date from the calendar, then finds it again', async ({ page }, testInfo) => {
   // Every test project uses the same account.
@@ -20,9 +20,9 @@ test('creates a date from the calendar, then finds it again', async ({ page }, t
   await page.getByRole('link', { name: 'Mois précédent' }).click();
   await expect(page.getByRole('heading', { name: 'février 2025' })).toBeVisible();
   await page.getByRole('link', { name: /vendredi 14 février 2025/ }).click();
-  await expect(page.getByLabel('Date', { exact: true })).toHaveValue('14/02/2025');
-  await choose(page, 'Employeur', name);
-  await choose(page, 'Annexe', 'Annexe 10 (artistes)');
+  await expect(page.getByRole('textbox', { name: 'Début du contrat' })).toHaveValue('14/02/2025');
+  await pick(page, 'Employeur', name);
+  await pick(page, 'Annexe', 'Annexe 10 (artistes)');
   await page.getByRole('button', { name: 'Enregistrer le contrat' }).click();
 
   await expect(page).toHaveURL('/calendrier?mois=2025-02');

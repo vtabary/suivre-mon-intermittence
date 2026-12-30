@@ -1,8 +1,10 @@
 import { cn } from 'cn';
+import { XIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Avatar } from '@/components/avatar';
 import { Brand } from '@/components/logo';
+import { Button } from '@/components/ui/button';
 import { useWideScreen } from '@/lib/media';
 import { menuPath, useAccount } from '@/lib/session';
 
@@ -14,11 +16,13 @@ interface PageProps {
   detail?: string;
   /** Same place, for what changes the page. A phone shows it in the content instead. */
   actions?: ReactNode;
+  /** Leaves a page that a phone shows alone, without the menu. */
+  onClose?: () => unknown;
   children: ReactNode;
 }
 
 /** Common frame of every page: title of the browser tab, and heading. */
-export function Page({ title, showBrand = false, detail, actions, children }: PageProps) {
+export function Page({ title, showBrand = false, detail, actions, onClose, children }: PageProps) {
   const isWide = useWideScreen();
   const hasBrand = showBrand && !isWide;
   return (
@@ -34,6 +38,17 @@ export function Page({ title, showBrand = false, detail, actions, children }: Pa
         )}
       >
         {hasBrand && <Brand className="flex-1" />}
+        {!isWide && onClose && (
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            className="-mr-2 -ml-3 size-11"
+            aria-label="Fermer"
+            onClick={() => void onClose()}
+          >
+            <XIcon />
+          </Button>
+        )}
         <h1
           className={cn(
             'min-w-0 flex-1 text-[1.75rem] leading-[1.1] font-bold tracking-[-0.03em] break-words md:text-[2.125rem]',
@@ -46,7 +61,7 @@ export function Page({ title, showBrand = false, detail, actions, children }: Pa
           <p className="text-[0.9375rem] text-muted-foreground first-letter:uppercase">{detail}</p>
         )}
         {isWide && actions}
-        {!isWide && <MenuLink isOnPanel={hasBrand} />}
+        {!isWide && !onClose && <MenuLink isOnPanel={hasBrand} />}
       </header>
       {children}
     </>

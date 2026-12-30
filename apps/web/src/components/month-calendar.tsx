@@ -213,7 +213,6 @@ function Day({ date, ...props }: CalendarProps & { date: string }) {
     return (
       <Link
         to={newContractAddress(date)}
-        preventScrollReset
         aria-label={`Ajouter un contrat le ${formatDay(date)}${isAnniversary ? ', date anniversaire' : ''}`}
         className={dayClass}
         {...current}
@@ -278,7 +277,6 @@ function DayDetail({ date, day, nameOf, today, onLeave }: DayDetailProps) {
       </div>
       <ButtonLink
         size="lg"
-        preventScrollReset
         onClick={onLeave}
         variant="outline"
         to={contractAddress(contract.id, monthOf(date))}
@@ -348,7 +346,7 @@ function DayDetail({ date, day, nameOf, today, onLeave }: DayDetailProps) {
       )}
       <DialogFooter>
         <DialogClose render={<Button variant="outline" size="lg" />}>Fermer</DialogClose>
-        <ButtonLink size="lg" to={newContractAddress(date)} preventScrollReset onClick={onLeave}>
+        <ButtonLink size="lg" to={newContractAddress(date)} onClick={onLeave}>
           <PlusIcon />
           Ajouter un contrat
         </ButtonLink>

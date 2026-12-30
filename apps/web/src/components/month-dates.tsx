@@ -50,6 +50,7 @@ export function MonthDates({ month, contracts, periods, nameOf, today }: MonthDa
         <Item
           key={id}
           to={periodAddress(id, month)}
+          isDrawer
           color={periodColors(kind, isDone(endDate, today))}
           period={formatPeriod(startDate, endDate)}
           title={periodKindLabels[kind]}
@@ -76,6 +77,8 @@ export function MonthDates({ month, contracts, periods, nameOf, today }: MonthDa
 
 interface ItemProps {
   to: To;
+  /** Opens over the calendar, which must not move. */
+  isDrawer?: boolean;
   color: string;
   period: string;
   title: string;
@@ -84,12 +87,12 @@ interface ItemProps {
   children?: ReactNode;
 }
 
-function Item({ to, color, period, title, details, children }: ItemProps) {
+function Item({ to, isDrawer = false, color, period, title, details, children }: ItemProps) {
   return (
     <li>
       <Link
         to={to}
-        preventScrollReset
+        preventScrollReset={isDrawer}
         className="group flex gap-3.5 rounded-sm py-3.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
       >
         <span aria-hidden="true" className={cn('w-3 shrink-0 rounded-sm', color, 'border-2')} />

@@ -1,4 +1,5 @@
 import { trackProgress } from '@smi/rules';
+import type { Contract } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { contractsQuery } from '@/lib/contracts';
 import { creditedPeriodsQuery } from '@/lib/credited-periods';
@@ -18,16 +19,23 @@ export function useProgress() {
     return { error, data: undefined };
   }
   const now = today();
-  const career = toCareer({
-    contracts: contracts.data,
+  const others = {
     periods: periods.data,
     entitlements: entitlements.data,
     profile: profile.data,
-  });
+  };
+  const career = toCareer({ contracts: contracts.data, ...others });
   /** Rights that the next ones will replace. */
   const latest = entitlements.data[0];
-  const progress = trackProgress(now, career, latest?.anniversaryDate ?? null);
-  return { error, data: { progress, career, latest, contracts: contracts.data, today: now } };
+  const anniversary = latest?.anniversaryDate ?? null;
+  const progress = trackProgress(now, career, anniversary);
+  /** Same count with other contracts, to know what a change would bring. */
+  const progressWith = (changed: Contract[]) =>
+    trackProgress(now, toCareer({ contracts: changed, ...others }), anniversary);
+  return {
+    error,
+    data: { progress, progressWith, career, latest, contracts: contracts.data, today: now },
+  };
 }
 
 export type ProgressData = NonNullable<ReturnType<typeof useProgress>['data']>;

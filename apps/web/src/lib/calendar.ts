@@ -70,7 +70,7 @@ export const yearAddress = (year: string) => ({
   search: `?${calendarParams.year}=${year}`,
 });
 
-/** Addresses of the drawers that open over a month of the calendar. */
+/** Addresses of the forms that come back to a month of the calendar. */
 export const calendarContractsPath = `${calendarPath}/contrats`;
 export const calendarPeriodsPath = `${calendarPath}/periodes`;
 

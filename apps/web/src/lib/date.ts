@@ -17,6 +17,17 @@ const dayFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone
 /** Writes a civil date with its day of the week. */
 export const formatDay = (date: string) => dayFormat.format(new Date(date));
 
+const shortDayFormat = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** Same, shortened: "lun. 1 juin 2026". */
+export const formatShortDay = (date: string) => shortDayFormat.format(new Date(date));
+
 const monthFormat = new Intl.DateTimeFormat('fr-FR', {
   month: 'long',
   year: 'numeric',

@@ -200,7 +200,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 
 Ordre : A → B → C → D, puis E et F sont indépendants l'un de l'autre. G peut commencer dès l'étape 22, et l'étape 38 est à avancer si vous utilisez l'application pour de vrai dès ce moment.
 
-Les formulaires d'ajout et de modification s'ouvrent dans un tiroir (« drawer » de shadcn) par-dessus la page, pas dans une nouvelle page. Les composants shadcn sont ceux basés sur Base UI, pas sur Radix.
+Les formulaires d'ajout et de modification s'ouvrent dans un tiroir (« drawer » de shadcn) par-dessus la page, pas dans une nouvelle page, sauf celui d'un contrat, qui a sa propre page. Les composants shadcn sont ceux basés sur Base UI, pas sur Radix.
 
 L'interface explique les règles et les limites là où elles s'appliquent (plafonds, conditions, exceptions), à côté du champ ou du résultat, avec les valeurs de `libs/rules`.
 

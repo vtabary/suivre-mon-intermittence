@@ -3,24 +3,40 @@ import {
   contractDateMax,
   contractDateMin,
   contractLabelMaxLength,
-  contractMaxEntries,
   contractRequestSchema,
   contractStatusSchema,
   type Annexe,
   type Contract,
   type ContractRequest,
   type Employer,
-  type WorkEntry,
 } from '@smi/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { PlusIcon, SaveIcon, Trash2Icon } from 'lucide-react';
-import { useState } from 'react';
+import { SaveIcon } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Outlet } from 'react-router';
+import { DayField } from '@/components/contract-day-field';
+import { EmployerField } from '@/components/contract-employer-field';
+import { EntryList } from '@/components/contract-entry-list';
+import { ContractSummary } from '@/components/contract-summary';
+import { TermsFields } from '@/components/contract-terms-fields';
 import { DateField } from '@/components/date-field';
-import { DuplicationButton } from '@/components/duplication-button';
-import { Field, FormError, SelectField, SwitchField } from '@/components/form';
-import type { Close } from '@/components/form-drawer';
+import { ChoiceField, Field, FormError } from '@/components/form';
+import { Hint } from '@/components/hint';
 import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/api';
+import {
+  changeTerms,
+  describeProblem,
+  emptyTerms,
+  extentOf,
+  followDays,
+  newEntry,
+  readEntries,
+  toCountedEntries,
+  toggleDay,
+  toRequestEntry,
+  type EntryDraft,
+} from '@/lib/contract-draft';
 import {
   annexeHints,
   annexeLabels,
@@ -29,97 +45,42 @@ import {
   statusLabels,
   updateContract,
 } from '@/lib/contracts';
-import { formatDecimal, parseDecimal } from '@/lib/number';
-
-/** Entry as it is typed. */
-interface EntryDraft {
-  /** Identifies the entry on the screen, even before it is saved. */
-  key: string;
-  id?: string;
-  date: string;
-  basis: WorkEntry['basis'];
-  hours: string;
-  rehearsal: boolean;
-  gross: string;
-}
-
-const newEntry = (date = ''): EntryDraft => ({
-  key: String(Math.random()),
-  date,
-  basis: 'day',
-  hours: '',
-  rehearsal: false,
-  gross: '',
-});
-
-/** New entry with the same information on another day. */
-const copyTo = (date: string, { basis, hours, rehearsal, gross }: EntryDraft): EntryDraft => ({
-  ...newEntry(date),
-  basis,
-  hours,
-  rehearsal,
-  gross,
-});
-
-const toDraft = ({ id, hours, grossCents, ...entry }: WorkEntry): EntryDraft => ({
-  ...entry,
-  key: id,
-  id,
-  hours: hours === null ? '' : formatDecimal(hours),
-  gross: grossCents === null ? '' : formatDecimal(grossCents / 100),
-});
-
-/** Only annexe 10 knows the cachets paid by the day. */
-const basisOf = (annexe: Annexe, entry: EntryDraft) => (annexe === '10' ? entry.basis : 'hours');
-
-function toRequestEntry(annexe: Annexe, entry: EntryDraft): ContractRequest['entries'][number] {
-  const basis = basisOf(annexe, entry);
-  return {
-    ...(entry.id !== undefined && { id: entry.id }),
-    date: entry.date,
-    basis,
-    hours: basis === 'day' ? null : parseDecimal(entry.hours),
-    rehearsal: annexe === '10' && entry.rehearsal,
-    grossCents: entry.gross.trim() === '' ? null : Math.round(parseDecimal(entry.gross) * 100),
-  };
-}
-
-const problems = new Map<PropertyKey | undefined, string>([
-  ['endDate', 'La fin du contrat doit suivre son début.'],
-  ['date', 'la date doit être comprise dans le contrat.'],
-  [
-    'hours',
-    'le nombre d’heures n’est pas valable. Écrivez par exemple 7,5, sans dépasser 24 heures par jour jusqu’à la fin du contrat.',
-  ],
-  ['grossCents', 'le montant brut n’est pas valable. Écrivez par exemple 150,50.'],
-]);
-
-/** Explains the first problem of a contract, and names the entry that it concerns. */
-function describeProblem(path: PropertyKey[]): string {
-  const problem = problems.get(path.at(-1));
-  if (problem === undefined) return 'Certaines informations sont incorrectes.';
-  return typeof path[1] === 'number' ? `Date ${String(path[1] + 1)} : ${problem}` : problem;
-}
+import { today } from '@/lib/date';
+import type { EmployerAdded } from '@/lib/employers';
 
 interface ContractFormProps {
   employers: Employer[];
+  /** All the contracts, to suggest the usual employers. */
+  contracts: Contract[];
   /** Contract to change. Without it, the form creates one. */
   contract?: Contract;
   /** Annexe suggested for a new contract. */
   defaultAnnexe?: Annexe | undefined;
   /** Day suggested for a new contract. */
   defaultDate?: string | undefined;
-  onClose: Close;
+  onClose: () => unknown;
+  /** Shown after the fields. */
+  children?: ReactNode;
 }
 
 export function ContractForm({
   employers,
+  contracts,
   contract,
   defaultAnnexe = '10',
   defaultDate = '',
   onClose,
+  children,
 }: ContractFormProps) {
   const client = useQueryClient();
+  const [saved] = useState(() =>
+    contract
+      ? readEntries(contract.entries)
+      : {
+          terms: emptyTerms,
+          entries: defaultDate === '' ? [] : [newEntry(defaultDate, emptyTerms)],
+        },
+  );
   const [draft, setDraft] = useState(() => ({
     employerId: contract?.employerId ?? '',
     label: contract?.label ?? '',
@@ -128,10 +89,9 @@ export function ContractForm({
     startDate: contract?.startDate ?? defaultDate,
     endDate: contract?.endDate ?? defaultDate,
   }));
-  const [entries, setEntries] = useState(
-    () => contract?.entries.map(toDraft) ?? [newEntry(defaultDate)],
-  );
-  const [addedKey, setAddedKey] = useState<string>();
+  const [terms, setTerms] = useState(saved.terms);
+  const [entries, setEntries] = useState(saved.entries);
+  const [month, setMonth] = useState(() => (draft.startDate || today()).slice(0, 7));
   const [problem, setProblem] = useState<string>();
   const { mutate, isPending, error } = useMutation({
     mutationFn: (body: ContractRequest) =>
@@ -142,38 +102,18 @@ export function ContractForm({
     },
   });
 
-  // An end before the start is reported on its field, and bounds nothing until it is corrected.
-  const usableEndDate = draft.endDate < draft.startDate ? '' : draft.endDate;
-
   const change = (changes: Partial<typeof draft>) => {
-    setDraft({ ...draft, ...changes });
+    setDraft((current) => ({ ...current, ...changes }));
   };
-  /** Most contracts last one day: what was on the first day follows it. */
-  const changeStart = (startDate: string) => {
-    const follow = (date: string) => (date === draft.startDate ? startDate : date);
-    change({ startDate, endDate: follow(draft.endDate) });
-    setEntries(entries.map((entry) => ({ ...entry, date: follow(entry.date) })));
-  };
-  /** Adds copies of an entry just after it. Without a date, it takes the first one itself. */
-  const duplicate = (entry: EntryDraft, dates: string[]) => {
-    const [first = '', ...others] = dates;
-    const group =
-      entry.date === ''
-        ? [{ ...entry, date: first }, ...others.map((date) => copyTo(date, entry))]
-        : [entry, ...dates.map((date) => copyTo(date, entry))];
-    const changed = entries.flatMap((one) => (one === entry ? group : [one]));
+  const changeEntries = (changed: EntryDraft[]) => {
     setEntries(changed);
-    // The bounds that are still unknown follow the dates.
-    const known = changed.flatMap(({ date }) => (date === '' ? [] : [date])).sort();
-    change({
-      startDate: draft.startDate || (known[0] ?? ''),
-      endDate: draft.endDate || (known.at(-1) ?? ''),
-    });
+    change(followDays(draft, entries, changed));
   };
+  const [firstDay, lastDay] = extentOf(entries);
 
-  return (
+  const form = (
     <form
-      className="grid max-w-md gap-5"
+      className="flex flex-col gap-8 max-xl:min-h-[calc(100dvh-6rem)] xl:grid xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start xl:gap-10"
       aria-label={contract ? 'Modifier le contrat' : 'Ajouter un contrat'}
       onSubmit={(event) => {
         event.preventDefault();
@@ -181,230 +121,160 @@ export function ContractForm({
           ...draft,
           entries: entries.map((entry) => toRequestEntry(draft.annexe, entry)),
         });
-        setProblem(request.error && describeProblem(request.error.issues[0]?.path ?? []));
+        setProblem(request.error && describeProblem(request.error.issues[0]?.path ?? [], entries));
         if (request.success) mutate(request.data);
       }}
     >
-      <SelectField
-        label="Employeur"
-        value={draft.employerId}
-        placeholder="Choisir…"
-        options={employers.map(({ id, name }) => [id, name])}
-        onValueChange={(employerId) => {
-          change({ employerId });
-        }}
-      />
-      <Field
-        label="Libellé (facultatif)"
-        required={false}
-        maxLength={contractLabelMaxLength}
-        autoComplete="off"
-        value={draft.label}
-        hint="Pour reconnaître le contrat, par exemple le titre du spectacle."
-        onChange={(event) => {
-          change({ label: event.target.value });
-        }}
-      />
-      <SelectField
-        label="Annexe"
-        value={draft.annexe}
-        hint={annexeHints[draft.annexe]}
-        options={annexeSchema.options.map((annexe) => [annexe, annexeLabels[annexe]])}
-        onValueChange={(annexe) => {
-          change({ annexe: annexeSchema.parse(annexe) });
-        }}
-      />
-      <SelectField
-        label="Statut"
-        value={draft.status}
-        options={contractStatusSchema.options.map((status) => [status, statusLabels[status]])}
-        onValueChange={(status) => {
-          change({ status: contractStatusSchema.parse(status) });
-        }}
-      />
-      <div className="grid gap-5 sm:grid-cols-2">
-        <DateField
-          label="Début du contrat"
-          min={contractDateMin}
-          max={contractDateMax}
-          value={draft.startDate}
-          onChange={(date) => {
-            changeStart(date);
-          }}
-        />
-        <DateField
-          label="Fin du contrat"
-          min={draft.startDate || contractDateMin}
-          max={contractDateMax}
-          value={draft.endDate}
-          onChange={(date) => {
-            change({ endDate: date });
-          }}
-        />
+      <div className="@container grid min-w-0 gap-8">
+        <div className="grid gap-5">
+          <EmployerField
+            employers={employers}
+            contracts={contracts}
+            value={draft.employerId}
+            onChange={(employerId) => {
+              change({ employerId });
+            }}
+          />
+          <Field
+            label="Libellé (facultatif)"
+            required={false}
+            maxLength={contractLabelMaxLength}
+            autoComplete="off"
+            value={draft.label}
+            hint="Pour reconnaître le contrat, par exemple le titre du spectacle."
+            onChange={(event) => {
+              change({ label: event.target.value });
+            }}
+          />
+          <ChoiceField
+            label="Annexe"
+            value={draft.annexe}
+            hint={annexeHints[draft.annexe]}
+            options={annexeSchema.options.map((annexe) => [annexe, annexeLabels[annexe]])}
+            onValueChange={(annexe) => {
+              change({ annexe: annexeSchema.parse(annexe) });
+            }}
+          />
+        </div>
+        <div className="grid items-start gap-8 @2xl:grid-cols-2">
+          <section className="grid gap-5">
+            <DayField
+              entries={entries}
+              annexe={draft.annexe}
+              month={month}
+              onMonthChange={setMonth}
+              onToggle={(day) => {
+                changeEntries(toggleDay(entries, day, terms, saved.entries));
+              }}
+            />
+            <div className="grid gap-2">
+              <div className="grid items-start gap-5 @sm:grid-cols-2">
+                <DateField
+                  label="Début du contrat"
+                  min={contractDateMin}
+                  max={firstDay || contractDateMax}
+                  value={draft.startDate}
+                  onChange={(startDate) => {
+                    change({ startDate });
+                    if (firstDay === '' && startDate !== '') setMonth(startDate.slice(0, 7));
+                  }}
+                />
+                <DateField
+                  label="Fin du contrat"
+                  min={lastDay || draft.startDate || contractDateMin}
+                  max={contractDateMax}
+                  value={draft.endDate}
+                  onChange={(endDate) => {
+                    change({ endDate });
+                  }}
+                />
+              </div>
+              <Hint>
+                Suivent le premier et le dernier jour travaillé. À changer si le contrat dure plus
+                longtemps.
+              </Hint>
+            </div>
+          </section>
+          <section className="grid gap-5">
+            <h2 className="text-xl leading-tight font-bold">Pour chaque date</h2>
+            <TermsFields
+              annexe={draft.annexe}
+              terms={terms}
+              // Dates that are all set apart leave nothing to these fields.
+              isUsed={entries.length === 0 || entries.some(({ isApart }) => !isApart)}
+              onChange={(changes) => {
+                const changed = { ...terms, ...changes };
+                setTerms(changed);
+                setEntries(changeTerms(entries, changed));
+              }}
+            />
+            {entries.length > 0 && (
+              <EntryList
+                entries={entries}
+                annexe={draft.annexe}
+                terms={terms}
+                onChange={changeEntries}
+              />
+            )}
+            <ChoiceField
+              label="Statut"
+              value={draft.status}
+              options={contractStatusSchema.options
+                .toReversed()
+                .map((status) => [status, statusLabels[status]])}
+              onValueChange={(status) => {
+                change({ status: contractStatusSchema.parse(status) });
+              }}
+            />
+          </section>
+        </div>
+        {children}
       </div>
-      {entries.map((entry, index) => (
-        <EntryFields
-          key={entry.key}
-          entry={entry}
-          title={`Date ${String(index + 1)}`}
-          annexe={draft.annexe}
-          startDate={draft.startDate}
-          endDate={usableEndDate}
-          enteredDates={entries.map(({ date }) => date)}
-          autoFocus={entry.key === addedKey}
-          onChange={(changes) => {
-            setEntries(entries.map((one) => (one === entry ? { ...one, ...changes } : one)));
-          }}
-          onDuplicate={(dates) => {
-            duplicate(entry, dates);
-          }}
-          onRemove={
-            entries.length > 1
-              ? () => {
-                  setEntries(entries.filter((one) => one !== entry));
-                }
-              : undefined
-          }
-        />
-      ))}
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className="justify-self-start"
-        disabled={entries.length >= contractMaxEntries}
-        onClick={() => {
-          const added = newEntry();
-          setEntries([...entries, added]);
-          setAddedKey(added.key);
+      <ContractSummary
+        contract={{
+          ...draft,
+          id: contract?.id ?? '',
+          createdAt: contract?.createdAt ?? '',
+          entries: toCountedEntries(draft.annexe, entries),
         }}
       >
-        <PlusIcon />
-        Ajouter une date
-      </Button>
-      {problem !== undefined && <FormError>{problem}</FormError>}
-      {problem === undefined && error && <FormError>{describeError(error)}</FormError>}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="lg" disabled={isPending}>
-          <SaveIcon />
-          Enregistrer le contrat
-        </Button>
-        <Button type="button" variant="outline" size="lg" onClick={() => void onClose()}>
-          Annuler
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-interface EntryFieldsProps {
-  entry: EntryDraft;
-  title: string;
-  annexe: Annexe;
-  /** Bounds of the contract, in order. Empty while they are unknown. */
-  startDate: string;
-  endDate: string;
-  /** Dates of all the entries of the contract. */
-  enteredDates: string[];
-  autoFocus: boolean;
-  onChange: (changes: Partial<EntryDraft>) => void;
-  onDuplicate: (dates: string[]) => void;
-  onRemove: (() => void) | undefined;
-}
-
-function EntryFields({
-  entry,
-  title,
-  annexe,
-  startDate,
-  endDate,
-  enteredDates,
-  autoFocus,
-  onChange,
-  onDuplicate,
-  onRemove,
-}: EntryFieldsProps) {
-  return (
-    <fieldset className="grid min-w-0 gap-5 rounded-lg border p-4">
-      <legend className="px-1 font-medium">{title}</legend>
-      <DateField
-        label="Date"
-        autoFocus={autoFocus}
-        min={startDate || contractDateMin}
-        max={endDate || contractDateMax}
-        value={entry.date}
-        onChange={(date) => {
-          onChange({ date });
-        }}
-      />
-      {annexe === '10' && (
-        <SelectField
-          label="Déclaration"
-          value={entry.basis}
-          options={[
-            ['day', 'Cachet (forfait de 12 h)'],
-            ['hours', 'Nombre d’heures'],
-          ]}
-          onValueChange={(basis) => {
-            onChange({ basis: basis === 'day' ? 'day' : 'hours' });
-          }}
-        />
-      )}
-      {basisOf(annexe, entry) === 'hours' && (
-        <Field
-          label="Heures"
-          inputMode="decimal"
-          autoComplete="off"
-          value={entry.hours}
-          hint="Celles déclarées par l’employeur, par exemple 7,5 pour 7 h 30."
-          onChange={(event) => {
-            onChange({ hours: event.target.value });
-          }}
-        />
-      )}
-      <Field
-        label="Brut en euros (facultatif)"
-        required={false}
-        inputMode="decimal"
-        autoComplete="off"
-        value={entry.gross}
-        hint="Avant l’abattement pour frais professionnels."
-        onChange={(event) => {
-          onChange({ gross: event.target.value });
-        }}
-      />
-      {annexe === '10' && (
-        <SwitchField
-          label="Répétition"
-          hint="Plutôt qu’une représentation. Compte de la même façon, sans limite propre aux répétitions."
-          checked={entry.rehearsal}
-          onCheckedChange={(rehearsal) => {
-            onChange({ rehearsal });
-          }}
-        />
-      )}
-      <div className="flex flex-wrap gap-2">
-        <DuplicationButton
-          title={title}
-          date={entry.date}
-          startDate={startDate}
-          endDate={endDate}
-          enteredDates={enteredDates}
-          onDuplicate={onDuplicate}
-        />
-        {onRemove && (
+        {(problem !== undefined || error) && (
+          <div className="rounded-md bg-card p-3">
+            <FormError>{problem ?? describeError(error)}</FormError>
+          </div>
+        )}
+        <div className="grid gap-2">
+          <Button
+            type="submit"
+            className="h-12 bg-panel-accent font-semibold text-panel-accent-foreground hover:bg-panel-accent/90 focus-visible:ring-white"
+            disabled={isPending}
+          >
+            <SaveIcon />
+            Enregistrer le contrat
+          </Button>
           <Button
             type="button"
-            variant="destructive"
-            size="lg"
-            aria-label={`Retirer : ${title}`}
-            onClick={onRemove}
+            variant="ghost"
+            className="h-11 text-white hover:bg-white/10 hover:text-white focus-visible:ring-white max-md:hidden dark:hover:bg-white/10"
+            onClick={() => void onClose()}
           >
-            <Trash2Icon />
-            Retirer
+            Annuler
           </Button>
-        )}
-      </div>
-    </fieldset>
+        </div>
+      </ContractSummary>
+    </form>
+  );
+  return (
+    <>
+      {form}
+      {/* A new employer has a form of its own, which cannot be inside this one. */}
+      <Outlet
+        context={
+          ((employerId) => {
+            change({ employerId });
+          }) satisfies EmployerAdded
+        }
+      />
+    </>
   );
 }

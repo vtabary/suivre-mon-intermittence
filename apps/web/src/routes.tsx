@@ -1,8 +1,9 @@
 import { linkPaths, oidcFailurePath } from '@smi/schemas';
 import type { RouteObject } from 'react-router';
+import type { PageHandle } from '@/layout/app-layout';
 import { SessionGate } from '@/layout/session-gate';
 import { calendarContractsPath, calendarPath, calendarPeriodsPath } from '@/lib/calendar';
-import { contractsPath, newContractPath } from '@/lib/contracts';
+import { contractEmployerPath, contractsPath, newContractPath } from '@/lib/contracts';
 import { creditedPeriodsPath } from '@/lib/credited-periods';
 import { employersPath, newEmployerPath } from '@/lib/employers';
 import { entitlementsPath } from '@/lib/entitlements';
@@ -15,12 +16,12 @@ import { aboutPath, menuPath, registrationPath, settingsPath } from '@/lib/sessi
 import { AboutPage } from '@/pages/about-page';
 import { AdminPage } from '@/pages/admin-page';
 import { CalendarPage } from '@/pages/calendar-page';
-import { ContractDrawer } from '@/pages/contract-drawer';
+import { ContractPage } from '@/pages/contract-page';
 import { ContractsPage } from '@/pages/contracts-page';
 import { CreditedPeriodDrawer } from '@/pages/credited-period-drawer';
 import { CreditedPeriodsPage } from '@/pages/credited-periods-page';
 import { EmailConfirmationPage } from '@/pages/email-confirmation-page';
-import { EmployerDrawer } from '@/pages/employer-drawer';
+import { ContractEmployerDrawer, EmployerDrawer } from '@/pages/employer-drawer';
 import { EmployersPage } from '@/pages/employers-page';
 import { EntitlementDrawer } from '@/pages/entitlement-drawer';
 import { EntitlementsPage } from '@/pages/entitlements-page';
@@ -38,6 +39,13 @@ import { PaymentsPage } from '@/pages/payments-page';
 import { ProgressDetailDrawer } from '@/pages/progress-detail-drawer';
 import { RegistrationPage } from '@/pages/registration-page';
 import { SettingsPage } from '@/pages/settings-page';
+
+const contractRoute = (path: string, parent: string): RouteObject => ({
+  path,
+  element: <ContractPage parent={parent} />,
+  handle: { hasOwnBar: true } satisfies PageHandle,
+  children: [{ path: contractEmployerPath, Component: ContractEmployerDrawer }],
+});
 
 export const routes: RouteObject[] = [
   { path: linkPaths.invitation, Component: InvitationPage },
@@ -59,27 +67,19 @@ export const routes: RouteObject[] = [
         Component: CalendarPage,
         children: [
           {
-            path: `${calendarContractsPath}/nouveau`,
-            element: <ContractDrawer parent={calendarPath} />,
-          },
-          {
-            path: `${calendarContractsPath}/:id`,
-            element: <ContractDrawer parent={calendarPath} />,
-          },
-          {
             path: `${calendarPeriodsPath}/:id`,
             element: <CreditedPeriodDrawer parent={calendarPath} />,
           },
         ],
       },
-      {
-        path: contractsPath,
-        Component: ContractsPage,
-        children: [
-          { path: newContractPath, element: <ContractDrawer parent={contractsPath} /> },
-          { path: `${contractsPath}/:id`, element: <ContractDrawer parent={contractsPath} /> },
-        ],
-      },
+      { path: contractsPath, Component: ContractsPage },
+      // The address tells which page to come back to.
+      ...[newContractPath, `${contractsPath}/:id`].map((path) =>
+        contractRoute(path, contractsPath),
+      ),
+      ...['nouveau', ':id'].map((path) =>
+        contractRoute(`${calendarContractsPath}/${path}`, calendarPath),
+      ),
       { path: paymentsPath, Component: PaymentsPage },
       {
         path: creditedPeriodsPath,

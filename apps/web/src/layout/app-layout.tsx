@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { Link, Outlet, ScrollRestoration, useLocation, useMatches } from 'react-router';
 import { AccountMenu } from '@/components/account-menu';
 import { ButtonLink } from '@/components/button-link';
 import { Brand } from '@/components/logo';
@@ -24,11 +24,18 @@ import { entitlementsPath } from '@/lib/entitlements';
 import { useWideScreen } from '@/lib/media';
 import { filterEntries, listEntries, paymentsPath, plural } from '@/lib/payments';
 import { progressDetailPath } from '@/lib/progress';
+import { scrollKeyOf, type ScrollState } from '@/lib/scroll';
 
 interface Section {
   to: string;
   label: string;
   icon: LucideIcon;
+}
+
+/** What a route tells about its page. */
+export interface PageHandle {
+  /** Has its own bar at the bottom of the screen, which replaces the navigation of a phone. */
+  hasOwnBar?: boolean;
 }
 
 const home: Section = { to: '/', label: 'Accueil', icon: HouseIcon };
@@ -52,6 +59,9 @@ const sections: Section[] = [
  */
 export function AppLayout() {
   const isWide = useWideScreen();
+  const hasOwnBar = useMatches().some(
+    ({ handle }) => (handle as PageHandle | undefined)?.hasOwnBar,
+  );
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15.5rem_1fr]">
       <a
@@ -64,14 +74,17 @@ export function AppLayout() {
       <main
         id="content"
         tabIndex={-1}
-        className="min-w-0 px-5 pt-[calc(0.875rem+env(safe-area-inset-top))] pb-[calc(7rem+env(safe-area-inset-bottom))] outline-none md:px-[clamp(1.25rem,3.5vw,3.5rem)] md:pt-9 md:pb-10"
+        className={cn(
+          'min-w-0 px-5 pt-[calc(0.875rem+env(safe-area-inset-top))] outline-none md:px-[clamp(1.25rem,3.5vw,3.5rem)] md:pt-9',
+          hasOwnBar ? 'xl:pb-10' : 'pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-10',
+        )}
       >
         <div className="mx-auto max-w-[70rem]">
           <Outlet />
         </div>
       </main>
-      {!isWide && <BottomBar />}
-      <ScrollRestoration />
+      {!isWide && !hasOwnBar && <BottomBar />}
+      <ScrollRestoration getKey={scrollKeyOf} />
     </div>
   );
 }
@@ -189,13 +202,13 @@ function LateCount({ className }: { className: string }) {
   );
 }
 
-/** Opens the form over the list of the contracts, which keeps its filters. */
+/** Opens the form, which comes back to the list of the contracts with its filters. */
 function useNewContractLink() {
-  const { pathname, search } = useLocation();
-  const isOnList = pathname === contractsPath;
+  const location = useLocation();
+  const isOnList = location.pathname === contractsPath;
   return {
-    to: { pathname: newContractPath, search: isOnList ? search : '' },
-    preventScrollReset: isOnList,
+    to: { pathname: newContractPath, search: isOnList ? location.search : '' },
+    state: isOnList ? ({ openerKey: scrollKeyOf(location) } satisfies ScrollState) : undefined,
   };
 }
 

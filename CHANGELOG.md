@@ -10,8 +10,9 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 - L'apparence claire ou sombre se choisit aussi depuis le menu, sans passer par les réglages.
 - L'accueil est refait : la jauge dans un grand panneau de couleur, ce qu'il y a à faire (droit à saisir, paiements à réclamer, contrats à signer), les prochaines dates et les heures de chaque mois, avec un lien vers les contrats du mois. Le détail du calcul s'ouvre dans un tiroir.
 - Le calendrier est refait : une barre relie les jours d'un même contrat, avec l'employeur et les cachets ou les heures. « Dates du mois » liste les contrats, les absences et les formations du mois. Un point rouge signale une date qui reste à payer.
-- La page des contrats est refaite : les contrats en cours ou à venir sont séparés des contrats passés, avec leurs totaux. La recherche porte aussi sur l'employeur, et un filtre montre les contrats à payer ou payés.
+- La page des contrats est refaite : les contrats en cours ou à venir sont séparés des contrats passés, avec leurs totaux. La recherche porte aussi sur l'employeur, et un filtre montre les contrats à payer ou payés. Les dates d'un contrat se déplient sous sa ligne.
 - « Exporter les dates » télécharge directement les dates des contrats affichés dans la liste, selon ses filtres. La page d'export séparée est supprimée.
+- Le formulaire d'un contrat est refait, dans une page à part : les jours travaillés se touchent dans un calendrier, les mêmes réglages s'appliquent à toutes les dates, sauf à celles réglées à part, et le début et la fin du contrat suivent les jours choisis. Un résumé montre ce que le contrat apporte au prochain droit avant de l'enregistrer. Les employeurs les plus utilisés sont proposés en premier, et un nouvel employeur s'ajoute depuis cette page.
 
 ## [0.2.0] - 2026-12-29
 

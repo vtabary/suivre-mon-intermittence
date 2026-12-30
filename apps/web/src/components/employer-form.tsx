@@ -16,17 +16,20 @@ import { createEmployer, employersQuery, formatSiret, updateEmployer } from '@/l
 interface EmployerFormProps {
   /** Employer to change. Without it, the form creates one. */
   employer?: Employer;
+  /** Receives the employer once it is saved. */
+  onSaved?: (employer: Employer) => void;
   onClose: Close;
 }
 
-export function EmployerForm({ employer, onClose }: EmployerFormProps) {
+export function EmployerForm({ employer, onSaved, onClose }: EmployerFormProps) {
   const client = useQueryClient();
   const [invalidSiret, setInvalidSiret] = useState(false);
   const { mutate, isPending, error } = useMutation({
     mutationFn: (body: EmployerRequest) =>
       employer ? updateEmployer(employer.id, body) : createEmployer(body),
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       await client.invalidateQueries({ queryKey: employersQuery.queryKey });
+      onSaved?.(saved);
       await onClose();
     },
   });

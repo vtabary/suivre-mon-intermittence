@@ -23,6 +23,8 @@ import { formatCents, formatDecimal } from '@/lib/number';
 
 export const contractsPath = '/contrats';
 export const newContractPath = `${contractsPath}/nouveau`;
+/** Form of a new employer, over the page of a contract. */
+export const contractEmployerPath = 'employeur';
 
 export const annexeLabels: Record<Annexe, string> = {
   '10': 'Annexe 10 (artistes)',
@@ -106,8 +108,7 @@ export function summarizeWork(entries: SummedEntry[]): string {
 export function summarize(entries: SummedEntry[]): string {
   const gross = entries.reduce((total, entry) => total + (entry.grossCents ?? 0), 0);
   const isGrossKnown = entries.every(({ grossCents }) => grossCents !== null);
-  return [
-    summarizeWork(entries),
-    isGrossKnown ? `${formatCents(gross)} brut` : 'brut à compléter',
-  ].join(' · ');
+  return [summarizeWork(entries), isGrossKnown ? `${formatCents(gross)} brut` : 'brut à compléter']
+    .filter((part) => part !== '')
+    .join(' · ');
 }

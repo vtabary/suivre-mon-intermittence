@@ -102,6 +102,20 @@ async function choose(label: string, option: string) {
   await userEvent.click(await screen.findByRole('option', { name: option }));
 }
 
+/** Chooses one of the options that are all visible. */
+async function pick(label: string, option: string) {
+  const group = await screen.findByRole('radiogroup', { name: label });
+  await userEvent.click(within(group).getByRole('radio', { name: option }));
+}
+
+/** Option that is chosen among those that are all visible. */
+const picked = async (label: string) => {
+  const group = await screen.findByRole('radiogroup', { name: label });
+  return within(group)
+    .queryAllByRole('radio', { checked: true })
+    .map((radio) => radio.closest('label')?.textContent);
+};
+
 /** Name of the button that opens the menu of the account, after its address. */
 const accountMenu = /Compte et apparence$/;
 
@@ -707,11 +721,23 @@ describe('contracts', () => {
     answers['GET /api/employers'] = () => Response.json([theatre]);
   });
 
-  it('asks for an employer first', async () => {
-    answers['GET /api/employers'] = () => Response.json([]);
+  it('adds an employer without losing what is typed, then chooses it', async () => {
+    let employers: object[] = [];
+    answers['GET /api/employers'] = () => Response.json(employers);
+    answers['POST /api/employers'] = () => {
+      employers = [theatre];
+      return Response.json(theatre, { status: 201 });
+    };
     renderApp('/contrats/nouveau');
-    await userEvent.click(await screen.findByRole('link', { name: 'Ajouter un employeur' }));
-    expect(await screen.findByRole('dialog', { name: 'Ajouter un employeur' })).toBeDefined();
+    await userEvent.type(await screen.findByLabelText('Libellé (facultatif)'), 'L’Avare');
+    await userEvent.click(screen.getByRole('link', { name: 'Ajouter un employeur' }));
+    const drawer = within(await screen.findByRole('dialog', { name: 'Ajouter un employeur' }));
+    await userEvent.type(drawer.getByLabelText('Nom'), 'Théâtre');
+    await userEvent.click(drawer.getByRole('button', { name: 'Ajouter' }));
+    await waitForDrawerToClose();
+    expect(await picked('Employeur')).toEqual(['Théâtre']);
+    expect(screen.getByLabelText<HTMLInputElement>('Libellé (facultatif)').value).toBe('L’Avare');
+    expect(fetchMock.mock.calls.map(nameOf)).not.toContain('POST /api/contracts');
   });
 
   it('separates what is over from the rest, then the years', async () => {
@@ -745,7 +771,15 @@ describe('contracts', () => {
     expect(years.map(countOf)).toEqual([1, 2]);
   });
 
-  it('adds one, whose dates follow its start', async () => {
+  /** Chooses days of the month that the calendar shows, or removes them. */
+  const toggleDays = async (...days: RegExp[]) => {
+    const calendar = within(await screen.findByRole('group', { name: 'Jours travaillés' }));
+    for (const day of days) await userEvent.click(calendar.getByRole('button', { name: day }));
+  };
+  const fieldValue = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value;
+  const sentEntries = (request: string) => (sentBody(request) as { entries: object[] }).entries;
+
+  it('adds one, whose bounds follow its days', async () => {
     let contracts: object[] = [];
     answers['GET /api/contracts'] = () => Response.json(contracts);
     answers['POST /api/contracts'] = () => {
@@ -755,32 +789,32 @@ describe('contracts', () => {
     renderApp('/contrats');
     expect(await screen.findByText('Aucun contrat pour le moment.')).toBeDefined();
     await userEvent.click(screen.getByRole('link', { name: 'Ajouter un contrat' }));
-    await choose('Employeur', 'Théâtre');
+    await pick('Employeur', 'Théâtre');
     await userEvent.type(screen.getByLabelText('Libellé (facultatif)'), 'L’Avare');
-    setDate('Début du contrat', '2026-06-01');
-    expect(screen.getByLabelText<HTMLInputElement>('Date').value).toBe('01/06/2026');
+    // The calendar goes to the month of the start.
+    setDate('Début du contrat', '2026-06-05');
+    await toggleDays(/ 20 juin 2026/, / 1 juin 2026/, / 12 juin 2026/, / 20 juin 2026/);
+    expect(fieldValue('Début du contrat')).toBe('01/06/2026');
+    expect(fieldValue('Fin du contrat')).toBe('12/06/2026');
     await userEvent.type(screen.getByLabelText('Brut en euros (facultatif)'), '150,50');
+    const summary = screen.getByRole('region', { name: 'Résumé du contrat' });
+    expect(summary.textContent.replace(/\s/g, ' ')).toContain('2 cachets, soit 24 h');
+    expect(summary.textContent.replace(/\s/g, ' ')).toContain('301,00 €');
     await save();
 
     const list = await screen.findByLabelText('Vos contrats');
-    const text = within(list).getByRole('listitem').textContent.replace(/\s/g, ' ');
-    expect(text).toContain('1 cachet · 7,5 h');
-    expect(text).toContain('301,00 € brut');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    const entry = { basis: 'day', hours: null, rehearsal: false, grossCents: 15_050 };
     expect(sentBody('POST /api/contracts')).toEqual({
       employerId: 'a',
       label: 'L’Avare',
       annexe: '10',
       status: 'signed',
       startDate: '2026-06-01',
-      endDate: '2026-06-01',
+      endDate: '2026-06-12',
       entries: [
-        {
-          date: '2026-06-01',
-          basis: 'day',
-          hours: null,
-          rehearsal: false,
-          grossCents: 15_050,
-        },
+        { ...entry, date: '2026-06-01' },
+        { ...entry, date: '2026-06-12' },
       ],
     });
   });
@@ -790,46 +824,70 @@ describe('contracts', () => {
     const lastEntered = { ...contract, annexe: '8', createdAt: '2026-12-24T10:00:00.000Z' };
     answers['GET /api/contracts'] = () => Response.json([latest, lastEntered]);
     renderApp('/contrats/nouveau');
-    expect((await screen.findByRole('combobox', { name: 'Annexe' })).textContent).toBe(
-      'Annexe 8 (techniciens)',
-    );
+    expect(await picked('Annexe')).toEqual(['Annexe 8 (techniciens)']);
     // Only annexe 10 has cachets paid by the day.
-    expect(screen.queryByLabelText('Déclaration')).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'Déclaration' })).toBeNull();
     expect(screen.getByLabelText('Heures')).toBeDefined();
   });
 
-  it('changes one, and names the entry that is wrong', async () => {
+  it('shows the most used employers first, then the others', async () => {
+    const names = Array.from({ length: 17 }, (_, index) => `Compagnie ${String(index + 1)}`);
+    answers['GET /api/employers'] = () =>
+      Response.json(names.map((name) => ({ id: name, name, siret: null })));
+    const uses = ['Compagnie 9', 'Compagnie 17', 'Compagnie 17'];
+    answers['GET /api/contracts'] = () =>
+      Response.json(
+        uses.map((employerId, index) => ({ ...contract, id: `c${String(index)}`, employerId })),
+      );
+    renderApp('/contrats/nouveau');
+    const group = await screen.findByRole('radiogroup', { name: 'Employeur' });
+    const shown = () => [...group.querySelectorAll('label')].map((label) => label.textContent);
+    const first = ['Compagnie 17', 'Compagnie 9', 'Compagnie 1', 'Compagnie 2', 'Compagnie 3'];
+    expect(shown()).toEqual(first);
+    await userEvent.click(screen.getByRole('button', { name: 'Afficher les 10 suivants' }));
+    expect(shown()).toHaveLength(15);
+    await userEvent.click(screen.getByRole('button', { name: 'Afficher les 2 autres' }));
+    expect(shown()).toHaveLength(17);
+    expect(screen.queryByRole('button', { name: /^Afficher/ })).toBeNull();
+  });
+
+  it('changes one, and names the date that is wrong', async () => {
     answers['GET /api/contracts'] = () => Response.json([contract]);
     answers['PUT /api/contracts/c1'] = () => Response.json(contract);
     renderApp('/contrats');
     await userEvent.click(await screen.findByRole('link', { name: /Modifier Théâtre/ }));
-    const hours = await screen.findByLabelText('Heures');
+    // The date that differs from the others is already set apart.
+    const apart = within(await screen.findByRole('group', { name: '2 juin 2026' }));
+    const hours = apart.getByLabelText('Heures');
     await userEvent.clear(hours);
     await userEvent.type(hours, '7h30');
     await save();
-    expect(screen.getByRole('alert').textContent).toContain('Date 2 : le nombre d’heures');
+    expect(screen.getByRole('alert').textContent).toContain('2 juin 2026 : Le nombre d’heures');
 
     await userEvent.clear(hours);
     await userEvent.type(hours, '7,25');
-    await userEvent.click(screen.getByRole('button', { name: 'Ajouter une date' }));
-    setDate('Date', '2026-06-02', 2);
-    await userEvent.click(screen.getByRole('button', { name: 'Retirer : Date 1' }));
+    await toggleDays(/ 1 juin 2026/, / 9 juin 2026/);
     await save();
     expect(await screen.findByRole('heading', { level: 1, name: 'Contrats' })).toBeDefined();
-    const added = { ...cachet, date: '2026-06-02', grossCents: null, id: undefined };
     expect(sentBody('PUT /api/contracts/c1')).toMatchObject({
       status: 'signed',
-      entries: [{ id: 'e2', hours: 7.25 }, JSON.parse(JSON.stringify(added))],
+      startDate: '2026-06-02',
+      endDate: '2026-06-09',
+      entries: [
+        { id: 'e2', hours: 7.25 },
+        { date: '2026-06-09', basis: 'day', grossCents: 15_050 },
+      ],
     });
+    expect(sentEntries('PUT /api/contracts/c1')[1]).not.toHaveProperty('id');
   });
 
   it('asks for the hours when it is not a cachet', async () => {
     answers['POST /api/contracts'] = () => Response.json(contract, { status: 201 });
     renderApp('/contrats/nouveau');
-    await choose('Employeur', 'Théâtre');
-    setDate('Début du contrat', '2026-06-01');
+    await pick('Employeur', 'Théâtre');
+    await toggleDays(/ 12 /);
     expect(screen.queryByLabelText('Heures')).toBeNull();
-    await choose('Déclaration', 'Nombre d’heures');
+    await pick('Déclaration', 'Nombre d’heures');
     const hours = screen.getByLabelText<HTMLInputElement>('Heures');
     expect(hours.required).toBe(true);
     await userEvent.type(hours, '4');
@@ -840,83 +898,48 @@ describe('contracts', () => {
     });
   });
 
-  it('cannot be saved without an employer', async () => {
+  it('cannot be saved without an employer, nor without a day', async () => {
     renderApp('/contrats/nouveau');
-    expect((await screen.findByLabelText('Employeur')).textContent).toBe('Choisir…');
+    expect(await picked('Employeur')).toEqual([]);
     setDate('Début du contrat', '2026-06-01');
+    setDate('Fin du contrat', '2026-06-01');
     await save();
+    expect(screen.getByRole('alert').textContent).toBe('Choisissez un employeur.');
+    await pick('Employeur', 'Théâtre');
+    await save();
+    expect(screen.getByRole('alert').textContent).toBe('Choisissez au moins un jour travaillé.');
     expect(fetchMock.mock.calls.map(nameOf)).not.toContain('POST /api/contracts');
   });
 
-  const duplicate = async (title: string, ...days: RegExp[]) => {
-    await userEvent.click(await screen.findByRole('button', { name: `Dupliquer : ${title}` }));
-    for (const day of days) await userEvent.click(screen.getByRole('button', { name: day }));
-    await userEvent.click(screen.getByRole('button', { name: /^Ajouter/ }));
-  };
-  const sentEntries = (request: string) => (sentBody(request) as { entries: object[] }).entries;
-
-  it('enters several dates at once, which give its bounds', async () => {
-    answers['GET /api/contracts'] = () => Response.json([]);
-    answers['POST /api/contracts'] = () => Response.json(contract, { status: 201 });
-    renderApp('/contrats/nouveau');
-    await choose('Employeur', 'Théâtre');
-    await userEvent.type(screen.getByLabelText('Brut en euros (facultatif)'), '150,50');
-    // The calendar opens on the current month. The days are chosen in any order.
-    await duplicate('Date 1', / 20 /, / 3 /, / 12 /);
-    await save();
-
-    const month = toCivilDate(new Date()).slice(0, 8);
-    expect(sentBody('POST /api/contracts')).toMatchObject({
-      startDate: `${month}03`,
-      endDate: `${month}20`,
-      entries: ['03', '12', '20'].map((day) => ({
-        date: month + day,
-        basis: 'day',
-        grossCents: 15_050,
-      })),
-    });
-  });
-
-  it('refuses a date outside the contract', async () => {
+  it('refuses bounds that leave a day out', async () => {
     answers['GET /api/contracts'] = () => Response.json([contract]);
     renderApp('/contrats/c1');
-    await screen.findByLabelText('Début du contrat');
-    setDate('Date', '2026-06-03');
-    const [first] = screen.getAllByLabelText<HTMLInputElement>('Date');
-    expect(first?.validationMessage).toBe('La date doit être le 02/06/2026 ou avant.');
-  });
-
-  it('reports an end before the start at once, and still offers days to duplicate', async () => {
-    answers['GET /api/contracts'] = () => Response.json([contract]);
-    renderApp('/contrats/c1');
-    await screen.findByLabelText('Fin du contrat');
-    setDate('Fin du contrat', '2026-05-20');
-    const end = screen.getByLabelText('Fin du contrat');
-    expect(screen.getByRole('alert').textContent).toBe('La date doit être le 01/06/2026 ou après.');
+    const end = await screen.findByLabelText('Fin du contrat');
+    setDate('Fin du contrat', '2026-06-01');
+    expect(screen.getByRole('alert').textContent).toBe('La date doit être le 02/06/2026 ou après.');
     expect(end.getAttribute('aria-invalid')).toBe('true');
-    await userEvent.click(screen.getByRole('button', { name: 'Dupliquer : Date 1' }));
-    expect(screen.getByRole('button', { name: / 3 juin 2026/ })).toHaveProperty('disabled', false);
-    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-
-    // The start can also move after the end.
-    setDate('Fin du contrat', '2026-06-02');
+    setDate('Fin du contrat', '2026-06-30');
     expect(screen.queryByRole('alert')).toBeNull();
-    setDate('Début du contrat', '2026-07-01');
-    expect(end.getAttribute('aria-invalid')).toBe('true');
+    // A longer contract keeps its end.
+    await toggleDays(/ 12 juin 2026/);
+    expect(fieldValue('Fin du contrat')).toBe('30/06/2026');
   });
 
-  it('duplicates a date within the contract, even on the same day', async () => {
+  it('sets a date apart, then adds another one on the same day', async () => {
     answers['GET /api/contracts'] = () => Response.json([contract]);
     answers['PUT /api/contracts/c1'] = () => Response.json(contract);
     renderApp('/contrats/c1');
-    await userEvent.click(await screen.findByRole('button', { name: 'Dupliquer : Date 2' }));
-    expect(screen.getByRole('button', { name: / 3 juin/ })).toHaveProperty('disabled', true);
-    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-    await duplicate('Date 2', / 2 juin 2026, déjà saisi/);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Régler à part : 1 juin 2026' }),
+    );
+    const apart = within(screen.getByRole('group', { name: '1 juin 2026' }));
+    const gross = apart.getByLabelText('Brut en euros (facultatif)');
+    await userEvent.clear(gross);
+    await userEvent.type(gross, '200');
+    await act('Actions sur la date : 2 juin 2026', 'Dupliquer sur le même jour');
     await save();
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Contrats' })).toBeDefined();
-    const sent = sentEntries('PUT /api/contracts/c1');
     const { id, ...hours } = {
       ...cachet,
       id: 'e2',
@@ -925,7 +948,26 @@ describe('contracts', () => {
       hours: 7.5,
     };
     // The copy is a new entry.
-    expect(sent).toEqual([cachet, { id, ...hours }, hours]);
+    expect(sentEntries('PUT /api/contracts/c1')).toEqual([
+      { ...cachet, grossCents: 20_000 },
+      { id, ...hours },
+      hours,
+    ]);
+  });
+
+  it('tells what it brings to the next rights', async () => {
+    renderApp('/contrats/nouveau');
+    const summary = await screen.findByRole('region', { name: 'Résumé du contrat' });
+    const text = () => summary.textContent.replace(/\s/g, ' ');
+    await waitFor(() => {
+      expect(text()).toContain('0 h sur 507');
+    });
+    await toggleDays(/ 12 /);
+    expect(text()).toContain('12 h sur 507');
+    expect(text()).toContain('Il manquera encore 495 h.');
+    await pick('Annexe', 'Régime général');
+    expect(text()).toContain('Le régime général ne compte pas');
+    expect(text()).toContain('0 h sur 507');
   });
 
   it('deletes one, once confirmed', async () => {
@@ -1048,8 +1090,7 @@ describe('contracts', () => {
       await userEvent.click(await screen.findByRole('link', { name: /Modifier Théâtre/ }));
       await screen.findByLabelText('Début du contrat');
       await save();
-      await waitForDrawerToClose();
-      expect(screen.getByText('1 sur 2 contrats')).toBeDefined();
+      expect(await screen.findByText('1 sur 2 contrats')).toBeDefined();
       expect(field('Employeur').textContent).toBe('Théâtre');
       expect(field('À partir du').value).toBe('02/06/2026');
     });
@@ -1327,8 +1368,10 @@ describe('contracts', () => {
       await userEvent.click(
         await screen.findByRole('link', { name: 'Ajouter un contrat le vendredi 12 juin 2026' }),
       );
-      expect((await screen.findByLabelText<HTMLInputElement>('Date')).value).toBe('12/06/2026');
-      await choose('Employeur', 'Théâtre');
+      expect((await screen.findByLabelText<HTMLInputElement>('Début du contrat')).value).toBe(
+        '12/06/2026',
+      );
+      await pick('Employeur', 'Théâtre');
       await save();
       expect(await screen.findByRole('heading', { name: 'juin 2026' })).toBeDefined();
       expect(sentBody('POST /api/contracts')).toMatchObject({
@@ -1350,7 +1393,7 @@ describe('contracts', () => {
       expect(dialog.getByText('Terminé')).toBeDefined();
       await userEvent.click(dialog.getByRole('link', { name: /^Modifier Théâtre/ }));
       expect(await screen.findByLabelText('Début du contrat')).toBeDefined();
-      await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
       expect(await screen.findByRole('heading', { name: 'juin 2026' })).toBeDefined();
     });
 
@@ -1482,7 +1525,7 @@ describe('contracts', () => {
 
   it('explains that one does not exist', async () => {
     renderApp('/contrats/unknown');
-    expect(await screen.findByText('Cet élément n’existe pas, ou a été supprimé.')).toBeDefined();
+    expect(await screen.findByText('Ce contrat n’existe pas, ou a été supprimé.')).toBeDefined();
   });
 });
 

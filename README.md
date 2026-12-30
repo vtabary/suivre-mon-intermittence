@@ -227,6 +227,8 @@ Le logo est dans `apps/web/src/components/logo.tsx`, le favicon et l'icône pour
 
 Les formulaires d'ajout et de modification s'ouvrent dans un tiroir (`FormDrawer`, à partir du composant « drawer » de shadcn), par-dessus la page : depuis le bas sur un téléphone, depuis la droite sur un écran plus large. Chaque tiroir est une route enfant de la page qu'il recouvre, pour que le retour en arrière le ferme et que son adresse puisse être rechargée.
 
+Le formulaire d'un contrat fait exception : il a sa propre page (`contract-page.tsx`), qui revient à la liste ou au calendrier selon son adresse. Il montre à côté des champs, ou en bas d'un petit écran à la place de la navigation (`hasOwnBar` dans `routes.tsx`), ce que le contrat apporte au prochain droit (`contract-summary.tsx`). La logique de la saisie est dans `contract-draft.ts`. « Ajouter un employeur » y ouvre un tiroir, dont le résultat est aussitôt choisi.
+
 ### Tests de bout en bout
 
 `pnpm e2e` construit l'image Docker, la lance sur un volume vide, crée le compte administrateur et parcourt l'application avec [Playwright](https://playwright.dev), en tailles ordinateur et téléphone. Il vérifie aussi que les données survivent au remplacement du conteneur, la double authentification, une passkey avec un authentificateur virtuel, la connexion OIDC avec un fournisseur [Dex](https://dexidp.io), et l'envoi d'e-mails avec le serveur de test [Mailpit](https://mailpit.axllent.org), ajoutés par `apps/e2e/compose.yml`. Tout est supprimé à la fin, sans toucher à une instance déjà installée sur la machine.

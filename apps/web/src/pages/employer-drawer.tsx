@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router';
+import { useLocation, useOutletContext, useParams } from 'react-router';
 import { EmployerForm } from '@/components/employer-form';
-import { ItemDrawer } from '@/components/form-drawer';
-import { employersPath, employersQuery } from '@/lib/employers';
+import { FormDrawer, ItemDrawer } from '@/components/form-drawer';
+import { employersPath, employersQuery, type EmployerAdded } from '@/lib/employers';
 
 /** Adds an employer, or changes the one that the address names, over the list. */
 export function EmployerDrawer() {
@@ -19,5 +19,26 @@ export function EmployerDrawer() {
     >
       {(employer, close) => <EmployerForm {...(employer && { employer })} onClose={close} />}
     </ItemDrawer>
+  );
+}
+
+/** Adds an employer over the page of a contract, which then chooses it. */
+export function ContractEmployerDrawer() {
+  const { pathname, search } = useLocation();
+  const onAdded = useOutletContext<EmployerAdded>();
+  return (
+    <FormDrawer
+      title="Ajouter un employeur"
+      parent={pathname.slice(0, pathname.lastIndexOf('/')) + search}
+    >
+      {(close) => (
+        <EmployerForm
+          onSaved={({ id }) => {
+            onAdded(id);
+          }}
+          onClose={close}
+        />
+      )}
+    </FormDrawer>
   );
 }

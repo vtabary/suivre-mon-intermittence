@@ -1,4 +1,10 @@
-import { employerSchema, employersSchema, type EmployerRequest } from '@smi/schemas';
+import {
+  employerSchema,
+  employersSchema,
+  type Contract,
+  type Employer,
+  type EmployerRequest,
+} from '@smi/schemas';
 import { queryOptions } from '@tanstack/react-query';
 import { send, sendAndRead } from '@/lib/api';
 
@@ -19,6 +25,16 @@ export const updateEmployer = (id: string, body: EmployerRequest) =>
   sendAndRead(employerSchema, pathOf(id), { method: 'PUT', body });
 
 export const deleteEmployer = (id: string) => send(pathOf(id), { method: 'DELETE' });
+
+/** Those with the most contracts come first. The others keep their order. */
+export function sortByUse(employers: Employer[], contracts: Contract[]): Employer[] {
+  const uses = Map.groupBy(contracts, ({ employerId }) => employerId);
+  const countOf = ({ id }: Employer) => uses.get(id)?.length ?? 0;
+  return employers.toSorted((a, b) => countOf(b) - countOf(a));
+}
+
+/** Receives the employer that is added from the page of a contract. */
+export type EmployerAdded = (id: string) => void;
 
 /** Writes a SIRET in groups, as on official documents: 732 829 320 00074. */
 export const formatSiret = (siret: string) =>

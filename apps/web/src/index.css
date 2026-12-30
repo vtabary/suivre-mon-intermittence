@@ -167,6 +167,12 @@
 }
 
 @layer base {
+  /* The summary at the bottom of a small screen must not hide the field that has the focus. */
+  @media (width < 80rem) and (height > 36rem) {
+    html:has([data-slot='bottom-summary']) {
+      scroll-padding-bottom: 20rem;
+    }
+  }
   html {
     /* Keeps what takes the focus out from under the bar at the bottom of a phone. */
     scroll-padding-block: 1rem calc(6.5rem + env(safe-area-inset-bottom));

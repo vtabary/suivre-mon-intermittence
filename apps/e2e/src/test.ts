@@ -33,3 +33,15 @@ export async function choose(scope: Page | Locator, label: string, option: strin
   const page = 'page' in scope ? scope.page() : scope;
   await page.getByRole('option', { name: option, exact: true }).click();
 }
+
+/** Chooses one of the options that are all visible. */
+export async function pick(page: Page, label: string, option: string) {
+  const group = page.getByRole('radiogroup', { name: label, exact: true });
+  const chosen = group.getByRole('radio', { name: option, exact: true });
+  await group.waitFor();
+  // Only the most used employers are visible at first.
+  const more = page.getByRole('button', { name: /^Afficher (les|le) / });
+  while ((await chosen.count()) === 0) await more.click();
+  await group.getByText(option, { exact: true }).click();
+  await base.expect(chosen).toBeChecked();
+}
