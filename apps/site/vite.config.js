@@ -9,7 +9,7 @@ export default defineConfig({
   server: { host: '127.0.0.1', port: 5174, strictPort: true },
   plugins: [
     {
-      // The page uses images of the documentation and of the application. The build finds them, but
+      // The page uses images and videos of the documentation and of the application. The build finds them, but
       // the development server cannot serve a relative path that leaves this folder.
       name: 'serve-shared-images',
       apply: 'serve',

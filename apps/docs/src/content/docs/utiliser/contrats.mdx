@@ -3,7 +3,12 @@ title: Contrats et dates
 description: Saisir ses contrats, ses cachets et ses heures.
 ---
 
-![Liste des contrats, à venir puis passés, avec leur signature et leur paiement](../../../../../../docs/images/contrats-desktop.png)
+import Demo from '../../../components/Demo.astro';
+
+<Demo
+  name="contrats"
+  label="Ajouter un contrat : choisir l’employeur, les jours et le brut, puis enregistrer"
+/>
 
 **La page « Contrats »** liste les contrats, du plus récent au plus ancien, et permet de les ajouter, de les modifier et de les supprimer. Ceux qui sont en cours ou à venir sont séparés de ceux qui sont passés, avec un total pour chaque partie. Une partie qui couvre plusieurs années civiles est aussi séparée par année, selon le début des contrats. Cliquer sur un contrat permet de le modifier. Cliquer sur sa période, précédée d'une flèche, déplie la liste de ses dates : le travail et le brut de chacune. Le formulaire montre d'abord les cinq employeurs qui ont le plus de contrats, puis les suivants à la demande. « Ajouter un employeur » en crée un sans quitter la page ni perdre la saisie, et le choisit.
 

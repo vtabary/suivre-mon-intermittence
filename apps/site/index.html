@@ -21,6 +21,7 @@
     <link rel="icon" type="image/svg+xml" href="../web/public/favicon.svg" />
     <link rel="apple-touch-icon" href="../web/public/apple-touch-icon.png" />
     <link rel="stylesheet" href="./src/style.css" />
+    <script type="module" src="./src/videos.js"></script>
   </head>
   <body>
     <a class="skip" href="#contenu">Aller au contenu</a>
@@ -163,14 +164,18 @@
               <li>Les dates de la liste s’exportent en CSV, pour LibreOffice ou Excel.</li>
             </ul>
           </div>
-          <img
+          <video
             class="shot"
-            src="../../docs/images/contrats-desktop.png"
+            src="../../docs/images/contrats.mp4"
+            poster="../../docs/images/contrats-desktop.png"
             width="1280"
             height="720"
-            loading="lazy"
-            alt="Liste des contrats, à venir puis passés, avec leur signature et leur paiement."
-          />
+            controls
+            muted
+            playsinline
+            preload="none"
+            aria-label="Démonstration : ajouter un contrat. L’employeur, les jours et le brut sont choisis, le résumé compte les heures, puis le contrat apparaît dans la liste."
+          ></video>
         </article>
 
         <article class="feature">
@@ -186,14 +191,18 @@
               <li>Un point rouge signale une date qui reste à payer.</li>
             </ul>
           </div>
-          <img
+          <video
             class="shot"
-            src="../../docs/images/calendrier-desktop.png"
+            src="../../docs/images/calendrier.mp4"
+            poster="../../docs/images/calendrier-desktop.png"
             width="1280"
             height="720"
-            loading="lazy"
-            alt="Calendrier du mois de décembre 2026, avec les dates de chaque contrat."
-          />
+            controls
+            muted
+            playsinline
+            preload="none"
+            aria-label="Démonstration : ouvrir un jour du calendrier pour voir son contrat, passer au mois suivant, puis à la vue par année."
+          ></video>
         </article>
 
         <article class="feature">
@@ -208,14 +217,18 @@
               <li>Les contrats à venir et ceux déjà payés ont chacun leur liste.</li>
             </ul>
           </div>
-          <img
+          <video
             class="shot"
-            src="../../docs/images/paiements-desktop.png"
+            src="../../docs/images/paiements.mp4"
+            poster="../../docs/images/paiements-desktop.png"
             width="1280"
             height="720"
-            loading="lazy"
-            alt="Page des paiements : ce qui reste à payer, groupé par employeur."
-          />
+            controls
+            muted
+            playsinline
+            preload="none"
+            aria-label="Démonstration : cocher les contrats d’un employeur, les marquer comme payés, puis les retrouver dans la liste des contrats payés."
+          ></video>
         </article>
 
         <article class="feature">
@@ -265,7 +278,10 @@
             alt="Page d’accueil sur un téléphone, avec le menu en bas de l’écran."
           />
         </article>
-        <p class="note">Les noms et les montants des captures sont fictifs.</p>
+        <p class="note">
+          Les noms et les montants des captures et des vidéos sont fictifs. Les vidéos n’ont pas de
+          son.
+        </p>
       </section>
 
       <section class="band" id="calcul">

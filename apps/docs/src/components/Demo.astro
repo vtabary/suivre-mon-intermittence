@@ -1,0 +1,32 @@
+---
+/** Silent video of docs/images, with the screenshot that it starts from. */
+interface Props {
+  name: 'calendrier' | 'contrats' | 'paiements';
+  /** Tells what the video shows. */
+  label: string;
+}
+
+const { name, label } = Astro.props;
+const root = '../../../../docs/images/';
+const videos = import.meta.glob<string>('../../../../docs/images/*.mp4', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+const posters = import.meta.glob<string>('../../../../docs/images/*-desktop.png', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+---
+
+<video
+  src={videos[`${root}${name}.mp4`]}
+  poster={posters[`${root}${name}-desktop.png`]}
+  width="1280"
+  height="720"
+  controls
+  muted
+  playsinline
+  preload="none"
+  aria-label={label}></video>

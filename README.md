@@ -110,7 +110,7 @@ Pour signaler un problème ou proposer un changement, voir [CONTRIBUTING.md](CON
 
 ### Site de présentation
 
-Le site public est une page statique, dans `apps/site`. Il reprend les couleurs et les polices de l'application, ainsi que les captures de `docs/images`, et renvoie vers ce README pour l'installation. Le mettre à jour quand une fonctionnalité ou une règle qu'il décrit change.
+Le site public est une page statique, dans `apps/site`. Il reprend les couleurs et les polices de l'application, ainsi que les captures et les vidéos de `docs/images`, et renvoie vers ce README pour l'installation. Le mettre à jour quand une fonctionnalité ou une règle qu'il décrit change.
 
 ### Site de documentation
 
