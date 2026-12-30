@@ -1,8 +1,8 @@
-import type { Contract, Employer, WorkEntry } from '@smi/schemas';
+import type { Contract, WorkEntry } from '@smi/schemas';
 import { monthOf } from '@/lib/calendar';
 import { nameMonth, nameShortMonth } from '@/lib/date';
 import { formatCents } from '@/lib/number';
-import { filterEntries, listEntries, listLate, plural, sumUp } from '@/lib/payments';
+import { isGrossMissing, listLate, plural, sumUpPayments } from '@/lib/payments';
 
 /** Contract with the dates that it still has, the current day included. */
 export interface UpcomingWork {
@@ -40,18 +40,19 @@ export function shortenPeriod(first: string, last: string) {
 }
 
 /** Says what employers still have to pay for past contracts. Undefined when nothing is late. */
-export function describeLate(contracts: Contract[], employers: Employer[], today: string) {
-  const entries = listEntries(contracts, today);
-  const { count, grossCents, unknownCount } = sumUp(filterEntries(entries, { state: 'late' }));
+export function describeLate(contracts: Contract[], today: string) {
+  const late = listLate(contracts, today);
+  const total = sumUpPayments(late);
+  const { count, grossCents, unknownCount } = total;
   if (count === 0) return undefined;
-  const isUnknown = unknownCount === count;
+  const employerCount = new Set(late.map(({ contract }) => contract.employerId)).size;
   return {
-    title: isUnknown
-      ? plural(count, 'date à payer', 'dates à payer')
+    title: isGrossMissing(total)
+      ? plural(count, 'contrat à payer', 'contrats à payer')
       : `${formatCents(grossCents)} brut à réclamer`,
     detail: [
-      plural(count, 'date passée', 'dates passées'),
-      plural(listLate(entries, employers).length, 'employeur', 'employeurs'),
+      plural(count, 'contrat passé', 'contrats passés'),
+      plural(employerCount, 'employeur', 'employeurs'),
       unknownCount > 0 && `${plural(unknownCount, 'brut', 'bruts')} à compléter`,
     ]
       .filter((part) => part !== false)

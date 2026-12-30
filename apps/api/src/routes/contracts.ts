@@ -7,13 +7,11 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { requireAuthentication } from '../auth/guard.ts';
 import { HttpError, parseBody } from '../http.ts';
-import type { ContractRepository } from '../repositories/contracts.ts';
+import { unknownContract, type ContractRepository } from '../repositories/contracts.ts';
 import { latestToday } from '../today.ts';
 
 /** Holds the largest import that the schema accepts, unlike the default limit. */
 const importBodyLimit = 5 * 1024 * 1024;
-
-const unknownContract = () => new HttpError(404, 'NOT_FOUND', 'Unknown contract');
 
 /** Registers the contracts of the person who is signed in. */
 export function registerContractRoutes(app: FastifyInstance, contracts: ContractRepository): void {
@@ -33,9 +31,7 @@ export function registerContractRoutes(app: FastifyInstance, contracts: Contract
     const { user } = requireAuthentication(request);
     const body = parseBody(contractImportSchema, request.body);
     const latest = latestToday();
-    const isPaidLater = body.contracts.some(({ entries }) =>
-      entries.some(({ paidOn }) => paidOn !== null && paidOn > latest),
-    );
+    const isPaidLater = body.contracts.some(({ paidOn }) => paidOn !== null && paidOn > latest);
     if (isPaidLater) throw new HttpError(400, 'INVALID_REQUEST', 'Invalid request: paidOn');
     await contracts.import(user.id, body);
     return reply.code(204).send();

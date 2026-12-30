@@ -53,6 +53,7 @@ export interface ImportRow {
   status: ContractStatus;
   startDate: string;
   endDate: string;
+  paidOn: string | null;
   entry: ImportedEntry;
 }
 
@@ -205,13 +206,13 @@ function readRow(
       status: status ?? defaults.status,
       startDate: startDate || date,
       endDate: endDate || date,
+      paidOn: paidOn || null,
       entry: {
         date,
         basis: isDay ? 'day' : 'hours',
         hours: isDay ? null : hours,
         rehearsal: rehearsal ?? false,
         grossCents: gross === null ? null : Math.round(gross * 100),
-        paidOn: paidOn || null,
       },
     },
   };
@@ -357,11 +358,16 @@ export function groupContracts(
     if (!first) return [];
     const { row, employer } = first;
     const name = employer?.name ?? newNames.get(employerKey(row.employerName)) ?? row.employerName;
-    const other = group.find((one) => one.row.status !== row.status);
-    if (other) {
-      problems.push(
-        `Ligne ${String(other.row.line)} : le statut diffère de la ligne ${String(row.line)}, qui fait partie du même contrat.`,
-      );
+    for (const [field, label] of [
+      ['status', 'le statut'],
+      ['paidOn', 'le jour du paiement'],
+    ] as const) {
+      const other = group.find((one) => one.row[field] !== row[field]);
+      if (other) {
+        problems.push(
+          `Ligne ${String(other.row.line)} : ${label} diffère de la ligne ${String(row.line)}, qui fait partie du même contrat.`,
+        );
+      }
     }
     const contract: ImportedContract = {
       employer: employer ? { id: employer.id } : { name },
@@ -370,6 +376,7 @@ export function groupContracts(
       status: row.status,
       startDate: row.startDate,
       endDate: row.endDate,
+      paidOn: row.paidOn,
       entries: group.map((one) => one.row.entry),
     };
     if (group.length > contractMaxEntries) {

@@ -234,6 +234,8 @@ export const contract = sqliteTable(
     /** Civil dates, both included. */
     startDate: text('start_date').notNull(),
     endDate: text('end_date').notNull(),
+    /** Civil date of the payment, which covers the whole contract. Null while it is not paid. */
+    paidOn: text('paid_on'),
     createdAt: timestamp('created_at').notNull(),
   },
   (table) => [
@@ -261,8 +263,6 @@ export const workEntry = sqliteTable(
     rehearsal: integer('rehearsal', { mode: 'boolean' }).notNull(),
     /** Before the flat-rate deduction for professional expenses. Null while it is unknown. */
     grossCents: integer('gross_cents'),
-    /** Civil date of the payment. Null while the work is not paid. */
-    paidOn: text('paid_on'),
   },
   (table) => [
     index('work_entry_user_id_index').on(table.userId),

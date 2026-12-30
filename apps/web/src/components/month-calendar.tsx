@@ -228,7 +228,7 @@ function Day({ date, ...props }: CalendarProps & { date: string }) {
       [
         nameOf(contract.employerId),
         annexeLabels[contract.annexe],
-        state === 'paid' ? 'payée' : 'à payer',
+        state === 'paid' ? 'payé' : 'à payer',
       ].join(', '),
     ),
     ...otherContracts.map(({ employerId }) => `en contrat, ${nameOf(employerId)}`),
@@ -304,7 +304,10 @@ function DayDetail({ date, day, nameOf, today, onLeave }: DayDetailProps) {
             entry.id,
             contract,
             summarize([entry]),
-            <PaymentBadge state={state} paidLabel={`Payée le ${writeDate(entry.paidOn ?? '')}`} />,
+            <PaymentBadge
+              state={state}
+              paidLabel={`Payé le ${writeDate(contract.paidOn ?? '')}`}
+            />,
           ),
         )}
         {otherContracts.map((contract) =>

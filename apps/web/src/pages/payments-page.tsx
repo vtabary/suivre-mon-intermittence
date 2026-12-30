@@ -1,39 +1,26 @@
-import { CheckIcon, Undo2Icon } from 'lucide-react';
-import { PaymentBadge } from '@/components/contract-badges';
-import { DateField } from '@/components/date-field';
-import { FormError, SelectField } from '@/components/form';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loading } from '@/layout/loading';
-import { Page } from '@/layout/page';
-import { describeError } from '@/lib/api';
-import { contractsQuery, summarize, summarizeWork } from '@/lib/contracts';
-import { formatDay, today, writeDate } from '@/lib/date';
-import { employersQuery } from '@/lib/employers';
-import {
-  describeGross,
-  describeTotal,
-  filterEntries,
-  isPaymentShown,
-  listLate,
-  listEntries,
-  paymentStateLabels,
-  savePayment,
-  plural,
-  sumUp,
-  type PaymentState,
-  type ContractEntry,
-} from '@/lib/payments';
-import { contractDateMin, type Contract, type Employer } from '@smi/schemas';
+import type { Contract, Employer } from '@smi/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { FormError } from '@/components/form';
+import { PaymentDue } from '@/components/payment-due';
+import { PaymentFilter } from '@/components/payment-filter';
+import { PaymentGroup } from '@/components/payment-group';
+import { PaymentSelection } from '@/components/payment-selection';
+import { Loading } from '@/layout/loading';
+import { Page } from '@/layout/page';
+import { describeError } from '@/lib/api';
+import { contractsQuery } from '@/lib/contracts';
+import { today, writeDate } from '@/lib/date';
+import { employersQuery } from '@/lib/employers';
+import {
+  groupByEmployer,
+  listPayments,
+  plural,
+  savePayment,
+  type ContractPayment,
+  type PaymentState,
+} from '@/lib/payments';
 
 /** Follows what the employers have paid, and what they still have to pay. */
 export function PaymentsPage() {
@@ -42,284 +29,150 @@ export function PaymentsPage() {
   const error = contracts.error ?? employers.error;
   return (
     <Page title="Paiements">
-      <div className="grid gap-6">
-        {error && <FormError>{describeError(error)}</FormError>}
-        {contracts.data && employers.data ? (
-          <Payments contracts={contracts.data} employers={employers.data} />
-        ) : (
-          !error && <Loading />
-        )}
-      </div>
+      {error && <FormError>{describeError(error)}</FormError>}
+      {contracts.data && employers.data ? (
+        <Payments contracts={contracts.data} employers={employers.data} />
+      ) : (
+        !error && <Loading />
+      )}
     </Page>
   );
 }
 
 function Payments({ contracts, employers }: { contracts: Contract[]; employers: Employer[] }) {
-  const entries = listEntries(contracts, today());
-  if (entries.length === 0) {
-    return <p className="text-sm text-muted-foreground">Aucune date pour le moment.</p>;
+  const payments = listPayments(contracts, today());
+  if (payments.length === 0) {
+    return <p className="text-sm text-muted-foreground">Aucun contrat pour le moment.</p>;
   }
-  return (
-    <>
-      <LateCard entries={entries} employers={employers} />
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>Dates</h2>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <EntryList entries={entries} employers={employers} />
-        </CardContent>
-      </Card>
-    </>
-  );
-}
-
-interface LateCardProps {
-  entries: ContractEntry[];
-  employers: Employer[];
-}
-
-/** Total of what is late, which unfolds into the share of each employer. */
-function LateCard({ entries, employers }: LateCardProps) {
-  const late = filterEntries(entries, { state: 'late' });
-  if (late.length === 0) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>Reste à payer</h2>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">Aucun contrat passé ne reste à payer.</p>
-        </CardContent>
-      </Card>
-    );
-  }
-  return (
-    <Card>
-      <CardContent>
-        <Accordion>
-          <AccordionItem>
-            <AccordionTrigger className="min-h-11 items-center gap-4 py-0">
-              <span className="grid min-w-0 gap-1">
-                <span className="text-base font-semibold">Reste à payer</span>
-                <span className="font-normal">
-                  {summarizeWork(late.map(({ entry }) => entry))} · {describeGross(sumUp(late))}
-                </span>
-              </span>
-            </AccordionTrigger>
-            <AccordionContent className="mt-4 grid gap-4 border-t pt-4 pb-0 [&_p:not(:last-child)]:mb-0">
-              <ul aria-label="Reste à payer par employeur" className="divide-y">
-                {listLate(entries, employers).map(({ employer, total }) => (
-                  <li key={employer.id} className="grid gap-1 py-3 first:pt-0 last:pb-0">
-                    <p className="font-medium break-words">{employer.name}</p>
-                    <p>{describeTotal(total)}</p>
-                  </li>
-                ))}
-              </ul>
-              <p className="text-muted-foreground">
-                Seuls les contrats passés sont comptés. Ces montants sont bruts : la somme versée
-                (net après impôts) est plus faible.
-              </p>
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
-      </CardContent>
-    </Card>
-  );
+  return <PaymentForm payments={payments} employers={employers} />;
 }
 
 const params = { state: 'paiement', employerId: 'employeur' };
 
-/** Values of the filter in the address of the page. Without any, only what is late is shown. */
-const states = new Map<string, PaymentState | undefined>([
-  ['', 'late'],
-  ['a-venir', 'upcoming'],
-  ['payees', 'paid'],
-  ['toutes', undefined],
-]);
+/** Lists of contracts in the address of the page. Without any, what is late is shown. */
+const stateParams: Record<PaymentState, string> = {
+  late: '',
+  upcoming: 'a-venir',
+  paid: 'payees',
+};
 
-function EntryList({ entries, employers }: { entries: ContractEntry[]; employers: Employer[] }) {
+const readState = (search: URLSearchParams): PaymentState => {
+  const value = search.get(params.state);
+  if (value === stateParams.upcoming) return 'upcoming';
+  return value === stateParams.paid ? 'paid' : 'late';
+};
+
+interface PaymentFormProps {
+  payments: ContractPayment[];
+  employers: Employer[];
+}
+
+/** Selects contracts, then marks them as paid or puts them back to pay. */
+function PaymentForm({ payments, employers }: PaymentFormProps) {
   const client = useQueryClient();
   const [search, setSearch] = useSearchParams();
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
   const [paidOn, setPaidOn] = useState(today);
 
-  const stateParam = search.get(params.state) ?? '';
-  const stateValue = states.has(stateParam) ? stateParam : '';
+  const state = readState(search);
+  const isPaid = state === 'paid';
   const employerId = employers.find(({ id }) => id === search.get(params.employerId))?.id;
-  const shown = filterEntries(entries, { employerId, state: states.get(stateValue) });
+  const list = (one: PaymentState) =>
+    payments.filter(
+      ({ contract, state: own }) =>
+        own === one && (employerId === undefined || contract.employerId === employerId),
+    );
+  // What is not paid is wanted from the oldest, and what is paid from the latest.
+  const shown = isPaid ? list(state) : list(state).toReversed();
   // What the filter hides is never changed.
-  const selected = shown.filter(({ entry }) => selectedIds.has(entry.id));
+  const selected = shown.filter(({ contract }) => selectedIds.has(contract.id));
   const names = new Map(employers.map(({ id, name }) => [id, name]));
 
   const { mutate, reset, isPending, error, data } = useMutation({
     mutationFn: async (date: string | null) => {
-      await savePayment({ entryIds: selected.map(({ entry }) => entry.id), paidOn: date });
-      return { count: selected.length, paidOn: date };
+      await savePayment({
+        contractIds: selected.map(({ contract }) => contract.id),
+        paidOn: date,
+      });
+      return describeChange(selected.length, date);
     },
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: contractsQuery.queryKey });
       setSelectedIds(new Set());
     },
   });
-  const select = (ids: Iterable<string>) => {
+  const select = (ids: string[], isSelected: boolean) => {
     reset();
-    setSelectedIds(new Set(ids));
+    const kept = selected.map(({ contract }) => contract.id).filter((id) => !ids.includes(id));
+    setSelectedIds(new Set(isSelected ? [...kept, ...ids] : kept));
   };
   const filter = (name: string, value: string) => {
     const changed = new URLSearchParams(search);
     if (value === '') changed.delete(name);
     else changed.set(name, value);
     setSearch(changed, { replace: true, preventScrollReset: true });
-    select([]);
+    reset();
+    setSelectedIds(new Set());
   };
 
   return (
-    <div className="grid gap-5">
-      <div className="grid gap-5 sm:grid-cols-2">
-        <SelectField
-          label="Paiement"
-          required={false}
-          value={stateValue}
-          options={[
-            ['', paymentStateLabels.late],
-            ['a-venir', paymentStateLabels.upcoming],
-            ['payees', paymentStateLabels.paid],
-            ['toutes', 'Toutes'],
-          ]}
-          onValueChange={(value) => {
-            filter(params.state, value);
-          }}
-        />
-        <SelectField
-          label="Employeur"
-          required={false}
-          value={employerId ?? ''}
-          options={[['', 'Tous'], ...employers.map(({ id, name }): [string, string] => [id, name])]}
-          onValueChange={(value) => {
-            filter(params.employerId, value);
-          }}
-        />
+    <form
+      aria-label="Enregistrer un paiement"
+      // As high as the screen, so that the selection is at its bottom even below a short list.
+      className="flex flex-col gap-6.5 max-md:min-h-[calc(100dvh-11.875rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] md:max-xl:min-h-[calc(100dvh-9.25rem)] xl:grid xl:grid-cols-[minmax(0,1fr)_19rem] xl:grid-rows-[auto_1fr] xl:items-start xl:gap-x-10 xl:gap-y-7"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (selected.length > 0) mutate(isPaid ? null : paidOn);
+      }}
+    >
+      <div className="xl:col-start-2">
+        <PaymentDue late={payments.filter((one) => one.state === 'late')} />
       </div>
-      {shown.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aucune date ne correspond à ces filtres.</p>
-      ) : (
-        <form
-          aria-label="Enregistrer un paiement"
-          className="grid gap-5"
-          onSubmit={(event) => {
-            event.preventDefault();
-            mutate(paidOn);
+      <div className="grid min-w-0 grid-cols-1 gap-4.5 xl:col-start-1 xl:row-span-2 xl:row-start-1">
+        <PaymentFilter
+          state={state}
+          counts={{
+            late: list('late').length,
+            upcoming: list('upcoming').length,
+            paid: list('paid').length,
           }}
-        >
-          <div>
-            <label className="flex min-h-11 items-center gap-3 border-b text-sm font-medium">
-              <input
-                type="checkbox"
-                className="size-5 shrink-0 accent-primary"
-                checked={selected.length === shown.length}
-                ref={(box) => {
-                  if (box) {
-                    box.indeterminate = selected.length > 0 && selected.length < shown.length;
-                  }
-                }}
-                disabled={isPending}
-                onChange={(event) => {
-                  select(event.target.checked ? shown.map(({ entry }) => entry.id) : []);
-                }}
-              />
-              Tout sélectionner
-            </label>
-            <ul aria-label="Dates" className="divide-y">
-              {shown.map(({ entry, contract, state }) => (
-                <li key={entry.id}>
-                  <label className="flex items-start gap-3 py-3">
-                    <input
-                      type="checkbox"
-                      className="mt-0.5 size-5 shrink-0 accent-primary"
-                      checked={selectedIds.has(entry.id)}
-                      disabled={isPending}
-                      onChange={(event) => {
-                        const ids = new Set(selected.map((one) => one.entry.id));
-                        if (event.target.checked) ids.add(entry.id);
-                        else ids.delete(entry.id);
-                        select(ids);
-                      }}
-                    />
-                    <span className="grid min-w-0 gap-1 text-sm">
-                      <span className="font-medium">{formatDay(entry.date)}</span>
-                      <span className="break-words">
-                        {[names.get(contract.employerId) ?? 'Employeur inconnu', contract.label]
-                          .filter((text) => text !== '')
-                          .join(' · ')}
-                      </span>
-                      <span className="text-muted-foreground">{summarize([entry])}</span>
-                      {isPaymentShown(contract, state) && (
-                        <PaymentBadge
-                          state={state}
-                          paidLabel={`Payée le ${writeDate(entry.paidOn ?? '')}`}
-                        />
-                      )}
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-            {shown.some(({ contract, state }) => !isPaymentShown(contract, state)) && (
-              <p className="border-t pt-3 text-sm text-muted-foreground">
-                « À payer » n’est pas indiqué pour les contrats en attente de signature.
-              </p>
-            )}
-          </div>
-          <div className="grid max-w-md gap-5">
-            <p className="text-sm font-medium">
-              {selected.length === 0
-                ? 'Sélectionnez les dates concernées par le paiement.'
-                : `Sélection : ${describeTotal(sumUp(selected))}`}
-            </p>
-            <DateField
-              label="Payées le"
-              min={contractDateMin}
-              max={today()}
-              value={paidOn}
-              onChange={setPaidOn}
-            />
-            <div className="flex flex-wrap gap-2">
-              <Button type="submit" size="lg" disabled={selected.length === 0 || isPending}>
-                <CheckIcon />
-                Marquer comme payées
-              </Button>
-              {selected.some(({ entry }) => entry.paidOn !== null) && (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="lg"
-                  disabled={isPending}
-                  onClick={() => {
-                    mutate(null);
-                  }}
-                >
-                  <Undo2Icon />
-                  Remettre à payer
-                </Button>
-              )}
-            </div>
-          </div>
-        </form>
+          onStateChange={(changed) => {
+            filter(params.state, stateParams[changed]);
+          }}
+          employers={employers}
+          employerId={employerId ?? ''}
+          onEmployerChange={(changed) => {
+            filter(params.employerId, changed);
+          }}
+        />
+        {shown.length === 0 && <p>Aucun contrat dans cette liste.</p>}
+        {groupByEmployer(shown).map((group) => (
+          <PaymentGroup
+            key={`${state} ${group.employerId}`}
+            employerName={names.get(group.employerId) ?? 'Employeur inconnu'}
+            payments={group.payments}
+            selectedIds={selectedIds}
+            disabled={isPending}
+            onSelect={select}
+          />
+        ))}
+      </div>
+      {(shown.length > 0 || data !== undefined) && (
+        <PaymentSelection
+          selected={selected}
+          isPaid={isPaid}
+          paidOn={paidOn}
+          onPaidOnChange={setPaidOn}
+          isPending={isPending}
+          error={error}
+          outcome={data}
+        />
       )}
-      {error && <FormError>{describeError(error)}</FormError>}
-      <p role="status" className="text-sm font-medium empty:hidden">
-        {data && describeChange(data.count, data.paidOn)}
-      </p>
-    </div>
+    </form>
   );
 }
 
 const describeChange = (count: number, paidOn: string | null) =>
   paidOn === null
-    ? `${plural(count, 'date remise', 'dates remises')} à payer.`
-    : `${plural(count, 'date marquée payée', 'dates marquées payées')} le ${writeDate(paidOn)}.`;
+    ? `${plural(count, 'contrat remis', 'contrats remis')} à payer.`
+    : `${plural(count, 'contrat marqué payé', 'contrats marqués payés')} le ${writeDate(paidOn)}.`;

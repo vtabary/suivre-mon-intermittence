@@ -10,7 +10,6 @@ const entry: WorkEntry = {
   hours: null,
   rehearsal: false,
   grossCents: 123_450,
-  paidOn: '2026-07-05',
 };
 const contract: Contract = {
   id: 'c1',
@@ -21,6 +20,7 @@ const contract: Contract = {
   startDate: '2026-06-01',
   endDate: '2026-06-30',
   createdAt: '2026-06-01T10:00:00.000Z',
+  paidOn: null,
   entries: [
     entry,
     {
@@ -30,7 +30,6 @@ const contract: Contract = {
       basis: 'hours',
       hours: 7.5,
       rehearsal: true,
-      paidOn: null,
     },
   ],
 };
@@ -40,6 +39,7 @@ const technical: Contract = {
   employerId: 'b',
   label: '',
   annexe: '8',
+  paidOn: '2026-07-05',
   startDate: '2026-06-15',
   endDate: '2026-06-15',
   entries: [
@@ -58,7 +58,7 @@ describe('exportEntries', () => {
       '\uFEFF' +
         [
           'Date;Employeur;Libellé;Base;Répétition;Heures;Annexe;Brut (€);Payé le;Début du contrat;Fin du contrat;Statut',
-          '01/06/2026;"Théâtre ""Le Rond"" ; Paris";L’Avare;Cachet;Non;12;Annexe 10 (artistes);1234,5;05/07/2026;01/06/2026;30/06/2026;Signé',
+          '01/06/2026;"Théâtre ""Le Rond"" ; Paris";L’Avare;Cachet;Non;12;Annexe 10 (artistes);1234,5;;01/06/2026;30/06/2026;Signé',
           "15/06/2026;'=1+1;;Heures;Non;8;Annexe 8 (techniciens);;05/07/2026;15/06/2026;15/06/2026;Signé",
           '30/06/2026;"Théâtre ""Le Rond"" ; Paris";L’Avare;Heures;Oui;7,5;Annexe 10 (artistes);1234,5;;01/06/2026;30/06/2026;Signé',
           '',
@@ -73,7 +73,11 @@ describe('filterEntries', () => {
     ['both bounds, included', { from: '2026-06-01', to: '2026-06-15' }, ['unknown', 'cachet']],
     ['a start just after a date', { from: '2026-06-02' }, ['hours', 'unknown']],
     ['an end just before a date', { to: '2026-06-29' }, ['unknown', 'cachet']],
-    ['every criterion at once', { employerId: 'a', from: '2026-06-01', state: 'late' }, ['hours']],
+    [
+      'every criterion at once',
+      { employerId: 'a', from: '2026-06-01', state: 'late' },
+      ['hours', 'cachet'],
+    ],
   ])('applies %s', (_, filter, ids) => {
     expect(filterEntries(entries, filter).map((one) => one.entry.id)).toEqual(ids);
   });

@@ -45,7 +45,9 @@ export function YearCalendar({
     <ul aria-label="Mois" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
       {listMonths(year).map((month) => {
         const own = entries.filter(({ entry }) => monthOf(entry.date) === month);
-        const lateCount = filterEntries(own, { state: 'late' }).length;
+        const lateCount = new Set(
+          filterEntries(own, { state: 'late' }).map(({ contract }) => contract.id),
+        ).size;
         const kinds = new Set(
           listOfMonth(periods, month).map(({ kind }) => periodKindLabels[kind]),
         );
@@ -78,7 +80,7 @@ export function YearCalendar({
               )}
               {lateCount > 0 && (
                 <span className="text-xs font-medium text-destructive">
-                  {plural(lateCount, 'date reste', 'dates restent')} à payer
+                  {plural(lateCount, 'contrat reste', 'contrats restent')} à payer
                 </span>
               )}
             </Link>

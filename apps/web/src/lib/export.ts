@@ -35,7 +35,7 @@ export function exportEntries(entries: ContractEntry[], employers: Employer[]): 
       entry.hours ?? DAILY_CACHET_HOURS,
       annexeLabels[contract.annexe],
       entry.grossCents === null ? '' : entry.grossCents / 100,
-      writeDate(entry.paidOn ?? ''),
+      writeDate(contract.paidOn ?? ''),
       writeDate(contract.startDate),
       writeDate(contract.endDate),
       statusLabels[contract.status],

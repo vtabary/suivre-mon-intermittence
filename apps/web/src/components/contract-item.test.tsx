@@ -1,5 +1,5 @@
 import type { Contract } from '@smi/schemas';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -12,7 +12,6 @@ const entry = {
   hours: null,
   rehearsal: false,
   grossCents: 15_050,
-  paidOn: '2026-07-05',
 } as const;
 const contract: Contract = {
   id: 'c1',
@@ -23,6 +22,7 @@ const contract: Contract = {
   startDate: '2026-06-01',
   endDate: '2026-06-02',
   createdAt: '2026-06-01T10:00:00.000Z',
+  paidOn: null,
   entries: [
     entry,
     {
@@ -33,7 +33,6 @@ const contract: Contract = {
       hours: 7.5,
       rehearsal: true,
       grossCents: null,
-      paidOn: null,
     },
   ],
 };
@@ -66,15 +65,18 @@ describe('ContractItem', () => {
     await userEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(dates()).toEqual([
-      'lun. 1 juin 2026 1 cachet 150,50 € Payée le 05/07/2026',
-      'mar. 2 juin 2026 7,5 h · répétition brut à compléter À payer',
+      'lun. 1 juin 2026 1 cachet 150,50 €',
+      'mar. 2 juin 2026 7,5 h · répétition brut à compléter',
     ]);
     await userEvent.click(toggle);
     expect(screen.queryByRole('list', { name: 'Dates du contrat' })).toBeNull();
   });
 
-  it('asks nothing for a contract that is not signed', async () => {
-    await userEvent.click(show({ ...contract, status: 'pending' }));
-    expect(dates()[1]).not.toContain('À payer');
+  it('asks nothing for a contract that is not signed', () => {
+    show(contract);
+    expect(screen.getByText('À payer')).toBeDefined();
+    cleanup();
+    show({ ...contract, status: 'pending' });
+    expect(screen.queryByText('À payer')).toBeNull();
   });
 });

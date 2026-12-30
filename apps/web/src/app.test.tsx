@@ -436,6 +436,7 @@ describe('employers', () => {
       startDate: '2026-06-01',
       endDate: '2026-06-01',
       createdAt: date,
+      paidOn: null,
       entries: [
         {
           id: 'e1',
@@ -444,7 +445,6 @@ describe('employers', () => {
           hours: null,
           rehearsal: false,
           grossCents: null,
-          paidOn: null,
         },
       ],
     };
@@ -705,9 +705,10 @@ describe('contracts', () => {
     startDate: '2026-06-01',
     endDate: '2026-06-02',
     createdAt: date,
+    paidOn: null,
     entries: [
-      { ...cachet, paidOn: null },
-      { ...cachet, id: 'e2', date: '2026-06-02', basis: 'hours', hours: 7.5, paidOn: null },
+      { ...cachet },
+      { ...cachet, id: 'e2', date: '2026-06-02', basis: 'hours', hours: 7.5 },
     ],
   };
   const setDate = (label: string, value: string, index = 0) => {
@@ -1097,8 +1098,8 @@ describe('contracts', () => {
   });
 
   describe('payments', () => {
-    const [first, second] = contract.entries;
-    const paid = { ...second, paidOn: '2026-07-05' };
+    const [first] = contract.entries;
+    const paid = { ...contract, id: 'c6', paidOn: '2026-07-05' };
     const festival = { id: 'b', name: 'Festival', siret: null };
     const other = {
       ...contract,
@@ -1114,18 +1115,24 @@ describe('contracts', () => {
       endDate: '2099-12-31',
       entries: [{ ...first, id: 'e3', date: '2099-12-31' }],
     };
-    const dates = () => within(screen.getByRole('list', { name: 'Dates' }));
+    const boxes = (name: string) =>
+      within(within(screen.getByRole('region', { name })).getByRole('list')).getAllByRole(
+        'checkbox',
+      );
+    const all = (name: string) =>
+      screen.findByRole<HTMLInputElement>('checkbox', { name: `Tous les contrats : ${name}` });
+    const tab = (name: RegExp) => screen.getByRole('button', { name });
     const textOf = (element: HTMLElement) => element.textContent.replace(/\s/g, ' ');
 
     beforeEach(() => {
-      const own = { ...contract, entries: [first, paid] };
+      const own = { ...contract, entries: [first] };
       answers['GET /api/employers'] = () => Response.json([festival, theatre]);
       answers['GET /api/contracts'] = () => Response.json([upcoming, own, other]);
       answers['PUT /api/payments'] = () => new Response(null, { status: 204 });
     });
 
     it('are shown on each contract, with a status that follows its end', async () => {
-      const allPaid = { ...contract, id: 'c4', status: 'pending', entries: [paid] };
+      const allPaid = { ...contract, id: 'c4', status: 'pending', paidOn: '2026-07-05' };
       const unsigned = { ...other, id: 'c5', status: 'pending' };
       answers['GET /api/contracts'] = () => Response.json([upcoming, other, allPaid, unsigned]);
       renderApp('/contrats');
@@ -1143,86 +1150,109 @@ describe('contracts', () => {
       ]);
     });
 
-    it('do not show as due the dates of a contract that is not signed', async () => {
-      const unsigned = { ...contract, status: 'pending', entries: [first, paid] };
-      answers['GET /api/contracts'] = () => Response.json([unsigned]);
-      renderApp('/contrats/paiements?paiement=toutes');
-      const items = within(await screen.findByRole('list', { name: 'Dates' })).getAllByRole(
-        'listitem',
-      );
-      expect(
-        items.map((item) => item.querySelector('[data-payment]')?.getAttribute('data-payment')),
-      ).toEqual(['paid', undefined]);
-      expect(screen.getByText(/contrats en attente de signature/)).toBeDefined();
+    it('tell which contracts are not signed', async () => {
+      const unsigned = { ...other, status: 'pending' };
+      const own = { ...contract, entries: [first] };
+      answers['GET /api/contracts'] = () => Response.json([own, unsigned]);
+      renderApp('/contrats/paiements');
+      const tagged = await screen.findByRole('region', { name: 'Festival' });
+      expect(within(tagged).getByText('En attente de signature')).toBeDefined();
+      expect(screen.getAllByText('En attente de signature')).toHaveLength(1);
     });
 
-    it('can be recorded before the work', async () => {
+    it('can be recorded before the end of the contract', async () => {
       renderApp('/contrats/paiements?paiement=a-venir');
-      await userEvent.click(await screen.findByRole('checkbox', { name: /31 décembre 2099/ }));
-      await userEvent.click(screen.getByRole('button', { name: 'Marquer comme payées' }));
-      expect(await screen.findByText(/1 date marquée payée/)).toBeDefined();
-      expect(sentBody('PUT /api/payments')).toMatchObject({ entryIds: ['e3'] });
+      await userEvent.click(await screen.findByRole('checkbox', { name: /31 déc\. 2099/ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Marquer comme payés' }));
+      expect(await screen.findByText(/1 contrat marqué payé/)).toBeDefined();
+      expect(sentBody('PUT /api/payments')).toMatchObject({ contractIds: ['c3'] });
     });
 
     it('show what each employer has to pay', async () => {
       renderApp('/contrats');
       await userEvent.click(await screen.findByRole('link', { name: /^Paiements/ }));
-      const summary = await screen.findByRole('button', { name: /^Reste à payer/ });
-      expect(textOf(summary)).toBe(
-        'Reste à payer2 cachets · 150,50 € brut, sans compter 1 date au brut à compléter',
+      const due = await screen.findByRole('region', { name: 'Reste à payer' });
+      expect(textOf(due)).toContain(
+        '150,50 €brut, pour 2 contrats passés, dont 1 au brut à compléter',
       );
-      const name = 'Reste à payer par employeur';
-      expect(screen.queryByRole('list', { name })).toBeNull();
-      await userEvent.click(summary);
-      const due = await screen.findByRole('list', { name });
-      expect(within(due).getAllByRole('listitem').map(textOf)).toEqual([
-        'Festival1 date · brut à compléter',
-        'Théâtre1 date · 150,50 € brut',
-      ]);
+      expect(textOf(screen.getByRole('region', { name: 'Théâtre' }))).toContain(
+        '150,50 € 1 contrat',
+      );
+      expect(textOf(screen.getByRole('region', { name: 'Festival' }))).toContain(
+        '1 contrat brut à compléter',
+      );
+      expect(tab(/^À payer/).textContent).toBe('À payer 2');
+      expect(tab(/^À venir/).textContent).toBe('À venir 1');
+      expect(tab(/^Payés/).textContent).toBe('Payés 0');
     });
 
-    it('are recorded for several dates at once', async () => {
+    it('are recorded for several contracts at once', async () => {
       renderApp('/contrats/paiements');
-      const button = await screen.findByRole('button', { name: 'Marquer comme payées' });
+      const button = await screen.findByRole('button', { name: 'Marquer comme payés' });
       expect(button).toHaveProperty('disabled', true);
-      expect(dates().getAllByRole('checkbox')).toHaveLength(2);
-      await userEvent.click(screen.getByLabelText('Tout sélectionner'));
-      expect(screen.getByLabelText<HTMLInputElement>('Payées le').value).toBe(
+      await userEvent.click(await all('Théâtre'));
+      await userEvent.click(await all('Festival'));
+      const selection = within(screen.getByRole('region', { name: 'Sélection' }));
+      expect(selection.getByRole('status').textContent).toBe('2 contrats');
+      expect(selection.getByText('dont 1 au brut à compléter')).toBeDefined();
+      expect(screen.getByLabelText<HTMLInputElement>('Payés le').value).toBe(
         toCivilDate(new Date()).split('-').reverse().join('/'),
       );
-      setDate('Payées le', '2026-07-05');
+      setDate('Payés le', '2026-07-05');
       await userEvent.click(button);
-      expect(await screen.findByText('2 dates marquées payées le 05/07/2026.')).toBeDefined();
+      expect(await screen.findByText('2 contrats marqués payés le 05/07/2026.')).toBeDefined();
       expect(sentBody('PUT /api/payments')).toEqual({
-        entryIds: ['e1', 'e4'],
+        contractIds: ['c2', 'c1'],
         paidOn: '2026-07-05',
       });
     });
 
     it('are filtered, then cancelled', async () => {
+      const own = { ...contract, entries: [first] };
+      answers['GET /api/contracts'] = () => Response.json([own, paid]);
       renderApp('/contrats/paiements');
-      await userEvent.click(await screen.findByLabelText('Tout sélectionner'));
-      await choose('Paiement', 'Toutes');
-      expect(dates().getAllByRole('checkbox')).toHaveLength(4);
-      expect(dates().queryAllByRole('checkbox', { checked: true })).toHaveLength(0);
-      await choose('Paiement', 'Payées');
+      await userEvent.click(await all('Théâtre'));
+      await userEvent.click(tab(/^Payés/));
+      expect(screen.getByText('Aucun contrat choisi')).toBeDefined();
+      expect(screen.queryByLabelText('Payés le')).toBeNull();
       await choose('Employeur', 'Théâtre');
-      await userEvent.click(dates().getByRole('checkbox', { name: /Payée le 05\/07\/2026/ }));
+      expect(tab(/^À payer/).textContent).toBe('À payer 1');
+      await userEvent.click(screen.getByRole('checkbox', { name: /Payé le 05\/07\/2026/ }));
       await userEvent.click(screen.getByRole('button', { name: 'Remettre à payer' }));
-      expect(await screen.findByText('1 date remise à payer.')).toBeDefined();
-      expect(sentBody('PUT /api/payments')).toEqual({ entryIds: ['e2'], paidOn: null });
+      expect(await screen.findByText('1 contrat remis à payer.')).toBeDefined();
+      expect(sentBody('PUT /api/payments')).toEqual({ contractIds: ['c6'], paidOn: null });
 
       await choose('Employeur', 'Festival');
-      expect(screen.getByText('Aucune date ne correspond à ces filtres.')).toBeDefined();
+      expect(screen.getByText('Aucun contrat dans cette liste.')).toBeDefined();
+    });
+
+    it('unfold a long list before selecting all of it', async () => {
+      const contracts = Array.from({ length: 12 }, (_, index) => {
+        const day = `2026-06-${String(index + 1).padStart(2, '0')}`;
+        const entries = [{ ...first, id: `d${String(index)}`, date: day }];
+        return { ...contract, id: `m${String(index)}`, startDate: day, endDate: day, entries };
+      });
+      answers['GET /api/contracts'] = () => Response.json(contracts);
+      renderApp('/contrats/paiements');
+      const box = await all('Théâtre');
+      expect(boxes('Théâtre')).toHaveLength(10);
+      // The oldest ones are the most urgent.
+      expect(screen.getByRole('checkbox', { name: /^1 juin 2026/ })).toBe(boxes('Théâtre')[0]);
+      expect(screen.getByRole('button', { name: 'Afficher les 2 autres contrats' })).toBeDefined();
+      await userEvent.click(box);
+      expect(boxes('Théâtre')).toHaveLength(12);
+      await userEvent.click(screen.getByRole('checkbox', { name: /12 juin 2026/ }));
+      expect(box.indeterminate).toBe(true);
+      expect(screen.getByText('11 contrats')).toBeDefined();
     });
 
     it('explain a refusal, and keep the selection', async () => {
       answers['PUT /api/payments'] = refuse(404, 'NOT_FOUND');
       renderApp('/contrats/paiements');
-      await userEvent.click(await screen.findByLabelText('Tout sélectionner'));
-      await userEvent.click(screen.getByRole('button', { name: 'Marquer comme payées' }));
+      await userEvent.click(await all('Théâtre'));
+      await userEvent.click(screen.getByRole('button', { name: 'Marquer comme payés' }));
       expect((await screen.findByRole('alert')).textContent).toContain('n’existe plus');
-      expect(dates().getAllByRole('checkbox', { checked: true })).toHaveLength(2);
+      expect(boxes('Théâtre')[0]).toHaveProperty('checked', true);
     });
   });
 
@@ -1483,9 +1513,9 @@ describe('contracts', () => {
         id: 'c2',
         startDate: '2099-12-30',
         endDate: '2099-12-31',
-        entries: [{ ...cachet, id: 'e9', date: '2099-12-31', paidOn: null }],
+        entries: [{ ...cachet, id: 'e9', date: '2099-12-31' }],
       };
-      const unknownGross = { ...cachet, id: 'e8', grossCents: null, paidOn: null };
+      const unknownGross = { ...cachet, id: 'e8', grossCents: null };
       answers['GET /api/contracts'] = () =>
         Response.json([upcoming, { ...spread, entries: [...contract.entries, unknownGross] }]);
       renderApp('/calendrier?mois=2026-06');
@@ -1512,7 +1542,7 @@ describe('contracts', () => {
       const months = within(screen.getByRole('list', { name: 'Mois' }));
       expect(months.getAllByRole('listitem')).toHaveLength(12);
       const june = months.getByRole('link', { name: /juin 2026/ });
-      expect(textOf(june)).toContain('1 cachet · 7,5 h2 dates restent à payer');
+      expect(textOf(june)).toContain('1 cachet · 7,5 h1 contrat reste à payer');
 
       await userEvent.click(screen.getByRole('link', { name: 'Année suivante' }));
       expect(screen.getByRole('heading', { name: '2027' })).toBeDefined();
@@ -2427,6 +2457,7 @@ describe('dashboard', () => {
     startDate: day,
     endDate: day,
     createdAt: date,
+    paidOn: null,
     entries: Array.from({ length: count }, (_, index) => ({
       id: `${id}${String(index)}`,
       date: day,
@@ -2434,7 +2465,6 @@ describe('dashboard', () => {
       hours: null,
       rehearsal: false,
       grossCents: null,
-      paidOn: null,
     })),
   });
   const figure = (name: string) =>
@@ -2515,7 +2545,7 @@ describe('dashboard', () => {
       '/contrats/paiements',
       '/contrats?statut=pending',
     ]);
-    expect(links[1]?.textContent).toContain('2 dates passées, 1 employeur');
+    expect(links[1]?.textContent).toContain('1 contrat passé, 1 employeur');
     expect(links[2]?.textContent).toContain('1 contrat à signer Théâtre');
     const upcoming = within(screen.getByRole('list', { name: 'Prochaines dates' }));
     const dates = upcoming.getAllByRole('link');

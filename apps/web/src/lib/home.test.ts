@@ -11,6 +11,7 @@ const contract = (id: string, dates: string[], grossCents: number | null = 10_00
   startDate: dates[0] ?? '',
   endDate: dates.at(-1) ?? '',
   createdAt: '2026-06-01T10:00:00.000Z',
+  paidOn: null,
   entries: dates.map((date) => ({
     id: `${id}-${date}`,
     date,
@@ -18,7 +19,6 @@ const contract = (id: string, dates: string[], grossCents: number | null = 10_00
     hours: null,
     rehearsal: false,
     grossCents,
-    paidOn: null,
   })),
 });
 
@@ -53,9 +53,8 @@ describe('shortenPeriod', () => {
 });
 
 describe('describeLate', () => {
-  const employers = ['a', 'b'].map((id) => ({ id, name: id, siret: null }));
   const describeAt = (contracts: Contract[]) => {
-    const late = describeLate(contracts, employers, '2026-06-10');
+    const late = describeLate(contracts, '2026-06-10');
     return late && [late.title.replace(/\s/g, ' '), late.detail];
   };
 
@@ -67,13 +66,13 @@ describe('describeLate', () => {
     const paid = contract('a', ['2026-06-01', '2026-06-02']);
     expect(describeAt([paid])).toEqual([
       '200,00 € brut à réclamer',
-      '2 dates passées, 1 employeur',
+      '1 contrat passé, 1 employeur',
     ]);
     const unknown = contract('b', ['2026-06-03'], null);
     expect(describeAt([paid, unknown])).toEqual([
       '200,00 € brut à réclamer',
-      '3 dates passées, 2 employeurs, 1 brut à compléter',
+      '2 contrats passés, 2 employeurs, 1 brut à compléter',
     ]);
-    expect(describeAt([unknown])?.[0]).toBe('1 date à payer');
+    expect(describeAt([unknown])?.[0]).toBe('1 contrat à payer');
   });
 });

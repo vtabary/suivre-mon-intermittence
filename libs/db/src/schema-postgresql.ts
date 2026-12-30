@@ -203,6 +203,7 @@ export const contract = pgTable(
     status: text('status', { enum: ['pending', 'signed'] }).notNull(),
     startDate: text('start_date').notNull(),
     endDate: text('end_date').notNull(),
+    paidOn: text('paid_on'),
     createdAt: timestamp('created_at').notNull(),
   },
   (table) => [
@@ -226,7 +227,6 @@ export const workEntry = pgTable(
     hours: doublePrecision('hours'),
     rehearsal: boolean('rehearsal').notNull(),
     grossCents: integer('gross_cents'),
-    paidOn: text('paid_on'),
   },
   (table) => [
     index('work_entry_user_id_index').on(table.userId),

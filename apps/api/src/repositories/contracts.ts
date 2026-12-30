@@ -19,9 +19,9 @@ const entryColumns = ({ workEntry }: Tables) => ({
   hours: workEntry.hours,
   rehearsal: workEntry.rehearsal,
   grossCents: workEntry.grossCents,
-  paidOn: workEntry.paidOn,
 });
 
+export const unknownContract = () => new HttpError(404, 'NOT_FOUND', 'Unknown contract');
 const unknownEntry = () => new HttpError(404, 'NOT_FOUND', 'Unknown entry');
 
 const isOwn = ({ contract }: Tables, userId: string, id: string) =>
@@ -35,6 +35,7 @@ const toContract = (row: ContractRow, entries: WorkEntry[]): Contract => ({
   status: row.status,
   startDate: row.startDate,
   endDate: row.endDate,
+  paidOn: row.paidOn,
   createdAt: row.createdAt.toISOString(),
   entries,
 });
@@ -74,7 +75,7 @@ export class ContractRepository {
     const { contract } = this.#tables;
     return this.#db.transaction(async (tx) => {
       await this.#checkEmployer(tx, userId, values.employerId);
-      const row = { id: randomUUID(), userId, createdAt: new Date(), ...values };
+      const row = { id: randomUUID(), userId, createdAt: new Date(), paidOn: null, ...values };
       await tx.insert(contract).values(row);
       await this.#saveEntries(tx, userId, row.id, entries);
       return toContract(row, await this.#listEntries(tx, row.id));
@@ -146,17 +147,17 @@ export class ContractRepository {
     return deleted.length > 0;
   }
 
-  /** Records the payment of entries, whatever their contracts. Changes all of them or none. */
-  setPayment(userId: string, { entryIds, paidOn }: PaymentRequest): Promise<void> {
-    const { workEntry } = this.#tables;
+  /** Records the payment of several contracts. Changes all of them or none. */
+  setPayment(userId: string, { contractIds, paidOn }: PaymentRequest): Promise<void> {
+    const { contract } = this.#tables;
     return this.#db.transaction(async (tx) => {
-      for (const id of entryIds) {
+      for (const id of contractIds) {
         const updated = await tx
-          .update(workEntry)
+          .update(contract)
           .set({ paidOn })
-          .where(and(eq(workEntry.userId, userId), eq(workEntry.id, id)))
-          .returning({ id: workEntry.id });
-        if (updated.length === 0) throw unknownEntry();
+          .where(isOwn(this.#tables, userId, id))
+          .returning({ id: contract.id });
+        if (updated.length === 0) throw unknownContract();
       }
     });
   }

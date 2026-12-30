@@ -29,7 +29,6 @@ const entry = {
   hours: null,
   rehearsal: false,
   grossCents: 15_050,
-  paidOn: '2026-07-05',
 };
 const contract: Contract = {
   id: 'c1',
@@ -40,6 +39,7 @@ const contract: Contract = {
   startDate: '2026-06-01',
   endDate: '2026-06-03',
   createdAt: '2026-06-01T10:00:00.000Z',
+  paidOn: '2026-07-05',
   entries: [
     entry,
     {
@@ -49,7 +49,6 @@ const contract: Contract = {
       basis: 'hours',
       hours: 7.5,
       rehearsal: true,
-      paidOn: null,
     },
   ],
 };
@@ -65,7 +64,8 @@ describe('readTable', () => {
         status: 'signed',
         startDate: '2026-06-01',
         endDate: '2026-06-01',
-        entry: { date: '2026-06-01', basis: 'day', hours: null, grossCents: null, paidOn: null },
+        paidOn: null,
+        entry: { date: '2026-06-01', basis: 'day', hours: null, grossCents: null },
       },
     ]);
   });
@@ -120,7 +120,7 @@ describe('groupContracts', () => {
     const { rows, problems } = readTable(file, defaults, today);
     expect(problems).toEqual([]);
     const { drafts } = groupContracts(rows, employers, new Map(), []);
-    const { label, annexe, status, startDate, endDate } = contract;
+    const { label, annexe, status, startDate, endDate, paidOn } = contract;
     expect(drafts.map((draft) => draft.contract)).toEqual([
       {
         label,
@@ -128,6 +128,7 @@ describe('groupContracts', () => {
         status,
         startDate,
         endDate,
+        paidOn,
         employer: { id: 'a' },
         entries: contract.entries.map(
           (one) =>
@@ -137,7 +138,6 @@ describe('groupContracts', () => {
               hours: one.hours,
               rehearsal: one.rehearsal,
               grossCents: one.grossCents,
-              paidOn: one.paidOn,
             }) as unknown,
         ),
       },
@@ -190,13 +190,16 @@ describe('groupContracts', () => {
     expect(problems).toEqual([expect.stringMatching(problem)]);
   });
 
-  it('refuses two statuses in the same contract', () => {
+  it.each([
+    ['Statut', 'Signé', 'En attente de signature', /^Ligne 3 : le statut diffère/],
+    ['Payé le', '05/07/2026', '', /^Ligne 3 : le jour du paiement diffère/],
+  ])('refuses two values of %s in the same contract', (column, one, other, problem) => {
     const { problems } = group([
-      'Date;Employeur;Statut',
-      '01/06/2026;Théâtre;Signé',
-      '01/06/2026;Théâtre;En attente de signature',
+      `Date;Employeur;${column}`,
+      `01/06/2026;Théâtre;${one}`,
+      `01/06/2026;Théâtre;${other}`,
     ]);
-    expect(problems).toEqual([expect.stringMatching(/^Ligne 3 : le statut diffère/)]);
+    expect(problems).toEqual([expect.stringMatching(problem)]);
   });
 });
 

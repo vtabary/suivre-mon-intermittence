@@ -76,20 +76,19 @@ describe('contractRequestSchema', () => {
 
 describe('paymentRequestSchema', () => {
   it.each([
-    [{ entryIds: ['a', 'b'], paidOn: '2026-07-05' }, true],
-    [{ entryIds: ['a'], paidOn: null }, true],
-    [{ entryIds: [], paidOn: null }, false],
-    [{ entryIds: ['a'] }, false],
-    [{ entryIds: ['a'], paidOn: '0026-07-05' }, false],
-    [{ entryIds: ['a'], paidOn: '05/07/2026' }, false],
+    [{ contractIds: ['a', 'b'], paidOn: '2026-07-05' }, true],
+    [{ contractIds: ['a'], paidOn: null }, true],
+    [{ contractIds: [], paidOn: null }, false],
+    [{ contractIds: ['a'] }, false],
+    [{ contractIds: ['a'], paidOn: '0026-07-05' }, false],
+    [{ contractIds: ['a'], paidOn: '05/07/2026' }, false],
   ])('checks %o', (body, isValid) => {
     expect(paymentRequestSchema.safeParse(body).success).toBe(isValid);
   });
 });
 
 describe('contractImportSchema', () => {
-  const entry = { ...day, paidOn: null };
-  const imported = { ...contract, employer: { name: 'Théâtre' }, entries: [entry] };
+  const imported = { ...contract, employer: { name: 'Théâtre' }, paidOn: null };
   const accepts = (...contracts: object[]) => contractImportSchema.safeParse({ contracts }).success;
 
   it('accepts a known employer or the name of a new one, not both', () => {
@@ -100,7 +99,7 @@ describe('contractImportSchema', () => {
 
   it('applies the rules of a contract', () => {
     expect(accepts({ ...imported, endDate: '2026-05-31' })).toBe(false);
-    expect(accepts({ ...imported, entries: [{ ...entry, date: '2026-06-04' }] })).toBe(false);
+    expect(accepts({ ...imported, entries: [{ ...day, date: '2026-06-04' }] })).toBe(false);
     expect(accepts({ ...imported, annexe: '8' })).toBe(false);
   });
 
@@ -108,7 +107,7 @@ describe('contractImportSchema', () => {
     expect(accepts()).toBe(false);
     expect(accepts(...Array<object>(importMaxContracts).fill(imported))).toBe(true);
     expect(accepts(...Array<object>(importMaxContracts + 1).fill(imported))).toBe(false);
-    const full = { ...imported, entries: Array<object>(250).fill(entry) };
+    const full = { ...imported, entries: Array<object>(250).fill(day) };
     expect(accepts(...Array<object>(importMaxEntries / 250).fill(full))).toBe(true);
     expect(accepts(...Array<object>(importMaxEntries / 250).fill(full), imported)).toBe(false);
   });

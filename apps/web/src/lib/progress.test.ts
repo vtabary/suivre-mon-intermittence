@@ -27,6 +27,7 @@ const contract = (annexe: Contract['annexe'], hours: number | null): Contract =>
   startDate: '2026-06-01',
   endDate: '2026-06-03',
   createdAt: '2026-06-01T10:00:00.000Z',
+  paidOn: null,
   entries: [
     {
       id: 'e',
@@ -35,7 +36,6 @@ const contract = (annexe: Contract['annexe'], hours: number | null): Contract =>
       hours,
       rehearsal: false,
       grossCents: null,
-      paidOn: null,
     },
   ],
 });

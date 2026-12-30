@@ -85,6 +85,13 @@
       "when": 1798491537609,
       "tag": "0011_legal_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798649093315,
+      "tag": "0012_contract_payment",
+      "breakpoints": true
     }
   ]
 }

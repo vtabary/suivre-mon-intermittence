@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { CalendarIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { FormError } from '@/components/form';
@@ -25,6 +26,8 @@ interface DateFieldProps {
   required?: boolean;
   autoFocus?: boolean;
   autoComplete?: string;
+  /** Puts the label beside the field. */
+  isInline?: boolean;
 }
 
 /** Date to type, or to choose in the calendar of the application. Required by default. */
@@ -40,6 +43,7 @@ export function DateField({
   required = true,
   autoFocus,
   autoComplete = 'off',
+  isInline = false,
 }: DateFieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
@@ -83,7 +87,13 @@ export function DateField({
 
   return (
     // Keeps its height when the field beside it shows a problem.
-    <div className="grid content-start gap-2">
+    <div
+      className={cn(
+        'grid content-start gap-2',
+        isInline &&
+          'grid-cols-[auto_minmax(0,11rem)] items-center justify-between gap-x-4 *:nth-[n+3]:col-span-2',
+      )}
+    >
       <Label htmlFor={id}>{label}</Label>
       <div className="relative">
         <Input

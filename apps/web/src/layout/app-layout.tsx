@@ -22,7 +22,7 @@ import { today } from '@/lib/date';
 import { employersPath } from '@/lib/employers';
 import { entitlementsPath } from '@/lib/entitlements';
 import { useWideScreen } from '@/lib/media';
-import { filterEntries, listEntries, paymentsPath, plural } from '@/lib/payments';
+import { listLate, paymentsPath, plural } from '@/lib/payments';
 import { progressDetailPath } from '@/lib/progress';
 import { scrollKeyOf, type ScrollState } from '@/lib/scroll';
 
@@ -186,18 +186,18 @@ function BottomLink({ section }: { section: Section }) {
   );
 }
 
-/** Number of dates that the page of the payments counts in what is left to pay. */
+/** Number of contracts that the page of the payments counts in what is left to pay. */
 function LateCount({ className }: { className: string }) {
   const { data } = useQuery(contractsQuery);
-  const count = data ? filterEntries(listEntries(data, today()), { state: 'late' }).length : 0;
+  const count = data ? listLate(data, today()).length : 0;
   if (count === 0) return null;
   return (
     <span
       className={cn('rounded-full bg-danger text-center font-semibold text-white', className)}
-      title={plural(count, 'date à payer', 'dates à payer')}
+      title={plural(count, 'contrat à payer', 'contrats à payer')}
     >
       {count}
-      <span className="sr-only"> {count > 1 ? 'dates' : 'date'} à payer</span>
+      <span className="sr-only"> {count > 1 ? 'contrats' : 'contrat'} à payer</span>
     </span>
   );
 }

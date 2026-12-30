@@ -73,6 +73,7 @@ describe('indexDays', () => {
     startDate: '2026-06-10',
     endDate: '2026-06-12',
     createdAt: '2026-06-01T10:00:00.000Z',
+    paidOn: null,
     entries: [
       {
         id: 'e',
@@ -81,7 +82,6 @@ describe('indexDays', () => {
         hours: 24,
         rehearsal: false,
         grossCents: null,
-        paidOn: null,
       },
     ],
   };
@@ -131,6 +131,7 @@ describe('listBars', () => {
     startDate,
     endDate,
     createdAt: '2026-06-01T10:00:00.000Z',
+    paidOn: null,
     entries: dates.map((date) => ({
       id: `${id}-${date}`,
       date,
@@ -138,7 +139,6 @@ describe('listBars', () => {
       hours: null,
       rehearsal: false,
       grossCents: null,
-      paidOn: null,
     })),
   });
   // From Monday the 8th to Sunday the 14th.

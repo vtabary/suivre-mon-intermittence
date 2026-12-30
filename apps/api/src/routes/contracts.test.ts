@@ -146,57 +146,56 @@ describe('contracts', () => {
 });
 
 describe('payments', () => {
-  const pay = (browser: TestBrowser, entryIds: string[], paidOn: string | null) =>
-    browser.send('PUT', '/api/payments', { entryIds, paidOn });
-  const idsOf = ({ entries }: Contract) => entries.map(({ id }) => id);
+  const pay = (browser: TestBrowser, contractIds: string[], paidOn: string | null) =>
+    browser.send('PUT', '/api/payments', { contractIds, paidOn });
   const payments = async (browser: TestBrowser) =>
-    (await list(browser)).flatMap(({ entries }) => entries.map(({ paidOn }) => paidOn));
+    (await list(browser)).map(({ paidOn }) => paidOn);
 
   it('are recorded for several contracts at once, then cancelled', async () => {
     const first = await create(administrator, build({ entries: [day, hours] }));
     const second = await create(administrator);
-    expect(await payments(administrator)).toEqual([null, null, null]);
+    expect(await payments(administrator)).toEqual([null, null]);
 
-    const ids = [...idsOf(first), ...idsOf(second)];
+    const ids = [first.id, second.id];
     expect((await pay(administrator, ids, '2026-07-05')).statusCode).toBe(204);
-    expect(await payments(administrator)).toEqual(['2026-07-05', '2026-07-05', '2026-07-05']);
+    expect(await payments(administrator)).toEqual(['2026-07-05', '2026-07-05']);
 
-    expect((await pay(administrator, idsOf(second), null)).statusCode).toBe(204);
+    expect((await pay(administrator, [second.id], null)).statusCode).toBe(204);
     expect((await payments(administrator)).filter((paidOn) => paidOn === null)).toHaveLength(1);
   });
 
   it('are kept when the contract changes', async () => {
     const created = await create(administrator);
-    await pay(administrator, idsOf(created), '2026-07-05');
-    const body = build({ entries: [{ ...day, id: idsOf(created)[0], grossCents: 1 }, hours] });
+    await pay(administrator, [created.id], '2026-07-05');
+    const body = build({ entries: [hours] });
     await administrator.send('PUT', `/api/contracts/${created.id}`, body);
-    expect(await payments(administrator)).toEqual(['2026-07-05', null]);
+    expect(await payments(administrator)).toEqual(['2026-07-05']);
   });
 
-  it('can come before the work', async () => {
+  it('can come before the end of the contract', async () => {
     const entries = [{ ...day, date: '2099-12-31' }];
     const created = await create(administrator, build({ endDate: '2099-12-31', entries }));
-    expect((await pay(administrator, idsOf(created), '2026-07-05')).statusCode).toBe(204);
+    expect((await pay(administrator, [created.id], '2026-07-05')).statusCode).toBe(204);
     expect(await payments(administrator)).toEqual(['2026-07-05']);
   });
 
   it('cannot be in the future', async () => {
     const created = await create(administrator);
-    expect((await pay(administrator, idsOf(created), '2099-12-31')).statusCode).toBe(400);
+    expect((await pay(administrator, [created.id], '2099-12-31')).statusCode).toBe(400);
     expect(await payments(administrator)).toEqual([null]);
   });
 
   it('are closed to visitors', async () => {
     const created = await create(administrator);
-    expect((await pay(server.browser(), idsOf(created), null)).statusCode).toBe(401);
+    expect((await pay(server.browser(), [created.id], null)).statusCode).toBe(401);
   });
 
   it('are isolated between accounts', async () => {
     const member = await addMember();
     const other = await create(member, build({ employerId: await addEmployer(member) }));
     const own = await create(administrator);
-    const refused = await pay(administrator, [...idsOf(own), ...idsOf(other)], '2026-07-05');
-    const unknown = await pay(administrator, [...idsOf(own), 'unknown'], '2026-07-05');
+    const refused = await pay(administrator, [own.id, other.id], '2026-07-05');
+    const unknown = await pay(administrator, [own.id, 'unknown'], '2026-07-05');
     expect(refused.statusCode).toBe(404);
     expect(refused.json()).toEqual(unknown.json());
     expect(await payments(administrator)).toEqual([null]);
@@ -264,7 +263,8 @@ describe('import', () => {
     startDate: '2026-06-01',
     endDate: '2026-06-03',
     employer: { name: 'Festival' },
-    entries: [{ ...day, paidOn: null }],
+    paidOn: null,
+    entries: [day],
     ...changes,
   });
   const send = (browser: TestBrowser, ...contracts: ImportedContract[]) =>
@@ -273,10 +273,9 @@ describe('import', () => {
     employersSchema.parse((await browser.send('GET', '/api/employers')).json());
 
   it('creates the contracts, and each new employer once', async () => {
-    const paid = { ...day, paidOn: '2026-07-05' };
     const response = await send(
       administrator,
-      imported({ label: 'A', entries: [paid, { ...hours, paidOn: null }] }),
+      imported({ label: 'A', paidOn: '2026-07-05', entries: [day, hours] }),
       imported({ label: 'B' }),
       imported({ label: 'C', employer: { id: employerId } }),
     );
@@ -287,8 +286,10 @@ describe('import', () => {
     expect(found.size).toBe(3);
     expect(found.get('A')).toMatchObject({
       employerId: festival[0]?.id,
-      entries: [paid, { ...hours, paidOn: null }],
+      paidOn: '2026-07-05',
+      entries: [day, hours],
     });
+    expect(found.get('B')?.paidOn).toBeNull();
     expect(found.get('B')?.employerId).toBe(festival[0]?.id);
     expect(found.get('C')?.employerId).toBe(employerId);
   });
@@ -302,8 +303,7 @@ describe('import', () => {
   });
 
   it('refuses a payment in the future', async () => {
-    const entries = [{ ...day, paidOn: '2099-01-01' }];
-    expect((await send(administrator, imported({ entries }))).statusCode).toBe(400);
+    expect((await send(administrator, imported({ paidOn: '2099-01-01' }))).statusCode).toBe(400);
     expect(await list(administrator)).toEqual([]);
   });
 
@@ -312,7 +312,7 @@ describe('import', () => {
       imported({
         label: '€'.repeat(100),
         employer: { name: '€'.repeat(200) },
-        entries: Array.from({ length: 5 }, () => ({ ...day, paidOn: null })),
+        entries: Array.from({ length: 5 }, () => day),
       }),
     );
     // Default limit of the server.

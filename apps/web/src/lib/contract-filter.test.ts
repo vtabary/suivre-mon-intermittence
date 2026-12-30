@@ -17,6 +17,7 @@ const contract: Contract = {
   startDate: '2026-06-10',
   endDate: '2026-06-20',
   createdAt: '2026-12-23T10:00:00.000Z',
+  paidOn: null,
   entries: [
     {
       id: 'e',
@@ -25,7 +26,6 @@ const contract: Contract = {
       hours: null,
       rehearsal: false,
       grossCents: null,
-      paidOn: null,
     },
   ],
 };

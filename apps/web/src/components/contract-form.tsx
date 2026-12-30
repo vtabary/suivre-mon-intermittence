@@ -235,6 +235,7 @@ export function ContractForm({
           ...draft,
           id: contract?.id ?? '',
           createdAt: contract?.createdAt ?? '',
+          paidOn: contract?.paidOn ?? null,
           entries: toCountedEntries(draft.annexe, entries),
         }}
       >

@@ -106,7 +106,7 @@ export function ContractItem({
         </Link>
       </div>
       <div id={panelId} hidden={!open}>
-        {open && <ContractEntries contract={contract} today={today} />}
+        {open && <ContractEntries contract={contract} />}
       </div>
     </li>
   );

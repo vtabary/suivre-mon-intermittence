@@ -3,13 +3,32 @@ title: Paiements
 description: Suivre ce que chaque employeur doit encore.
 ---
 
-**« Paiements »**, dans le menu, montre ce que chaque employeur doit encore payer pour les contrats passés, et l'état de chaque date : « À payer » ou « Payée le … ». La pastille rouge du menu compte les dates à payer des contrats passés.
+**« Paiements »**, dans le menu, montre ce que chaque employeur doit encore payer pour les contrats passés, et le jour de paiement de chaque contrat payé. La pastille rouge du menu compte les contrats passés à payer.
 
-- Pour enregistrer un paiement, cocher une ou plusieurs dates, même de contrats différents, indiquer le jour du paiement, puis « Marquer comme payées ». En cas d'erreur, afficher les dates payées, les cocher, puis « Remettre à payer ».
-- Une date peut être payée avant d'être travaillée. Le jour du paiement, lui, ne peut pas être dans le futur.
-- « Reste à payer » affiche le nombre de cachets et d'heures impayés, avec leur montant total. Le déplier donne la part de chaque employeur.
-- La liste montre d'abord les impayés des contrats passés. Le filtre donne aussi ceux des contrats en cours ou à venir, les dates payées, ou toutes, et permet de choisir un employeur.
-- Les totaux sont bruts, donc plus élevés que la somme versée. Les dates dont le brut manque sont comptées à part.
-- Modifier un contrat garde ses paiements.
+## Les trois listes
 
-Dans la liste des contrats, « Payé » (en vert) signale que toutes les dates le sont. Sinon, « À payer » est en gris jusqu'au dernier jour du contrat, puis en rouge. Tant que le contrat est en attente de signature, « À payer » n'est affiché ni dans cette liste, ni dans celle des paiements.
+- **« À payer »** : les contrats passés qui ne sont pas encore payés, les plus anciens d'abord.
+- **« À venir »** : les contrats en cours ou à venir qui ne sont pas encore payés.
+- **« Payés »** : les contrats déjà payés, les plus récents d'abord.
+
+Les contrats sont groupés par employeur, avec leur total. Seuls les dix premiers de chaque employeur sont affichés : un bouton montre les autres. « Employeur » limite les listes à un seul.
+
+## Enregistrer un paiement
+
+1. Cocher un ou plusieurs contrats. La case à côté du nom d'un employeur coche tous les siens.
+2. Indiquer le jour du paiement, qui ne peut pas être dans le futur.
+3. Choisir « Marquer comme payés ».
+
+Un contrat se paie en entier, en une seule fois. Il peut être payé avant d'être terminé.
+
+En cas d'erreur, cocher le contrat dans « Payés », puis « Remettre à payer » : il peut ensuite être marqué avec le bon jour.
+
+Modifier un contrat garde son paiement, même quand une date y est ajoutée. Si elle n'est pas encore payée, remettre le contrat à payer.
+
+## Les montants
+
+- « Reste à payer » est le total des contrats passés, pour tous les employeurs.
+- Les totaux sont bruts, donc plus élevés que la somme versée. Les contrats dont un brut manque sont comptés à part.
+- Les contrats en attente de signature sont comptés aussi, avec le tag « En attente de signature ».
+
+Dans la liste des contrats, « Payé » (en vert) signale un contrat payé. « À payer » (en rouge) n'apparaît qu'une fois le contrat passé, et seulement s'il est signé.

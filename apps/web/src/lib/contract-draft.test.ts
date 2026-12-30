@@ -16,7 +16,6 @@ const cachet = (id: string, date: string, grossCents: number | null = 15_000): W
   hours: null,
   rehearsal: false,
   grossCents,
-  paidOn: null,
 });
 const daysOf = (entries: { date: string }[]) => entries.map(({ date }) => date);
 

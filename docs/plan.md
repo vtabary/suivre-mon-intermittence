@@ -14,7 +14,7 @@ Vos choix : Capacitor (mobile) + Tauri (desktop), consultation hors ligne, compt
 
 ## Fonctions demandées
 
-- **Paiement des dates** : chaque date est « à payer » ou « payée le … ». Marquage possible sur plusieurs dates à la fois, filtre des impayés, total restant dû par employeur. Une date peut être payée avant d'être travaillée. « À payer » est en gris jusqu'à la fin du contrat, puis en rouge ; « payé » est en vert.
+- **Paiement des contrats** : un contrat se paie en entier, il est « à payer » ou « payé le … ». Marquage possible sur plusieurs contrats à la fois, filtre des impayés, total restant dû par employeur. Un contrat peut être payé avant d'être terminé. « À payer » est en gris jusqu'à la fin du contrat, puis en rouge ; « payé » est en vert.
 - **Annexe de la prochaine année indemnisée** : affichée sur le tableau de bord avec la répartition des heures (ex. « Annexe 10 : 320 h, annexe 8 : 210 h »). Deux valeurs si elles diffèrent : selon les dates faites, et selon les dates faites + prévues. Mention « provisoire » tant que les 507 h ne sont pas atteintes. L'égalité n'est pas traitée par le guide : signalée, sans trancher.
 - **Calendrier** : vues mois et année, dates passées et à venir distinguées, absences et formations, repères d'annexe, de paiement et de date anniversaire, totaux du mois. Un clic ouvre la date ou en crée une.
 - **Écran d'administration** : interrupteurs « inscriptions libres » (comptes locaux) et « inscription par OIDC », désactivés par défaut, création, copie et révocation des liens d'invitation, liste et désactivation des comptes. Sans SMTP configuré, le lien est à transmettre soi-même.
@@ -71,8 +71,8 @@ libs/
 | `instance_setting` | inscriptions libres, inscription par OIDC |
 | `profile` | date de naissance, Alsace-Moselle, CSG (taux plein, réduit ou exonération) |
 | `employer` | nom, SIRET facultatif, unique dans un même compte |
-| `contract` | regroupe un ou plusieurs cachets (`work_entry`) ; employeur, libellé facultatif, dates, annexe 8 / 10 / enseignement / régime général, statut en attente de signature / signé (« terminé » se déduit : signé et fin dépassée) |
-| `work_entry` | contrat, date, base (journée, annexe 10 seulement ; heures), nombre d'heures (obligatoire sauf pour un cachet au forfait de 12 h), répétition oui / non, brut avant abattement, `paid_on` (vide = à payer ; ajouté à l'étape 16) |
+| `contract` | regroupe un ou plusieurs cachets (`work_entry`) ; employeur, libellé facultatif, dates, annexe 8 / 10 / enseignement / régime général, statut en attente de signature / signé (« terminé » se déduit : signé et fin dépassée), `paid_on` (jour du paiement du contrat entier, vide = à payer) |
+| `work_entry` | contrat, date, base (journée, annexe 10 seulement ; heures), nombre d'heures (obligatoire sauf pour un cachet au forfait de 12 h), répétition oui / non, brut avant abattement |
 | `payslip` | contrat, mois de paiement, brut, net imposable, prélèvement à la source |
 | `credited_period` | nature (maladie entre deux contrats ou pendant un contrat, maternité, adoption, accident du travail, ALD, formation), premier et dernier jour, heures (formation seulement) |
 | `entitlement` | annexe, fin de contrat retenue (unique dans un même compte), date anniversaire, allocation journalière notifiée ; plusieurs lignes forment l'historique (franchises ajoutées à l'étape 25) |
@@ -154,7 +154,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 13. [x] **Filtre de la liste des contrats** : par employeur, libellé (même partiel), période, annexe et statut. Ajoute le libellé facultatif des contrats.
 14. [x] **Suppression d'un employeur** : possible seulement si aucun contrat ne l'utilise. *Fini quand* le serveur refuse de supprimer un employeur utilisé.
 15. [x] **Saisie rapide** : plusieurs dates d'un coup, duplication d'une date.
-16. [x] **Suivi des paiements** : payée le / à payer, marquage groupé, impayés et total dû par employeur.
+16. [x] **Suivi des paiements** : payé le / à payer, marquage groupé, impayés et total dû par employeur.
 16 bis. Choix de la base de données, SQLite par défaut ou PostgreSQL, avant que d'autres tables ne s'ajoutent :
     - [x] **A. Accès asynchrone** : dépôts, routes et transactions asynchrones, toujours sur SQLite, sans changement visible. *Fini quand* une transaction n'est pas mêlée aux requêtes simultanées.
     - [x] **B. PostgreSQL** : variable `DATABASE_URL` facultative, second schéma Drizzle et ses migrations, transactions exécutées l'une après l'autre comme avec SQLite, `compose.postgresql.yml`. Pas de transfert des données d'une base à l'autre. *Fini quand* les tests de l'API et de bout en bout passent sur les deux bases dans la CI, et qu'un test vérifie que les deux schémas concordent.

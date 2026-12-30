@@ -23,7 +23,7 @@ Le tableau a une ligne par date, et sa première ligne nomme les colonnes, dans 
 | Répétition | `Oui` ou `Non`, en annexe 10 seulement. |
 | Annexe | `10`, `8`, `Enseignement` ou `Régime général`. Vide, c'est l'annexe par défaut choisie dans la page. |
 | Brut | En euros, par exemple `150,50`. |
-| Payé le | Jour du paiement, vide si la date reste à payer. |
+| Payé le | Jour du paiement du contrat, vide s'il reste à payer. Le même sur toutes les lignes d'un contrat. |
 | Début du contrat, Fin du contrat | Les deux, ou aucun des deux. |
 | Statut | `Signé` ou `En attente de signature`. Vide, c'est le statut par défaut choisi dans la page. |
 

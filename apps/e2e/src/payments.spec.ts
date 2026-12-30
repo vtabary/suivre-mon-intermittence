@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { actOnContracts, choose, expect, test } from './test.ts';
 
-test('marks several dates as paid, then exports them', async ({ page }, testInfo) => {
+test('marks a contract as paid, then exports them', async ({ page }, testInfo) => {
   // Every test project uses the same account.
   const name = `Compagnie ${testInfo.project.name}`;
   const day = { basis: 'day', hours: null, rehearsal: false, grossCents: 15_050 };
@@ -31,32 +31,33 @@ test('marks several dates as paid, then exports them', async ({ page }, testInfo
   const item = page.getByLabel('Vos contrats').getByRole('listitem').filter({ hasText: name });
   await expect(item).toContainText('À payer');
   await page.getByRole('link', { name: /^Paiements/ }).click();
-  const summary = page.getByRole('button', { name: /^Reste à payer/ });
-  await expect(summary).toContainText('301,00 € brut');
-  await summary.click();
-  const due = page.getByLabel('Reste à payer par employeur').getByRole('listitem');
-  await expect(due.filter({ hasText: name })).toContainText('2 dates · 301,00 € brut');
+  const due = page.getByRole('region', { name: 'Reste à payer' });
+  await expect(due).toContainText('301,00 €');
+  const group = page.getByRole('region', { name, exact: true });
+  await expect(group).toContainText('1 contrat');
 
   await choose(page, 'Employeur', name);
-  const dates = page.getByRole('list', { name: 'Dates', exact: true }).getByRole('listitem');
-  await expect(dates).toHaveCount(2);
-  await page.getByLabel('Tout sélectionner').check();
-  await page.getByRole('textbox', { name: 'Payées le' }).fill('2026-07-05');
+  const contracts = group.getByRole('listitem');
+  await expect(contracts).toHaveCount(1);
+  await page.getByRole('checkbox', { name: `Tous les contrats : ${name}` }).check();
+  await page.getByRole('textbox', { name: 'Payés le' }).fill('2026-07-05');
   // The page fits the width of the screen.
   expect(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(
     true,
   );
-  await page.getByRole('button', { name: 'Marquer comme payées' }).click();
-  await expect(page.getByText('2 dates marquées payées le 05/07/2026.')).toBeVisible();
-  await expect(due.filter({ hasText: name })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Marquer comme payés' }).click();
+  await expect(page.getByText('1 contrat marqué payé le 05/07/2026.')).toBeVisible();
+  await expect(group).toHaveCount(0);
 
-  await choose(page, 'Paiement', 'Payées');
+  await page.getByRole('button', { name: /^Payés/ }).click();
   await page.reload();
-  await expect(dates).toHaveCount(2);
-  await dates.first().getByRole('checkbox').check();
+  await expect(contracts).toHaveCount(1);
+  await contracts.first().getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Remettre à payer' }).click();
-  await summary.click();
-  await expect(due.filter({ hasText: name })).toContainText('1 date · 150,50 € brut');
+  await expect(page.getByText('1 contrat remis à payer.')).toBeVisible();
+  await page.getByRole('button', { name: /^À payer/ }).click();
+  await expect(group).toContainText('301,00 €');
+  await expect(contracts).toHaveCount(1);
 
   await page.goto('/contrats');
   await page.getByRole('button', { name: /^(Plus de filtres|Filtres)$/ }).click();

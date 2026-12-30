@@ -7,7 +7,7 @@ export const contractDateMin = '2000-01-01';
 export const contractDateMax = '2099-12-31';
 export const contractMaxEntries = 366;
 export const contractLabelMaxLength = 100;
-export const paymentMaxEntries = 5000;
+export const paymentMaxContracts = 5000;
 export const importMaxContracts = 1000;
 export const importMaxEntries = 5000;
 
@@ -110,10 +110,8 @@ export const importedContractSchema = contractFields
       z.strictObject({ id: z.string().min(1) }),
       z.strictObject({ name: employerRequestSchema.shape.name }),
     ]),
-    entries: z
-      .array(workEntryFields.extend({ paidOn: contractDateSchema.nullable() }))
-      .min(1)
-      .max(contractMaxEntries),
+    paidOn: contractDateSchema.nullable(),
+    entries: z.array(workEntryFields).min(1).max(contractMaxEntries),
   })
   .superRefine(checkContract);
 export type ImportedContract = z.infer<typeof importedContractSchema>;
@@ -133,15 +131,13 @@ export type ContractImport = z.infer<typeof contractImportSchema>;
 
 export const workEntrySchema = workEntryFields.extend({
   id: z.string(),
-  /** Day of the payment, which can come before the work. Null while it is not paid. */
-  paidOn: civilDateSchema.nullable(),
 });
 export type WorkEntry = z.infer<typeof workEntrySchema>;
 
-/** Body of `PUT /api/payments`: gives several entries the same day of payment. */
+/** Body of `PUT /api/payments`: gives several contracts the same day of payment. */
 export const paymentRequestSchema = z.object({
-  entryIds: z.array(z.string().min(1)).min(1).max(paymentMaxEntries),
-  /** Null when the entries are not paid after all. */
+  contractIds: z.array(z.string().min(1)).min(1).max(paymentMaxContracts),
+  /** Null when the contracts are not paid after all. */
   paidOn: contractDateSchema.nullable(),
 });
 export type PaymentRequest = z.infer<typeof paymentRequestSchema>;
@@ -149,6 +145,8 @@ export type PaymentRequest = z.infer<typeof paymentRequestSchema>;
 export const contractSchema = contractFields.extend({
   id: z.string(),
   createdAt: z.iso.datetime(),
+  /** Day of the payment, which can come before the end of the work. Null while it is not paid. */
+  paidOn: civilDateSchema.nullable(),
   /** By date. */
   entries: z.array(workEntrySchema),
 });

@@ -71,8 +71,7 @@ export const changeTerms = (entries: EntryDraft[], terms: Terms) =>
   entries.map((entry) => (entry.isApart ? entry : { ...entry, ...terms }));
 
 /**
- * Adds a day, or removes all its entries. A day that comes back finds its saved entries again, and
- * their payment with them.
+ * Adds a day, or removes all its entries. A day that comes back finds its saved entries again.
  */
 export function toggleDay(
   entries: EntryDraft[],
@@ -142,7 +141,6 @@ export const toCountedEntries = (annexe: Annexe, entries: EntryDraft[]): WorkEnt
         id: entry.key,
         hours: hours !== null && Number.isNaN(hours) ? 0 : hours,
         grossCents: grossCents !== null && Number.isNaN(grossCents) ? null : grossCents,
-        paidOn: null,
       };
     });
 

@@ -27,7 +27,7 @@ interface ContractsProps {
 
 /** What waits for the person: rights to enter, payments to claim, contracts to sign. */
 export function TodoSection({ data: { contracts, latest, today }, employers }: ContractsProps) {
-  const late = describeLate(contracts, employers, today);
+  const late = describeLate(contracts, today);
   const pending = contracts.filter(({ status }) => status === 'pending');
   const hasRights = latest !== undefined && currentEntitlement([latest], today) !== undefined;
   const isEmpty = hasRights && !late && pending.length === 0;
