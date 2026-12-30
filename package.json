@@ -15,11 +15,12 @@
     "build": "nx run-many -t build",
     "lint": "nx run-many -t lint",
     "test": "nx run-many -t test",
+    "coverage": "nx run-many -t test && node scripts/coverage.js",
     "e2e": "nx run @smi/e2e:e2e --output-style=stream",
     "typecheck": "nx run-many -t typecheck",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "pnpm format:check && nx run-many -t lint typecheck test build",
+    "check": "pnpm format:check && nx run-many -t lint typecheck test build && node scripts/coverage.js",
     "release": "GITHUB_TOKEN=$(gh auth token) release-it"
   },
   "devDependencies": {
@@ -30,6 +31,7 @@
     "@release-it/keep-a-changelog": "^8.0.1",
     "@types/node": "^26.6.12",
     "@typescript-eslint/parser": "^8.77.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react-hooks": "^7.1.1",

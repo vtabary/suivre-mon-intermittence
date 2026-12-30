@@ -212,8 +212,6 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Interdire la connexion par mot de passe
 - Possibilité de configurer l'email et l'intitulé du "sender" pour les emails depuis la page d'administration
 - Envoyer des emails au contenu HTML
-- Vérifier les failles de sécurité (xss, injections sql, ...)
-- Intégrer le coverage dans le README, et ajouter une règle pour ne jamais diminuer le coverage
 - Forcer la confirmation de l'email utilisé avant de pouvoir utiliser l'application
 - Séparer la page d'administration en plusieurs pages
 - Ajouter la possibilité de traduire l'interface

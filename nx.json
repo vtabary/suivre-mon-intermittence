@@ -12,6 +12,7 @@
       "{projectRoot}/**/*",
       "!{projectRoot}/dist/**",
       "!{projectRoot}/data/**",
+      "!{projectRoot}/coverage/**",
       "sharedGlobals"
     ],
     "production": [
@@ -44,7 +45,8 @@
     },
     "test": {
       "cache": true,
-      "inputs": ["default", "^production", { "env": "TEST_DATABASE_URL" }]
+      "inputs": ["default", "^production", { "env": "TEST_DATABASE_URL" }],
+      "outputs": ["{projectRoot}/coverage"]
     },
     "e2e": {
       "cache": false

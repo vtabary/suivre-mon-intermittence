@@ -7,6 +7,7 @@
 
 [![Dernière version](https://img.shields.io/github/v/release/vtabary/suivre-mon-intermittence?label=version)](https://github.com/vtabary/suivre-mon-intermittence/releases/latest)
 [![CI](https://github.com/vtabary/suivre-mon-intermittence/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vtabary/suivre-mon-intermittence/actions/workflows/ci.yml?query=branch%3Amain)
+[![Couverture des tests](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fvtabary%2Fsuivre-mon-intermittence%2Fmain%2Fcoverage.json&query=%24.statements&suffix=%20%25&label=couverture&color=brightgreen)](#couverture-des-tests)
 [![Image Docker](https://img.shields.io/badge/docker-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white)](https://github.com/vtabary/suivre-mon-intermittence/pkgs/container/suivre-mon-intermittence)
 [![Licence](https://img.shields.io/github/license/vtabary/suivre-mon-intermittence?label=licence)](LICENSE)
 [![Documentation](https://img.shields.io/badge/documentation-en%20ligne-blue)](https://suivre-mon-intermittence.fr/docs/)
@@ -108,6 +109,7 @@ Pour signaler un problème ou proposer un changement, voir [CONTRIBUTING.md](CON
 | `pnpm lint` | analyse le code avec ESLint |
 | `pnpm typecheck` | vérifie les types |
 | `pnpm test` | lance les tests |
+| `pnpm coverage` | lance les tests et vérifie leur couverture (voir plus bas) |
 | `pnpm e2e` | lance les tests de bout en bout (voir plus bas) |
 | `pnpm build` | compile le serveur, l'interface et les bibliothèques |
 | `pnpm run release minor` | publie une nouvelle version (voir plus bas) |
@@ -237,6 +239,14 @@ Le logo est dans `apps/web/src/components/logo.tsx`, le favicon et l'icône pour
 Les formulaires d'ajout et de modification s'ouvrent dans un tiroir (`FormDrawer`, à partir du composant « drawer » de shadcn), par-dessus la page : depuis le bas sur un téléphone, depuis la droite sur un écran plus large. Chaque tiroir est une route enfant de la page qu'il recouvre, pour que le retour en arrière le ferme et que son adresse puisse être rechargée.
 
 Le formulaire d'un contrat fait exception : il a sa propre page (`contract-page.tsx`), qui revient à la liste ou au calendrier selon son adresse. Il montre à côté des champs, ou en bas d'un petit écran à la place de la navigation (`hasOwnBar` dans `routes.tsx`), ce que le contrat apporte au prochain droit (`contract-summary.tsx`). La logique de la saisie est dans `contract-draft.ts`. « Ajouter un employeur » y ouvre un tiroir, dont le résultat est aussitôt choisi.
+
+### Couverture des tests
+
+`pnpm check` refuse un changement qui fait baisser la part des instructions du code exécutées par les tests unitaires, tous projets réunis. Un fichier sans aucun test compte aussi. Les tests de bout en bout ne sont pas mesurés.
+
+Le minimum est dans `coverage.json`, que lit aussi le badge en haut de cette page. Quand le taux monte, `pnpm check` met ce fichier à jour : le commiter avec le changement. Il ne le baisse jamais. Supprimer du code bien testé peut faire baisser le taux : ajouter alors des tests ailleurs.
+
+Pour voir les lignes qui manquent, ouvrir `coverage/index.html` dans le dossier du projet concerné. La référence est mesurée avec SQLite. Le calcul est dans `scripts/coverage.js`, et les fichiers mesurés sont choisis dans `vitest.shared.ts`.
 
 ### Tests de bout en bout
 

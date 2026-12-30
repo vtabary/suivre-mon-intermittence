@@ -23,7 +23,7 @@ Pour un changement important, ouvrir une issue avant de commencer, afin de se me
 1. Créer une copie (« [fork](https://github.com/vtabary/suivre-mon-intermittence/fork) ») du dépôt, puis une branche à partir de `main`.
 2. Installer Node.js, pnpm et les dépendances : voir [Développement](README.md#développement).
 3. Faire le changement, avec ses tests.
-4. Lancer `pnpm format`, puis `pnpm check`.
+4. Lancer `pnpm format`, puis `pnpm check`. Il refuse une baisse de la [couverture des tests](README.md#couverture-des-tests) ; si elle monte, commiter aussi `coverage.json`.
 5. Si l'interface ou un parcours change, lancer aussi `pnpm e2e`, qui demande Docker : voir [Tests de bout en bout](README.md#tests-de-bout-en-bout).
 6. Ouvrir une pull request vers `main`, qui explique le besoin et la solution. Pour un changement visible, ajouter une capture sur ordinateur et une sur téléphone.
 
