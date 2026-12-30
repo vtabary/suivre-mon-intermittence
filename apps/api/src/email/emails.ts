@@ -4,6 +4,8 @@ import type { EmailConfig } from './email-config.ts';
 import { Mailer } from './mailer.ts';
 import {
   confirmationMessage,
+  emailChangedMessage,
+  emailChangeMessage,
   invitationMessage,
   passwordChangedMessage,
   passwordResetMessage,
@@ -56,6 +58,12 @@ export class Emails {
     return this.#mailer.send(to, confirmationMessage(link));
   }
 
+  /** Sends a link that replaces the address of an account by the one that receives it. */
+  sendEmailChange(to: string, token: string): Promise<boolean> {
+    const link = this.#link(linkPaths.emailConfirmation, token);
+    return this.#mailer.send(to, emailChangeMessage(link));
+  }
+
   /** Sends a link if the address is confirmed. The person who asks is told nothing. */
   async sendPasswordReset(user: Recipient, token: string): Promise<void> {
     if (!user.emailVerified || user.banned) return;
@@ -68,6 +76,12 @@ export class Emails {
   alertPasswordChange({ email, emailVerified }: Recipient): void {
     if (!emailVerified) return;
     void this.#mailer.send(email, passwordChangedMessage(this.#config.publicUrl));
+  }
+
+  /** Warns the previous address, for the same reason and with the same exception. */
+  alertEmailChange({ email, emailVerified }: Recipient): void {
+    if (!emailVerified) return;
+    void this.#mailer.send(email, emailChangedMessage(this.#config.publicUrl));
   }
 
   /** Waits for the messages that are being sent. */

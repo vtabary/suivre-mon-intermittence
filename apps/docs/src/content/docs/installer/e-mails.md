@@ -23,10 +23,11 @@ L'application envoie :
 
 - **les invitations** pour lesquelles une adresse est indiquée ;
 - **un lien de confirmation** à la création d'un compte. Il est valable 24 heures et ne fonctionne qu'une fois connecté à ce compte : la personne qui recevrait le lien par erreur ne peut rien en faire. Un autre lien peut être demandé depuis l'accueil ou les réglages. S'inscrire avec l'adresse qui a reçu l'invitation vaut confirmation, de même qu'une adresse que le fournisseur d'identité déclare vérifiée ;
+- **un lien à la nouvelle adresse** d'une personne qui [change d'adresse e-mail](/docs/compte/connexion/#changer-dadresse-e-mail). Il est valable 24 heures et ne fonctionne, lui aussi, qu'une fois connecté au compte ;
 - **un lien « Mot de passe oublié ? »**, demandé depuis l'écran de connexion. Il est valable une heure et ne sert qu'une fois ;
-- **une alerte** quand le mot de passe est changé ou réinitialisé.
+- **une alerte** quand le mot de passe est changé ou réinitialisé, ou à l'ancienne adresse quand elle est remplacée.
 
-Les deux derniers ne partent que vers une adresse confirmée. L'écran « Mot de passe oublié » répond la même chose que le compte existe ou non. Un compte reçoit au plus 3 liens par heure.
+Les deux derniers ne partent que vers une adresse confirmée. L'écran « Mot de passe oublié » répond la même chose que le compte existe ou non. Un compte reçoit au plus 3 de ces liens par heure.
 
 ## À faire après la configuration
 

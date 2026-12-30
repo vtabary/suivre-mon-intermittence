@@ -73,5 +73,19 @@ test('confirms the address of a new account', async ({ page, browser }, testInfo
   await guest.getByRole('link', { name: 'Continuer' }).click();
   await expect(guest.getByRole('heading', { name: /à trouver$/ })).toBeVisible();
   await expect(guest.getByText('Confirmez votre adresse e-mail')).toBeHidden();
+
+  await test.step('replaces it', async () => {
+    const newEmail = `new-${email}`;
+    await guest.goto('/reglages');
+    await guest.getByRole('link', { name: 'Modifier l’adresse e-mail' }).click();
+    await guest.getByLabel('Nouvelle adresse e-mail').fill(newEmail);
+    await guest.getByLabel('Votre mot de passe').fill('a long password');
+    await guest.getByRole('button', { name: 'Recevoir un lien' }).click();
+    await expect(guest.getByText('un lien vient d’y être envoyé')).toBeVisible();
+    await guest.goto(await receiveLink(page.request, newEmail, 'nouvelle adresse'));
+    await guest.getByRole('button', { name: 'Changer mon adresse' }).click();
+    await expect(guest.getByText(`L’adresse ${newEmail} est confirmée`)).toBeVisible();
+    await receiveLink(page.request, email, 'a été changée');
+  });
   await context.close();
 });

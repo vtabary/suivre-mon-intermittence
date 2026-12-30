@@ -1,6 +1,6 @@
 ---
 title: Compte et connexion
-description: Mot de passe, appareils connectés et mot de passe oublié.
+description: Adresse e-mail, mot de passe, appareils connectés et mot de passe oublié.
 ---
 
 - Un compte est identifié par une adresse e-mail. Elle sert à se connecter et, si l'[envoi d'e-mails](/docs/installer/e-mails/) est configuré, à recevoir les messages décrits dans cette page.
@@ -9,6 +9,17 @@ description: Mot de passe, appareils connectés et mot de passe oublié.
 - Un appareil reste connecté tant qu'il est utilisé au moins une fois tous les 30 jours.
 - Une même adresse IP peut faire 3 tentatives de connexion de suite, puis doit attendre 10 secondes. Les autres demandes sensibles (inscription, codes, liens envoyés par e-mail) ont une limite semblable, de 60 secondes au plus. Une personne qui dispose de beaucoup d'adresses n'est pas arrêtée par cette limite : la longueur du mot de passe reste la vraie protection.
 - Les réglages permettent de changer le mot de passe, ce qui déconnecte les autres appareils, et de déconnecter les appareils un par un ou tous à la fois. Au-delà de 24 heures après la connexion, il faut se reconnecter pour voir la liste des appareils ou délier son compte du fournisseur d'identité.
+
+## Changer d'adresse e-mail
+
+Dans les réglages, « Modifier l'adresse e-mail » demande la nouvelle adresse et le mot de passe. Un compte qui n'a pas de mot de passe, car il se connecte avec un fournisseur d'identité, doit s'être connecté depuis moins de 24 heures ; son compte chez ce fournisseur ne change pas.
+
+- **Si l'envoi d'e-mails est configuré**, un lien est envoyé à la nouvelle adresse. L'ancienne reste valable tant que ce lien n'a pas été ouvert, dans les 24 heures et en étant connecté au compte. Elle reçoit ensuite une alerte, si elle était confirmée. Un compte peut faire 5 demandes par heure.
+- **Sinon**, le changement est immédiat. Bien vérifier l'adresse : c'est elle qui sert à se connecter.
+
+Deux comptes ne peuvent pas avoir la même adresse. Quand l'envoi d'e-mails est configuré, l'application n'indique pas qu'une adresse est déjà prise : aucun lien n'est alors envoyé. Le changement annule les liens de réinitialisation du mot de passe en attente.
+
+Les données, les appareils connectés, la double authentification et les passkeys sont conservés. L'application d'authentification et l'appareil peuvent continuer d'afficher l'ancienne adresse.
 
 ## Supprimer son compte
 

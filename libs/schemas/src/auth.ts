@@ -7,6 +7,9 @@ export const passwordMaxLength = 200;
 /** Identifies an account. The case is ignored. */
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));
 
+/** Requests to change the address of an account, when each one sends a message. */
+export const emailChangesPerHour = 5;
+
 /** Body of the routes that tell what a link is for. The token stays out of URLs and logs. */
 export const linkCheckRequestSchema = z.object({ token: z.string().max(200) });
 

@@ -65,7 +65,6 @@ describe('routes of the library', () => {
     '/admin/set-role',
     '/admin/set-user-password',
     '/admin/stop-impersonating',
-    '/change-email',
     '/delete-user/callback',
     '/link-social',
     '/passkey/generate-register-options',

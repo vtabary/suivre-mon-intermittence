@@ -269,6 +269,66 @@ describe('account', () => {
     });
   });
 
+  describe('address', () => {
+    const newEmail = 'dominique@example.org';
+    const changed = {
+      ...signedIn,
+      user: { ...signedIn.user, email: newEmail, emailVerified: true },
+    };
+    const fill = async () => {
+      await userEvent.click(await screen.findByRole('link', { name: 'Modifier l’adresse e-mail' }));
+      await userEvent.type(await screen.findByLabelText('Nouvelle adresse e-mail'), newEmail);
+    };
+
+    it('changes at once without a mail server, or the refusal is explained', async () => {
+      answers['POST /api/auth/change-email'] = refuse(400, 'INVALID_PASSWORD');
+      renderApp('/reglages');
+      await fill();
+      await userEvent.type(screen.getByLabelText('Votre mot de passe'), 'a long password');
+      await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+      expect((await screen.findByRole('alert')).textContent).toContain('mot de passe actuel');
+      answers['POST /api/auth/change-email'] = () => {
+        answers['GET /api/auth/get-session'] = () => Response.json(changed);
+        return success();
+      };
+      await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+      await waitForDrawerToClose();
+      expect(screen.getByText(newEmail, { selector: 'strong' })).toBeDefined();
+      expect(sentBody('POST /api/auth/change-email')).toEqual({
+        newEmail,
+        password: 'a long password',
+      });
+    });
+
+    it('waits for a link with a mail server, and needs no password if there is none', async () => {
+      answers['GET /api/sign-in-options'] = () =>
+        Response.json({ ...signInOptions, emailEnabled: true });
+      answers['GET /api/account/sign-in-methods'] = () =>
+        Response.json({ ...localMethods, password: false });
+      answers['POST /api/auth/change-email'] = success;
+      renderApp('/reglages');
+      await fill();
+      const drawer = within(screen.getByRole('dialog'));
+      expect(drawer.queryByLabelText('Votre mot de passe')).toBeNull();
+      await userEvent.click(drawer.getByRole('button', { name: 'Recevoir un lien' }));
+      expect((await drawer.findByRole('status')).textContent).toContain(newEmail);
+      expect(sentBody('POST /api/auth/change-email')).toEqual({ newEmail });
+      await userEvent.click(drawer.getAllByRole('button', { name: 'Fermer' }).at(-1) as Element);
+      await waitForDrawerToClose();
+    });
+
+    it('is replaced from the link', async () => {
+      answers['GET /api/auth/verify-email'] = () => {
+        answers['GET /api/auth/get-session'] = () => Response.json(changed);
+        return success();
+      };
+      renderApp(`/confirmation#x.${btoa(JSON.stringify({ updateTo: newEmail }))}.x`);
+      expect(await screen.findByText(newEmail)).toBeDefined();
+      await userEvent.click(screen.getByRole('button', { name: 'Changer mon adresse' }));
+      expect(await screen.findByText(/est confirmée/)).toBeDefined();
+    });
+  });
+
   it('signs out another device', async () => {
     const phone = { ...ownSession, id: 'b', token: 'token-b', userAgent: 'Firefox Android' };
     let sessions = [ownSession, phone];

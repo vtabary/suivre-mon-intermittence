@@ -36,4 +36,21 @@ export const deleteAccount = (password?: string) =>
 export const requestEmailConfirmation = (email: string) =>
   ask(authClient.sendVerificationEmail({ email, fetchOptions: { timeout: emailTimeout } }));
 
+/** With a mail server, only sends a link to the new address. Otherwise, changes it at once. */
+export const changeEmail = (body: { newEmail: string; password?: string }) =>
+  ask(authClient.changeEmail(body));
+
+/** Reads the address that a link puts in place of the current one. The server checks the link. */
+export function readNewEmail(token: string): string | undefined {
+  try {
+    const payload = (token.split('.')[1] ?? '').replaceAll('-', '+').replaceAll('_', '/');
+    // Each character stands for a byte, but an address can have accents.
+    const bytes = Uint8Array.from(atob(payload), (character) => character.charCodeAt(0));
+    const { updateTo } = JSON.parse(new TextDecoder().decode(bytes)) as { updateTo?: unknown };
+    return typeof updateTo === 'string' ? updateTo : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export const confirmEmail = (token: string) => ask(authClient.verifyEmail({ query: { token } }));

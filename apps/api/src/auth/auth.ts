@@ -8,6 +8,7 @@ import { admin } from 'better-auth/plugins/admin';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import { emailConfirmationLifetime, emailedPasswordResetLifetime } from '../email/emails.ts';
 import { libraryUrl } from './library.ts';
+import { readLinkToken } from './link-token.ts';
 import type { OidcConfig } from './oidc-config.ts';
 import { oidcProviderId, oidcSignIn } from './oidc.ts';
 import type { PasskeyConfig } from './passkey-config.ts';
@@ -86,6 +87,12 @@ export function createAuth(options: AuthOptions) {
         sendOnSignUp: true,
         expiresIn: emailConfirmationLifetime / 1000,
         sendVerificationEmail: async ({ user, token }) => {
+          // Nobody waits for this one: the answer does not tell whether it was sent.
+          const newEmail = readLinkToken(token)?.updateTo;
+          if (newEmail !== undefined) {
+            await emails.sendEmailChange(newEmail, token);
+            return;
+          }
           // The invitation can have confirmed the address.
           if (user.emailVerified || (await emails.sendConfirmation(user.email, token))) return;
           const message = 'The mail server did not accept the message';

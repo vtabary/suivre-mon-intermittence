@@ -1,4 +1,6 @@
+import { Outlet } from 'react-router';
 import { AccountDeletionCard } from '@/components/account-deletion-card';
+import { EmailCard } from '@/components/email-card';
 import { EmailConfirmationCard } from '@/components/email-confirmation-card';
 import { OidcLinkCard } from '@/components/oidc-link-card';
 import { PasskeysCard } from '@/components/passkeys-card';
@@ -27,6 +29,7 @@ export function SettingsPage() {
             <ThemePicker />
           </CardContent>
         </Card>
+        <EmailCard />
         <PasswordCard />
         <TwoFactorCard />
         <PasskeysCard />
@@ -34,6 +37,7 @@ export function SettingsPage() {
         <SessionsCard />
         <AccountDeletionCard />
       </div>
+      <Outlet />
     </Page>
   );
 }

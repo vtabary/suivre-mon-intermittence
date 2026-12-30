@@ -1,4 +1,4 @@
-import { apiErrorSchema } from '@smi/schemas';
+import { apiErrorSchema, emailChangesPerHour } from '@smi/schemas';
 import type { z } from 'zod';
 
 export const defaultTimeout = 10_000;
@@ -100,6 +100,9 @@ const messages = new Map<string, string>(
     EMAIL_UNAVAILABLE: 'L’envoi d’e-mails n’est pas configuré sur ce serveur.',
     EMAIL_NOT_SENT:
       'Le message n’a pas pu être envoyé. Les journaux du serveur en indiquent la raison.',
+
+    EMAIL_UNCHANGED: 'C’est déjà l’adresse de votre compte.',
+    TOO_MANY_EMAIL_CHANGES: `Vous avez déjà fait ${String(emailChangesPerHour)} demandes. Réessayez dans une heure.`,
 
     ENTITLEMENT_ALREADY_EXISTS: 'Vous avez déjà saisi un droit pour cette fin de contrat.',
     SIRET_ALREADY_USED: 'Un autre de vos employeurs a déjà ce numéro SIRET.',

@@ -48,6 +48,24 @@ export const passwordChangedMessage = (publicUrl: string) =>
     publicUrl,
   );
 
+export const emailChangeMessage = (link: string) =>
+  write(
+    'Confirmez votre nouvelle adresse e-mail',
+    'Une personne souhaite utiliser cette adresse pour son compte. Si c’est vous, ouvrez ce lien et connectez-vous avec votre adresse actuelle :',
+    link,
+    'Votre adresse ne change qu’après cette confirmation. Ce lien expire dans 24 heures.',
+    'Si vous n’avez rien demandé, ignorez ce message.',
+  );
+
+export const emailChangedMessage = (publicUrl: string) =>
+  write(
+    'L’adresse e-mail de votre compte a été changée',
+    'Votre compte utilise maintenant une autre adresse. Celle-ci ne permet plus de se connecter et ne recevra plus de message.',
+    'Si c’est bien vous, vous n’avez rien à faire.',
+    'Sinon, prévenez tout de suite l’administrateur, qui peut désactiver le compte :',
+    publicUrl,
+  );
+
 export const testMessage = (): Message => ({
   ...write(
     'Message d’essai',

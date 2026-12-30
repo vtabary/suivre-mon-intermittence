@@ -1,7 +1,6 @@
-import { emailSchema, type ErrorCode } from '@smi/schemas';
+import { emailSchema } from '@smi/schemas';
 import type { BetterAuthPlugin, GenericEndpointContext, User } from 'better-auth';
 import {
-  APIError,
   createAuthMiddleware,
   getOAuthState,
   getSessionFromCtx,
@@ -12,14 +11,10 @@ import type { Invitation, InvitationRepository } from '../repositories/invitatio
 import type { SettingsRepository } from '../repositories/settings.ts';
 import type { UserRepository } from '../repositories/users.ts';
 import { AttemptLimiter } from './attempt-limiter.ts';
+import { emailChangeRules } from './email-change.ts';
+import { refuse } from './refusal.ts';
 
 const minute = 60 * 1000;
-
-const refuse = (
-  status: ConstructorParameters<typeof APIError>[0],
-  code: ErrorCode | 'INVALID_CODE' | 'INVALID_EMAIL' | 'INVALID_PASSWORD',
-  message: string,
-) => new APIError(status, { code, message });
 
 export interface RuleOptions {
   users: UserRepository;
@@ -37,21 +32,12 @@ async function findPendingUser(ctx: GenericEndpointContext) {
   return found && found.expiresAt > new Date() ? found.value : undefined;
 }
 
-/** Reads whose address a link confirms. The library checks its signature afterwards. */
-function readHolder(token: unknown): unknown {
-  try {
-    const payload = Buffer.from(String(token).split('.')[1] ?? '', 'base64url').toString();
-    return (JSON.parse(payload) as { userId?: unknown }).userId;
-  } catch {
-    return undefined;
-  }
-}
-
 /** Rules of the application that Better Auth does not have. */
 export function instanceRules({ users, invitations, settings, emails }: RuleOptions) {
   // The library would accept the same code again, for example from someone who saw it typed. It
   // does so for 90 seconds.
   const usedCodes = new AttemptLimiter(1, 2 * minute);
+  const emailChange = emailChangeRules({ users, emails });
 
   async function onPasswordReset({ user }: { user: User }): Promise<void> {
     // Several links can be pending: none of them must outlive the change.
@@ -124,13 +110,10 @@ export function instanceRules({ users, invitations, settings, emails }: RuleOpti
         if (isUsed) throw refuse('UNAUTHORIZED', 'INVALID_CODE', 'The code was already used');
         return;
       }
-      case '/verify-email': {
-        // A stranger who receives the link of a mistyped address must not be able to confirm it,
-        // then to reset the password.
-        const session = await getSessionFromCtx(ctx);
-        if (session && session.user.id === readHolder(ctx.query?.['token'])) return;
-        throw refuse('FORBIDDEN', 'INVALID_TOKEN', 'The link is for another account');
-      }
+      case '/change-email':
+        return emailChange.beforeRequest(ctx);
+      case '/verify-email':
+        return emailChange.beforeLink(ctx, ctx.query?.['token']);
       case '/delete-user': {
         const session = await getSessionFromCtx(ctx);
         // The library refuses a request without a session.
@@ -155,6 +138,10 @@ export function instanceRules({ users, invitations, settings, emails }: RuleOpti
       await users.cancelLinks(session.user.id);
       emails?.alertPasswordChange(session.user);
     }
+    if (ctx.path === '/change-email' && session) await emailChange.afterRequest(session.user.id);
+    if (ctx.path === '/verify-email') {
+      await emailChange.afterLink(ctx, ctx.query?.['token'], returned);
+    }
     if (ctx.path === '/admin/ban-user') {
       await users.cancelLinks(String((ctx.body as { userId?: unknown }).userId));
     }
@@ -167,7 +154,10 @@ export function instanceRules({ users, invitations, settings, emails }: RuleOpti
         databaseHooks: { user: { create: { before: admit } } },
         emailAndPassword: { enabled: true, onPasswordReset },
         // The foreign keys delete the personal data. The links have none.
-        user: { deleteUser: { enabled: true, afterDelete: ({ id }) => users.cancelLinks(id) } },
+        user: {
+          deleteUser: { enabled: true, afterDelete: ({ id }) => users.cancelLinks(id) },
+          changeEmail: { enabled: true, updateEmailWithoutVerification: !emails },
+        },
       },
     }),
     hooks: {

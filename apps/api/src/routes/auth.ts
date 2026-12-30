@@ -29,6 +29,7 @@ const libraryRoutes: Record<string, LibraryRoute> = {
   '/revoke-other-sessions': {},
 
   '/change-password': {},
+  '/change-email': {},
   '/delete-user': {},
   '/request-password-reset': { public: true },
   '/reset-password': { public: true },

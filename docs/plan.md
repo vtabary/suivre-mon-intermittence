@@ -227,7 +227,6 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Ajouter des écrans de configuration lors du premier accès (identifiants bdd, smtp, compte administrateur)
 - Ajouter la possibilité de créer une absence ou une formation depuis le calendrier au même titre qu'un contrat
 - Ajouter la possibilité d'indiquer qu'il n'y a pas d'intermittence avant, et qu'on est au chomage, pour permettre une aide à la décision sur la date de demande d'intermittence
-- Pouvoir changer son adresse email
 - Ajouter un captcha pour vérifier les connexions
 - Ajouter un champ facultatif "Spectacle et rôle" au contrat pour limiter la saisie
 - Ajouter un champ facultatif "adresse" pour afficher une carte avec les lieux où on a joué

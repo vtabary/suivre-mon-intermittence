@@ -12,13 +12,14 @@ import { adminPath, legalNoticeFormPath, legalNoticePath } from '@/lib/legal-not
 import { forgottenPasswordPath } from '@/lib/password-resets';
 import { paymentsPath } from '@/lib/payments';
 import { progressDetailPath } from '@/lib/progress';
-import { aboutPath, menuPath, registrationPath, settingsPath } from '@/lib/session';
+import { aboutPath, emailFormPath, menuPath, registrationPath, settingsPath } from '@/lib/session';
 import { AboutPage } from '@/pages/about-page';
 import { AdminPage } from '@/pages/admin-page';
 import { CalendarPage } from '@/pages/calendar-page';
 import { ContractPage } from '@/pages/contract-page';
 import { ContractsPage } from '@/pages/contracts-page';
 import { CreditedPeriodDrawer } from '@/pages/credited-period-drawer';
+import { EmailDrawer } from '@/pages/email-drawer';
 import { EmailConfirmationPage } from '@/pages/email-confirmation-page';
 import { ContractEmployerDrawer, EmployerDrawer } from '@/pages/employer-drawer';
 import { EmployersPage } from '@/pages/employers-page';
@@ -101,7 +102,11 @@ export const routes: RouteObject[] = [
           Component: EmployerDrawer,
         })),
       },
-      { path: settingsPath, Component: SettingsPage },
+      {
+        path: settingsPath,
+        Component: SettingsPage,
+        children: [{ path: emailFormPath, Component: EmailDrawer }],
+      },
       { path: aboutPath, Component: AboutPage },
       { path: menuPath, Component: MenuPage },
       // The gate also shows this one without a session.
