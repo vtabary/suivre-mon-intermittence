@@ -65,6 +65,8 @@ interface SelectFieldProps {
   required?: boolean;
   /** Shown while nothing is chosen, when no option has an empty value. */
   placeholder?: string;
+  /** Puts the label inside the field, beside the choice. */
+  isInline?: boolean;
 }
 
 /** Choice in a list, required by default. */
@@ -78,6 +80,7 @@ export function SelectField({
   hint,
   onValueChange,
   name,
+  isInline = false,
   ...props
 }: SelectFieldProps) {
   const id = useId();
@@ -85,7 +88,14 @@ export function SelectField({
   const emptyLabel = options.find(([one]) => one === '')?.[1];
   return (
     // Holds the hidden field where the browser reports a missing choice.
-    <div className="relative grid gap-2">
+    <div
+      className={cn(
+        'relative',
+        isInline
+          ? 'flex h-11 items-center rounded-md border border-input bg-card pl-3 shadow-xs'
+          : 'grid gap-2',
+      )}
+    >
       <Select
         required={required}
         // Without a name, a missing choice would be reported in a corner of the screen.
@@ -97,11 +107,15 @@ export function SelectField({
         {...(value === undefined ? { defaultValue } : { value })}
         {...props}
       >
-        <SelectLabel>{label}</SelectLabel>
+        <SelectLabel className={cn(isInline && 'font-normal text-muted-foreground')}>
+          {label}
+        </SelectLabel>
         <SelectTrigger
           aria-describedby={hint && hintId}
           className={cn(
-            'h-11 w-full',
+            isInline
+              ? 'h-full border-0 bg-transparent pl-2 font-medium shadow-none dark:bg-transparent'
+              : 'h-11 w-full',
             emptyLabel === undefined && 'data-placeholder:text-muted-foreground',
           )}
         >

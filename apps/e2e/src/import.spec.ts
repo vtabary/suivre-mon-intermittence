@@ -1,10 +1,10 @@
-import { act, expect, test } from './test.ts';
+import { actOnContracts, expect, test } from './test.ts';
 
 test('imports contracts from a table', async ({ page }, testInfo) => {
   // Every test project uses the same account.
   const name = `Import ${testInfo.project.name}`;
   await page.goto('/contrats');
-  await act(page, 'Actions sur la liste', 'Importer des contrats');
+  await actOnContracts(page, 'Importer des contrats');
   const table = page.getByLabel('Ou tableau copié depuis un tableur');
   const check = page.getByRole('button', { name: 'Vérifier le tableau' });
   const bounds = '01/03/2026\t02/03/2026';
@@ -31,7 +31,9 @@ test('imports contracts from a table', async ({ page }, testInfo) => {
   await page.getByRole('link', { name: 'Retour aux contrats' }).click();
   const items = page.getByLabel('Vos contrats').getByRole('listitem').filter({ hasText: name });
   await expect(items).toHaveCount(2);
-  await expect(items.filter({ hasText: '2 cachets · 301,00 € brut' })).toHaveCount(1);
+  await expect(items.filter({ hasText: '2 cachets' }).filter({ hasText: '301,00 €' })).toHaveCount(
+    1,
+  );
 
   // Leaves the account as it was for the other tests.
   const headers = { origin: new URL(testInfo.project.use.baseURL ?? '').origin };

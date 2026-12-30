@@ -31,6 +31,13 @@ export const annexeLabels: Record<Annexe, string> = {
   general: 'Régime général',
 };
 
+/** Where there is less room. */
+export const shortAnnexeLabels: Record<Annexe, string> = {
+  ...annexeLabels,
+  '10': 'Annexe 10',
+  '8': 'Annexe 8',
+};
+
 /** Tells how each annexe counts towards the required hours, and up to which limit. */
 export const annexeHints: Record<Annexe, string> = {
   '10': `Compte dans les ${String(REQUIRED_HOURS)} h une fois le contrat terminé : 12 h par cachet, ou les heures déclarées, répétitions comprises. Au plus ${String(MONTHLY_CACHETS)} cachets par mois, soit ${String(MONTHLY_CACHETS * DAILY_CACHET_HOURS)} h.`,

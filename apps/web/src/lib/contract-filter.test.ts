@@ -17,7 +17,17 @@ const contract: Contract = {
   startDate: '2026-06-10',
   endDate: '2026-06-20',
   createdAt: '2026-12-23T10:00:00.000Z',
-  entries: [],
+  entries: [
+    {
+      id: 'e',
+      date: '2026-06-10',
+      basis: 'day',
+      hours: null,
+      rehearsal: false,
+      grossCents: null,
+      paidOn: null,
+    },
+  ],
 };
 const contracts: Contract[] = [
   contract,
@@ -34,16 +44,23 @@ const contracts: Contract[] = [
 ];
 
 describe('filterContracts', () => {
+  const employers = [
+    { id: 'a', name: 'Compagnie', siret: null },
+    { id: 'b', name: 'Le Théâtre', siret: null },
+  ];
   it.each<[string, ContractFilter, string[]]>([
     ['no criterion', {}, ['june', 'july']],
     ['the employer', { employerId: 'a' }, ['june']],
-    ['a part of the label', { label: 'des fem' }, ['june']],
-    ['the label without its accents and case', { label: "l'ecole" }, ['june']],
-    ['a label that no contract has', { label: 'Avare' }, []],
+    ['a part of the label', { text: 'des fem' }, ['june']],
+    ['the label without its accents and case', { text: "l'ecole" }, ['june']],
+    ['a part of the name of the employer', { text: 'theatre' }, ['july']],
+    ['a text that no contract has', { text: 'Avare' }, []],
     ['the annexe', { annexe: '8' }, ['july']],
     ['the status of a contract that is over', { status: 'finished' }, ['june']],
     ['the status of a contract that is not over', { status: 'signed' }, []],
     ['the status', { status: 'pending' }, ['july']],
+    ['what remains to be paid', { payment: 'late' }, ['june']],
+    ['what is paid', { payment: 'paid' }, []],
     ['every criterion at once', { employerId: 'a', status: 'pending' }, []],
     ['a period that starts on the last day', { from: '2026-06-20' }, ['june', 'july']],
     ['a period that starts after the last day', { from: '2026-06-21' }, ['july']],
@@ -52,7 +69,9 @@ describe('filterContracts', () => {
     ['a period inside the contract', { from: '2026-06-12', to: '2026-06-13' }, ['june']],
     ['a period between the contracts', { from: '2026-06-21', to: '2026-06-30' }, []],
   ])('applies %s', (_, filter, ids) => {
-    expect(filterContracts(contracts, filter, '2026-06-21').map(({ id }) => id)).toEqual(ids);
+    expect(filterContracts(contracts, filter, '2026-06-21', employers).map(({ id }) => id)).toEqual(
+      ids,
+    );
   });
 });
 
@@ -72,19 +91,22 @@ describe('readFilter', () => {
 
   it('reads every criterion', () => {
     expect(
-      read('employeur=a&libelle=+avare+&du=2026-06-01&au=2026-06-30&annexe=10&statut=pending'),
+      read(
+        'employeur=a&libelle=+avare+&du=2026-06-01&au=2026-06-30&annexe=10&statut=pending&paiement=late',
+      ),
     ).toEqual({
       employerId: 'a',
-      label: 'avare',
+      text: 'avare',
       from: '2026-06-01',
       to: '2026-06-30',
       annexe: '10',
       status: 'pending',
+      payment: 'late',
     });
   });
 
   it('ignores those that are not valid', () => {
-    const filter = read('employeur=z&libelle=+&du=2026-02-30&au=&annexe=9&statut=autre');
+    const filter = read('employeur=z&libelle=+&du=2026-02-30&au=&annexe=9&statut=autre&paiement=x');
     expect(isFiltering(filter)).toBe(false);
   });
 });

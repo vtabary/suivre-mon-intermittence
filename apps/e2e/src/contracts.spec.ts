@@ -25,7 +25,7 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await page.getByRole('button', { name: 'Enregistrer le contrat' }).click();
 
   const item = page.getByLabel('Vos contrats').getByRole('listitem').filter({ hasText: employer });
-  await expect(item).toContainText('1 cachet · 150,50 € brut');
+  await expect(item).toContainText('1 cachet150,50 €');
 
   // An employer that is used cannot be deleted.
   const dialog = page.getByRole('alertdialog');
@@ -59,7 +59,7 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await page.getByRole('button', { name: 'Enregistrer le contrat' }).click();
   await expect(page).toHaveURL('/contrats');
   await page.reload();
-  await expect(item).toContainText('1 cachet · 7,5 h · brut à compléter');
+  await expect(item).toContainText('1 cachet · 7,5 hbrut à compléter');
 
   // Going back closes the drawer, and a click beside it does not.
   await item.getByRole('link', { name: 'Modifier' }).click();
@@ -87,9 +87,9 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await expect(item).toContainText('3 cachets · 7,5 h');
   await expect(drawer).toBeHidden();
 
-  await page.getByText('Filtrer', { exact: true }).click();
+  await page.getByRole('button', { name: /filtres$/i }).click();
   await choose(page, 'Employeur', employer);
-  await page.getByLabel('Libellé').pressSequentially('ecole');
+  await page.getByRole('searchbox', { name: 'Employeur ou libellé' }).pressSequentially('ecole');
   await expect(page).toHaveURL(/libelle=ecole/);
   await expect(item).toContainText('L’École des femmes');
   // Typed digit by digit, which the filter must not disturb.

@@ -1,6 +1,7 @@
 import type { Annexe } from '@smi/schemas';
+import { cn } from 'cn';
 import { Badge } from '@/components/ui/badge';
-import { annexeLabels } from '@/lib/contracts';
+import { annexeLabels, shortAnnexeLabels, statusLabels } from '@/lib/contracts';
 import type { PaymentState } from '@/lib/payments';
 
 export const annexeColors: Record<Annexe, string> = {
@@ -10,10 +11,25 @@ export const annexeColors: Record<Annexe, string> = {
   general: '',
 };
 
-export function AnnexeBadge({ annexe }: { annexe: Annexe }) {
+interface AnnexeBadgeProps {
+  annexe: Annexe;
+  /** Leaves out who the annexe is for. */
+  isShort?: boolean;
+}
+
+export function AnnexeBadge({ annexe, isShort = false }: AnnexeBadgeProps) {
   return (
     <Badge variant="secondary" className={annexeColors[annexe]}>
-      {annexeLabels[annexe]}
+      {(isShort ? shortAnnexeLabels : annexeLabels)[annexe]}
+    </Badge>
+  );
+}
+
+/** Marks a contract that is not signed yet. */
+export function PendingBadge({ className }: { className?: string }) {
+  return (
+    <Badge className={cn('bg-warning text-warning-foreground', className)}>
+      {statusLabels.pending}
     </Badge>
   );
 }

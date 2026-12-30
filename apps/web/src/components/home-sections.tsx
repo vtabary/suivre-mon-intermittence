@@ -3,11 +3,12 @@ import type { Contract, Employer } from '@smi/schemas';
 import { cn } from 'cn';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { PendingBadge } from '@/components/contract-badges';
 import { Hint } from '@/components/hint';
 import { Badge } from '@/components/ui/badge';
 import { calendarPath } from '@/lib/calendar';
 import { filterContracts, filterParams, periodOfMonth } from '@/lib/contract-filter';
-import { contractsPath, statusLabels, summarizeWork } from '@/lib/contracts';
+import { contractsPath, summarizeWork } from '@/lib/contracts';
 import { formatMonth, formatPeriod, nameShortMonth } from '@/lib/date';
 import { currentEntitlement, entitlementsPath } from '@/lib/entitlements';
 import { describeLate, listUpcoming, shortenPeriod } from '@/lib/home';
@@ -167,9 +168,7 @@ export function UpcomingSection({ data: { contracts, today }, employers }: Contr
                   <span className="grid shrink-0 justify-items-end gap-1 text-right max-[389px]:max-w-24">
                     <span className="font-semibold">{summarizeWork(entries)}</span>
                     {contract.status === 'pending' && (
-                      <Badge variant="outline" className="rounded-xl whitespace-normal">
-                        {statusLabels.pending}
-                      </Badge>
+                      <PendingBadge className="rounded-xl whitespace-normal" />
                     )}
                   </span>
                 </Link>

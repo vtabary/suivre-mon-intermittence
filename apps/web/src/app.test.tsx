@@ -714,8 +714,8 @@ describe('contracts', () => {
     expect(await screen.findByRole('dialog', { name: 'Ajouter un employeur' })).toBeDefined();
   });
 
-  it('separates the years in the list, by the start of the contracts', async () => {
-    const starting = (id: string, startDate: string, endDate: string) => ({
+  it('separates what is over from the rest, then the years', async () => {
+    const lasting = (id: string, startDate: string, endDate: string) => ({
       ...contract,
       id,
       startDate,
@@ -723,16 +723,25 @@ describe('contracts', () => {
     });
     answers['GET /api/contracts'] = () =>
       Response.json([
-        starting('c3', '2027-01-04', '2027-01-05'),
-        starting('c2', '2026-12-30', '2027-01-02'),
-        starting('c1', '2026-06-01', '2026-06-02'),
+        lasting('c4', '2099-01-04', '2099-01-05'),
+        lasting('c3', '2025-06-01', '2025-06-02'),
+        lasting('c2', '2024-12-30', '2025-01-02'),
+        lasting('c1', '2024-06-01', '2024-06-02'),
       ]);
     renderApp('/contrats');
     const list = within(await screen.findByLabelText('Vos contrats'));
-    const years = list.getAllByRole('heading', { level: 3 }).map((year) => year.textContent);
-    expect(years).toEqual(['2027', '2026']);
+    // A single year is already in the dates of the contracts.
+    const upcoming = within(list.getByRole('region', { name: 'En cours ou à venir' }));
+    expect(upcoming.getAllByRole('listitem')).toHaveLength(1);
+    expect(upcoming.queryByRole('heading', { level: 3 })).toBeNull();
+    const past = within(list.getByRole('region', { name: 'Passés' }));
+    expect(past.getByText(/^3 contrats/).textContent.replace(/\s/g, ' ')).toBe(
+      '3 contrats · 3 cachets · 22,5 h · 903,00 € brut',
+    );
+    const years = past.getAllByRole('heading', { level: 3 }).map((year) => year.textContent);
+    expect(years).toEqual(['2025', '2024']);
     const countOf = (name: string) =>
-      within(list.getByRole('list', { name })).getAllByRole('listitem').length;
+      within(past.getByRole('list', { name })).getAllByRole('listitem').length;
     expect(years.map(countOf)).toEqual([1, 2]);
   });
 
@@ -753,9 +762,10 @@ describe('contracts', () => {
     await userEvent.type(screen.getByLabelText('Brut en euros (facultatif)'), '150,50');
     await save();
 
-    expect((await screen.findByText(/1 cachet/)).textContent.replace(/\s/g, ' ')).toBe(
-      '1 cachet · 7,5 h · 301,00 € brut',
-    );
+    const list = await screen.findByLabelText('Vos contrats');
+    const text = within(list).getByRole('listitem').textContent.replace(/\s/g, ' ');
+    expect(text).toContain('1 cachet · 7,5 h');
+    expect(text).toContain('301,00 € brut');
     expect(sentBody('POST /api/contracts')).toEqual({
       employerId: 'a',
       label: 'L’Avare',
@@ -971,17 +981,40 @@ describe('contracts', () => {
       expect(field('Jusqu’au').value).toBe('');
     });
 
-    it('applies a part of the label, and stays open once it is erased', async () => {
+    it('searches the labels and the employers', async () => {
       renderApp('/contrats');
-      await userEvent.click(await screen.findByText('Filtrer'));
-      await userEvent.type(field('Libellé'), 'avar');
+      const search = await screen.findByRole('searchbox', { name: 'Employeur ou libellé' });
+      await userEvent.type(search, 'avar');
       expect(await screen.findByText('1 sur 2 contrats')).toBeDefined();
       expect(within(screen.getByLabelText('Vos contrats')).getByText('L’Avare')).toBeDefined();
-      await userEvent.clear(field('Libellé'));
+      await userEvent.clear(search);
       await waitFor(() => {
         expect(screen.queryByText('1 sur 2 contrats')).toBeNull();
       });
-      expect(field('Libellé').closest('details')?.open).toBe(true);
+      await userEvent.type(search, 'festi');
+      expect(await screen.findByText('1 sur 2 contrats')).toBeDefined();
+      expect(within(screen.getByLabelText('Vos contrats')).getByText('Festival')).toBeDefined();
+    });
+
+    it('unfolds the other criteria when one of them applies, and leaves them so', async () => {
+      renderApp('/contrats?au=2026-06-30');
+      const more = await screen.findByRole('button', { name: 'Plus de filtres' });
+      expect(more.getAttribute('aria-expanded')).toBe('true');
+      await userEvent.clear(field('Jusqu’au'));
+      await waitFor(() => {
+        expect(screen.queryByText('Effacer les filtres')).toBeNull();
+      });
+      expect(more.getAttribute('aria-expanded')).toBe('true');
+      await userEvent.click(more);
+      expect(screen.queryByRole('combobox', { name: 'Employeur' })).toBeNull();
+    });
+
+    it('keeps what remains to be paid', async () => {
+      renderApp('/contrats');
+      await choose('Paiement', 'À payer');
+      // The other one is not signed: nothing is due yet.
+      expect(await screen.findByText('1 sur 2 contrats')).toBeDefined();
+      expect(within(screen.getByLabelText('Vos contrats')).getByText('L’Avare')).toBeDefined();
     });
 
     it('applies a date chosen in the calendar', async () => {
@@ -1062,8 +1095,8 @@ describe('contracts', () => {
         /Signé|Terminé|En attente de signature/.exec(item.textContent)?.[0],
       ]);
       expect(badges).toEqual([
-        ['upcoming', 'Signé'],
-        ['late', 'Terminé'],
+        [undefined, 'Signé'],
+        ['late', undefined],
         ['paid', 'En attente de signature'],
         [undefined, 'En attente de signature'],
       ]);
@@ -1163,7 +1196,7 @@ describe('contracts', () => {
 
     it('saves the dates that match the filters', async () => {
       renderApp('/contrats');
-      await act('Actions sur la liste', 'Exporter les dates');
+      await userEvent.click(await screen.findByRole('link', { name: 'Exporter les dates' }));
       expect((await button()).closest('form')?.textContent).toContain('3 dates');
       await choose('Annexe', 'Annexe 8 (techniciens)');
       setDate('À partir du', '2026-06-01');
@@ -1201,7 +1234,7 @@ describe('contracts', () => {
     it('shows the contracts of a table, then creates them', async () => {
       answers['POST /api/contracts/import'] = () => new Response(null, { status: 204 });
       renderApp('/contrats');
-      await act('Actions sur la liste', 'Importer des contrats');
+      await userEvent.click(await screen.findByRole('link', { name: 'Importer des contrats' }));
       await check(table);
       expect(screen.getByText(/Colonnes ignorées/).textContent).toContain('Couleur');
       expect(screen.getByRole('combobox', { name: 'Compagnie' })).toBeDefined();

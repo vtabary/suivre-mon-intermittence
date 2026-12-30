@@ -3,7 +3,7 @@ title: Import de contrats
 description: Ajouter plusieurs contrats d'un coup, depuis un tableur ou un fichier CSV.
 ---
 
-**« Importer des contrats »**, dans le menu ⋮ de la liste des contrats, ajoute plusieurs contrats à partir d'un tableau.
+**« Importer des contrats »**, en haut de la page « Contrats » (dans le menu ⋮ sur téléphone), ajoute plusieurs contrats à partir d'un tableau.
 
 1. Coller les cases copiées depuis LibreOffice ou Excel, ou choisir un fichier CSV.
 2. « Vérifier le tableau » affiche les contrats trouvés. Rien n'est encore enregistré.

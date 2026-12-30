@@ -3,7 +3,7 @@ title: Export des dates
 description: Télécharger ses dates dans un fichier CSV.
 ---
 
-**« Exporter les dates »**, dans le menu ⋮ de la liste des contrats, télécharge un fichier CSV, qui s'ouvre directement avec LibreOffice ou Excel en français.
+**« Exporter les dates »**, en haut de la page « Contrats » (dans le menu ⋮ sur téléphone), télécharge un fichier CSV, qui s'ouvre directement avec LibreOffice ou Excel en français.
 
 - La période, bornes incluses, l'employeur, l'annexe et le paiement sont facultatifs : sans eux, toutes les dates sont exportées. Quand des heures couvrent plusieurs jours, c'est le premier qui compte.
 - Le fichier a une ligne par date, de la plus ancienne à la plus récente : date, employeur, libellé du contrat, base (cachet ou heures), répétition (oui ou non), heures, annexe, brut en euros, jour du paiement, puis début, fin et statut du contrat. Une case vide signale un contrat sans libellé, un brut à compléter ou une date à payer.

@@ -7,29 +7,41 @@ import {
   type Employer,
 } from '@smi/schemas';
 import { shownStatus, type ShownStatus } from '@/lib/contracts';
+import { isPaymentShown, paymentOfContract } from '@/lib/payments';
 
 export const shownStatuses: ShownStatus[] = ['pending', 'signed', 'finished'];
+
+/** What is due once the contract is over, or already paid. */
+export type PaymentFilter = 'late' | 'paid';
+
+export const paymentFilterLabels: Record<PaymentFilter, string> = {
+  late: 'À payer',
+  paid: 'Payé',
+};
 
 /** What the contracts of the list must match. A missing criterion accepts all of them. */
 export interface ContractFilter {
   employerId?: string | undefined;
-  /** Part of the label. */
-  label?: string | undefined;
+  /** Part of the label, or of the name of the employer. */
+  text?: string | undefined;
   /** Bounds of the period, both included. */
   from?: string | undefined;
   to?: string | undefined;
   annexe?: Annexe | undefined;
   status?: ShownStatus | undefined;
+  payment?: PaymentFilter | undefined;
 }
 
 /** Names of the criteria in the address of the page, and in the form. */
 export const filterParams = {
   employerId: 'employeur',
-  label: 'libelle',
+  // Named before it also searched the employers: addresses may have been kept.
+  text: 'libelle',
   from: 'du',
   to: 'au',
   annexe: 'annexe',
   status: 'statut',
+  payment: 'paiement',
 } as const satisfies Record<keyof ContractFilter, string>;
 
 /** Reads the criteria of an address. Those that are not valid are ignored. */
@@ -37,11 +49,12 @@ export function readFilter(params: URLSearchParams, employers: Employer[]): Cont
   const read = (name: keyof ContractFilter) => params.get(filterParams[name]);
   return {
     employerId: employers.find(({ id }) => id === read('employerId'))?.id,
-    label: read('label')?.trim() || undefined,
+    text: read('text')?.trim() || undefined,
     from: civilDateSchema.safeParse(read('from')).data,
     to: civilDateSchema.safeParse(read('to')).data,
     annexe: annexeSchema.safeParse(read('annexe')).data,
     status: shownStatuses.find((status) => status === read('status')),
+    payment: (['late', 'paid'] as const).find((payment) => payment === read('payment')),
   };
 }
 
@@ -70,15 +83,22 @@ export const isFiltering = (filter: ContractFilter) =>
 /** Keeps the contracts that match every criterion, and have at least one day in the period. */
 export const filterContracts = (
   contracts: Contract[],
-  { employerId, label, from, to, annexe, status }: ContractFilter,
+  { employerId, text, from, to, annexe, status, payment }: ContractFilter,
   today: string,
+  /** Needed to search their names. */
+  employers: Employer[] = [],
 ) =>
   contracts.filter(
     (contract) =>
       (employerId === undefined || contract.employerId === employerId) &&
-      (label === undefined || simplify(contract.label).includes(simplify(label))) &&
+      (text === undefined ||
+        [contract.label, employers.find(({ id }) => id === contract.employerId)?.name ?? ''].some(
+          (one) => simplify(one).includes(simplify(text)),
+        )) &&
       (from === undefined || contract.endDate >= from) &&
       (to === undefined || contract.startDate <= to) &&
       (annexe === undefined || contract.annexe === annexe) &&
-      (status === undefined || shownStatus(contract, today) === status),
+      (status === undefined || shownStatus(contract, today) === status) &&
+      (payment === undefined ||
+        (paymentOfContract(contract, today) === payment && isPaymentShown(contract, payment))),
   );
