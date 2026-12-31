@@ -44,11 +44,11 @@ export function toCareer({ contracts, periods, entitlements, profile }: CareerDa
     birthDate: profile.birthDate,
   };
 
-  for (const { annexe, employerId, startDate, endDate, entries } of contracts) {
+  for (const { annexe, employerId, status, startDate, endDate, entries } of contracts) {
     if (annexe === 'general') continue;
     if (annexe !== 'teaching') career.contracts.push({ start: startDate, end: endDate });
     for (const { date, hours } of entries) {
-      const day = { date, contractEnd: endDate };
+      const day = { date, contractEnd: endDate, isPending: status === 'pending' };
       if (annexe === 'teaching') {
         career.teaching.push({ ...day, hours: hours ?? 0 });
       } else if (hours === null) {
@@ -169,20 +169,32 @@ export const progressTitle = 'Vos heures pour le prochain droit';
 export const progressDisclaimer =
   'Calcul à titre indicatif, non validé par les services de France Travail : seul France Travail fait foi.';
 
+/** Hours at the examination, once all the planned work is done and signed. */
+export const totalHours = ({
+  doneHours,
+  plannedHours,
+  pendingHours,
+}: Pick<Progress, 'doneHours' | 'plannedHours' | 'pendingHours'>) =>
+  roundHours(doneHours + plannedHours + pendingHours);
+
 /** Sums up the hours, and what is still to find. */
 export function describeProgress(progress: Progress): string {
-  const { requiredHours, doneHours, plannedHours, missingHours } = progress;
-  const total = `${formatHours(doneHours + plannedHours)} sur ${formatHours(requiredHours)} exigées.`;
+  const { requiredHours, missingHours } = progress;
+  const total = `${formatHours(totalHours(progress))} sur ${formatHours(requiredHours)} exigées.`;
   if (missingHours === 0) return total;
   const cachets = plural(Math.ceil(missingHours / DAILY_CACHET_HOURS), 'cachet', 'cachets');
   return `${total} Il reste à trouver ${formatHours(missingHours)}, soit ${cachets} de ${String(DAILY_CACHET_HOURS)} h, hors plafonds mensuels.`;
 }
 
 /** Percentages of the required hours, which the bar cannot exceed. */
-export function meterShares({ requiredHours, doneHours, plannedHours }: Progress) {
+export function meterShares(
+  progress: Pick<Progress, 'requiredHours' | 'doneHours' | 'plannedHours' | 'pendingHours'>,
+) {
+  const { requiredHours, doneHours, plannedHours } = progress;
   const share = (hours: number) => (Math.min(hours, requiredHours) / requiredHours) * 100;
   const done = share(doneHours);
-  return { done, planned: share(doneHours + plannedHours) - done };
+  const signed = share(doneHours + plannedHours);
+  return { done, planned: signed - done, pending: share(totalHours(progress)) - signed };
 }
 
 /** How far the current rights are from their anniversary. */
@@ -222,11 +234,17 @@ export function describeElapsed(
 export interface MonthlyHours {
   month: string;
   done: number;
+  /** Under signed contracts. */
   planned: number;
+  /** Planned under contracts that are not signed yet. */
+  pending: number;
 }
 
+export const totalOfMonth = ({ done, planned, pending }: MonthlyHours) =>
+  roundHours(done + planned + pending);
+
 /** Hours of work kept each month, from the first month with work to the last. */
-export function monthlyHours({ search, doneCount }: Progress): MonthlyHours[] {
+export function monthlyHours({ search, doneCount, signedCount }: Progress): MonthlyHours[] {
   const months = search?.count.months ?? [];
   const last = months.at(-1)?.month ?? '';
   const hoursOf = (count: HoursCount | null | undefined, month: string) =>
@@ -236,7 +254,13 @@ export function monthlyHours({ search, doneCount }: Progress): MonthlyHours[] {
   while (month !== undefined && month <= last) {
     const total = hoursOf(search?.count, month);
     const done = Math.min(hoursOf(doneCount, month), total);
-    result.push({ month, done, planned: roundHours(total - done) });
+    const signed = Math.max(Math.min(hoursOf(signedCount, month), total), done);
+    result.push({
+      month,
+      done,
+      planned: roundHours(signed - done),
+      pending: roundHours(total - signed),
+    });
     month = addMonths(month, 1);
   }
   return result;

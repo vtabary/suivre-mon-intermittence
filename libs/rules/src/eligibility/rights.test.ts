@@ -267,6 +267,42 @@ describe('trackProgress', () => {
     });
   });
 
+  it('separates the planned hours that wait for a signature', () => {
+    const pending = (count: number, date: string) =>
+      cachets(count, date).map((work) => ({ ...work, isPending: true }));
+    const at = (today: string, ...more: Work[]) =>
+      trackProgress(today, career([...works, ...more], { openings }), '2027-01-10');
+    expect(at('2026-06-01', ...pending(3, '2026-10-05'))).toMatchObject({
+      doneHours: 240,
+      plannedHours: 120,
+      pendingHours: 36,
+      missingHours: 111,
+    });
+    // The period stops on September 10th, hence 13 cachets at most: the ten signed ones come first.
+    expect(at('2026-06-01', ...pending(20, '2026-09-02'))).toMatchObject({
+      plannedHours: 120,
+      pendingHours: 36,
+    });
+    // Once the day is over, the work is done, even without a signature.
+    expect(at('2026-11-01', ...pending(3, '2026-10-05'))).toMatchObject({
+      doneHours: 396,
+      plannedHours: 0,
+      pendingHours: 0,
+    });
+  });
+
+  it('separates the teaching hours that wait for a signature', () => {
+    const teaching = [
+      { date: '2026-09-15', contractEnd: '2026-09-15', hours: 10, isPending: true },
+      { date: '2026-09-16', contractEnd: '2026-09-16', hours: 5 },
+    ];
+    const all = career([...works, ...cachets(1, '2026-10-05')], { openings, teaching });
+    expect(trackProgress('2026-06-01', all, '2027-01-10')).toMatchObject({
+      plannedHours: 137,
+      pendingHours: 10,
+    });
+  });
+
   it('considers the current day as planned', () => {
     const at = (today: string) => trackProgress(today, career(works, { openings }), '2027-01-10');
     expect(at('2026-03-05')).toMatchObject({ doneHours: 0, plannedHours: 360 });
@@ -315,8 +351,10 @@ describe('trackProgress', () => {
       search: null,
       requiredHours: 507,
       doneCount: null,
+      signedCount: null,
       doneHours: 0,
       plannedHours: 0,
+      pendingHours: 0,
       missingHours: 507,
       catchUp: null,
     });

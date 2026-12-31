@@ -1,24 +1,22 @@
 import type { Progress } from '@smi/rules';
 import type { Contract, Employer } from '@smi/schemas';
 import { cn } from 'cn';
-import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { PendingBadge } from '@/components/contract-badges';
 import { Hint } from '@/components/hint';
 import { Badge } from '@/components/ui/badge';
 import { calendarPath } from '@/lib/calendar';
-import { filterContracts, filterParams, periodOfMonth } from '@/lib/contract-filter';
+import { filterParams } from '@/lib/contract-filter';
 import { contractsPath, summarizeWork } from '@/lib/contracts';
-import { formatMonth, formatPeriod, nameShortMonth } from '@/lib/date';
+import { formatPeriod } from '@/lib/date';
 import { currentEntitlement, entitlementsPath } from '@/lib/entitlements';
 import { describeLate, listUpcoming, shortenPeriod } from '@/lib/home';
-import { formatDecimal } from '@/lib/number';
 import { paymentsPath, plural } from '@/lib/payments';
-import { forecastAnnexe, formatHours, monthlyHours, type AnnexeForecast } from '@/lib/progress';
+import { forecastAnnexe, formatHours, type AnnexeForecast } from '@/lib/progress';
 import type { ProgressData } from '@/lib/use-progress';
 
-const titleClass = 'text-[1.375rem] leading-tight font-bold';
-const linkFocusClass = 'outline-none focus-visible:ring-[3px] focus-visible:ring-ring';
+export const titleClass = 'text-[1.375rem] leading-tight font-bold';
+export const linkFocusClass = 'outline-none focus-visible:ring-[3px] focus-visible:ring-ring';
 
 interface ContractsProps {
   data: ProgressData;
@@ -178,88 +176,6 @@ export function UpcomingSection({ data: { contracts, today }, employers }: Contr
         </ul>
       )}
     </section>
-  );
-}
-
-/** Height of the highest bar, in rems. */
-const chartHeight = 8;
-
-/**
- * Hours of work kept each month of the search, with a dashed part for the planned dates. A month
- * leads to its contracts.
- */
-export function MonthsSection({ data }: { data: ProgressData }) {
-  const { progress, contracts, today } = data;
-  const months = monthlyHours(progress);
-  if (months.length === 0) return null;
-  const highest = Math.max(...months.map(({ done, planned }) => done + planned), 1);
-  const heightOf = (hours: number) => ({
-    height: `${String((hours / highest) * chartHeight)}rem`,
-  });
-  const hasContracts = (month: string) =>
-    filterContracts(contracts, periodOfMonth(month), today).length > 0;
-  return (
-    <section aria-labelledby="months">
-      <h2 id="months" className={cn('mb-3', titleClass)}>
-        Heures par mois
-      </h2>
-      <ul
-        aria-labelledby="months"
-        className="grid auto-cols-fr grid-flow-col gap-1 text-center text-xs max-[359px]:text-[0.5625rem] sm:gap-1.5"
-      >
-        {months.map(({ month, done, planned }) => (
-          <li key={month} className="grid min-w-0">
-            <MonthLink month={month} hasContracts={hasContracts(month)}>
-              <span className="sr-only">
-                {formatMonth(month)} : {formatHours(done)} faites, {formatHours(planned)} prévues
-              </span>
-              <span aria-hidden="true" className="grid gap-0.75">
-                <span className="font-semibold">{formatDecimal(done + planned)}</span>
-                {planned > 0 && (
-                  <span
-                    className="rounded-[0.3125rem] border-2 border-dashed border-primary"
-                    style={heightOf(planned)}
-                  />
-                )}
-                {done > 0 && (
-                  <span className="rounded-[0.3125rem] bg-primary" style={heightOf(done)} />
-                )}
-                <span className="mt-0.5 text-muted-foreground group-hover:text-foreground group-hover:underline">
-                  {nameShortMonth(month)}
-                </span>
-              </span>
-            </MonthLink>
-          </li>
-        ))}
-      </ul>
-      <Hint className="mt-3">
-        Choisissez un mois pour voir ses contrats. En pointillés : dates prévues. Ce sont les heures
-        retenues après les plafonds mensuels, hors enseignement, formations et absences.
-      </Hint>
-    </section>
-  );
-}
-
-interface MonthLinkProps {
-  month: string;
-  /** Without any, the list would be empty: there is no link. */
-  hasContracts: boolean;
-  children: ReactNode;
-}
-
-/** Column of a month. The link covers its whole height, to be easy to reach on a phone. */
-function MonthLink({ month, hasContracts, children }: MonthLinkProps) {
-  const className = 'flex min-w-0 flex-col justify-end';
-  if (!hasContracts) return <div className={className}>{children}</div>;
-  const { from, to } = periodOfMonth(month);
-  const search = new URLSearchParams({ [filterParams.from]: from, [filterParams.to]: to });
-  return (
-    <Link
-      to={{ pathname: contractsPath, search: search.toString() }}
-      className={cn('group rounded-md hover:bg-muted', className, linkFocusClass)}
-    >
-      {children}
-    </Link>
   );
 }
 

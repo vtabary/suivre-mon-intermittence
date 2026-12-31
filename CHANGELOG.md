@@ -4,6 +4,7 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 
 ## [Unreleased]
 
+- Sur l'accueil, les heures des contrats en attente de signature ne sont plus mêlées aux heures prévues : elles ont leur propre chiffre, et leur partie hachurée dans la jauge, après les heures prévues. L'image téléchargée et le graphique « Heures par mois » les séparent aussi.
 - La page des employeurs est refaite : pour chacun, le nombre de contrats, les heures, le brut total et ce qui reste à payer, avec un lien vers ses contrats et ses paiements. Une recherche porte sur le nom et le SIRET. La suppression se fait depuis le crayon, avec la modification.
 
 ## [0.3.0] - 2026-12-31

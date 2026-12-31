@@ -36,7 +36,7 @@ Le [site de présentation](https://suivre-mon-intermittence.fr/) la décrit pour
 
 Les noms et les montants des captures sont fictifs.
 
-![Page d'accueil : 372 heures faites, 84 prévues et 51 manquantes avant la date anniversaire](docs/images/accueil-desktop.png)
+![Page d'accueil : 372 heures faites, 48 prévues, 36 en attente de signature et 51 manquantes avant la date anniversaire](docs/images/accueil-desktop.png)
 
 | Contrats | Calendrier |
 |---|---|
@@ -282,7 +282,7 @@ Chaque projet déclare une étiquette `scope:…` dans son `package.json`. ESLin
 - `countHours` additionne les heures des annexes 8 et 10 sur cette période, avec le détail par mois, la répartition par annexe et l'annexe retenue. À égalité, aucune annexe n'est retenue et le total le plus bas est donné. Il ajoute l'enseignement, les formations et les absences, qui ont leurs propres limites et ne changent pas l'annexe retenue.
 - `findRights` cherche les heures qui ouvrent un droit le jour d'un examen : à partir de la dernière fin de contrat, puis des précédentes, dans les 12 mois. Après un premier droit, la période peut s'allonger par tranches de 30 jours, contre 42 h de plus à chaque fois, sans remonter avant le droit précédent. Si rien ne suffit, la recherche sur 365 jours depuis le dernier contrat est donnée.
 - `findCatchUp` signale la clause de rattrapage, de 338 à 506 h, avec le nombre de droits ouverts en dix ans.
-- `trackProgress` sépare ces heures entre faites, prévues et manquantes. `doneCount` donne le décompte des seules dates faites, sur la même période, pour comparer l'annexe avec et sans les dates prévues.
+- `trackProgress` sépare ces heures entre faites, prévues, en attente de signature et manquantes. Sous un plafond, les contrats signés passent d'abord. `doneCount` donne le décompte des seules dates faites, sur la même période, pour comparer l'annexe avec et sans les dates prévues, et `signedCount` celui sans les dates prévues des contrats non signés.
 - `anniversaryOf` et `examinationDate` donnent la date anniversaire et le jour de l'examen, reporté à la fin des contrats d'annexe 8 ou 10 en cours ce jour-là.
 
 Les plafonds mensuels sont de 28 cachets (336 h) en annexe 10, et de 208 h en annexe 8, ou 250 h avec plusieurs employeurs dans le mois. Si la période ne couvre qu'une partie du mois, le plafond est divisé par 20,8 puis multiplié par le nombre de jours couverts, sans jamais dépasser 28 cachets en annexe 10.

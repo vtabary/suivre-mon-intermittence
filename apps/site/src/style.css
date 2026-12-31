@@ -292,6 +292,11 @@ nav {
   background: var(--amber);
 }
 
+.seats .pending::before {
+  border-color: var(--on-teal-soft);
+  background: repeating-linear-gradient(-45deg, var(--on-teal-soft) 0 2px, transparent 2px 5px);
+}
+
 .seats .missing::before {
   border-color: var(--teal-unlit);
   background: var(--teal-unlit);

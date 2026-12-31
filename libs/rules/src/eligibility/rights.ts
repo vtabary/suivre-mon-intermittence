@@ -159,10 +159,14 @@ export interface Progress {
   requiredHours: number;
   /** Same period as the search, with only the days already over. */
   doneCount: HoursCount | null;
+  /** Same period too, without the planned work that waits for a signature. */
+  signedCount: HoursCount | null;
   /** Hours that count, from the days already over. */
   doneHours: number;
-  /** Hours that the planned work adds to them. */
+  /** Hours that the planned work adds to them, under signed contracts. */
   plannedHours: number;
+  /** Hours that the planned work adds in turn, under contracts that are not signed yet. */
+  pendingHours: number;
   /** Hours still to find once the planned work is done. */
   missingHours: number;
   /** Only looked for at an anniversary. */
@@ -191,9 +195,21 @@ function careerBefore(day: string, career: Career): Career {
   };
 }
 
+/** Leaves out the planned work of the contracts that are not signed. */
+function careerSigned(today: string, career: Career): Career {
+  const isKept = ({ date, isPending }: { date: string; isPending?: boolean }) =>
+    !isPending || date < today;
+  return {
+    ...career,
+    works: career.works.filter(isKept),
+    teaching: career.teaching?.filter(isKept) ?? [],
+  };
+}
+
 /**
- * Splits the hours of the next search between what is done, planned and missing. The current day
- * is not over: its work is still planned.
+ * Splits the hours of the next search between what is done, planned, waiting for a signature and
+ * missing. The current day is not over: its work is still planned. Under a cap, the signed
+ * contracts come first.
  *
  * The examination follows the anniversary of the current rights. Without rights, or once that day
  * is over, nothing sets it: it is today when the hours done are enough, or follows the last
@@ -225,17 +241,22 @@ export function trackProgress(
 
   const requiredHours = search?.requiredHours ?? REQUIRED_HOURS;
   const total = search?.count.hours ?? 0;
-  const doneCount =
-    search && prepare(careerBefore(today, career), examination).count(search.period, requiredHours);
+  const countOnly = (part: Career) =>
+    search && prepare(part, examination).count(search.period, requiredHours);
+  const doneCount = countOnly(careerBefore(today, career));
   // On their own, the hours done can belong to the other annexe, whose caps may be higher.
   const doneHours = Math.min(doneCount?.hours ?? 0, total);
+  const signedCount = countOnly(careerSigned(today, career));
+  const signedHours = Math.max(Math.min(signedCount?.hours ?? 0, total), doneHours);
   return {
     examination,
     search,
     requiredHours,
     doneCount,
+    signedCount,
     doneHours,
-    plannedHours: roundHours(total - doneHours),
+    plannedHours: roundHours(signedHours - doneHours),
+    pendingHours: roundHours(total - signedHours),
     missingHours: roundHours(Math.max(requiredHours - total, 0)),
     catchUp: isScheduled ? findCatchUp(examination, career) : null,
   };

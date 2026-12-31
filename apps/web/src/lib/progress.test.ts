@@ -14,6 +14,7 @@ import {
   explainMonth,
   explainPeriod,
   forecastAnnexe,
+  meterShares,
   monthlyHours,
   toCareer,
 } from './progress';
@@ -64,7 +65,7 @@ describe('toCareer', () => {
       ],
       profile: { birthDate: '1985-04-12', alsaceMoselle: false, csgRate: 'standard' },
     });
-    const day = { date: '2026-06-02', contractEnd: '2026-06-03' };
+    const day = { date: '2026-06-02', contractEnd: '2026-06-03', isPending: false };
     expect(career).toEqual({
       works: [
         { ...day, employerId: 'a', annexe: 10, basis: 'day' },
@@ -217,25 +218,43 @@ describe('elapsedPeriod', () => {
   });
 });
 
+describe('meterShares', () => {
+  const requiredHours = 500;
+
+  it('puts what is not signed after the planned hours', () => {
+    expect(
+      meterShares({ requiredHours, doneHours: 200, plannedHours: 100, pendingHours: 50 }),
+    ).toEqual({ done: 40, planned: 20, pending: 10 });
+  });
+
+  it('stops at the required hours', () => {
+    expect(
+      meterShares({ requiredHours, doneHours: 200, plannedHours: 250, pendingHours: 100 }),
+    ).toEqual({ done: 40, planned: 50, pending: 10 });
+  });
+});
+
 describe('monthlyHours', () => {
   it('separates the hours of each month, without skipping one', () => {
     const works: Work[] = [
       ['2026-04-10', 8],
       ['2026-06-02', 6],
       ['2026-06-20', 5],
-    ].map(([date, hours]) => ({
+      ['2026-06-21', 4, true],
+    ].map(([date, hours, isPending = false]) => ({
       annexe: 8,
       basis: 'hours',
       hours: Number(hours),
       date: String(date),
       contractEnd: String(date),
       employerId: 'a',
+      isPending: Boolean(isPending),
     }));
     const contracts = works.map(({ date }) => ({ start: date, end: date }));
     expect(monthlyHours(trackProgress('2026-06-10', { works, contracts, openings: [] }))).toEqual([
-      { month: '2026-04', done: 8, planned: 0 },
-      { month: '2026-05', done: 0, planned: 0 },
-      { month: '2026-06', done: 6, planned: 5 },
+      { month: '2026-04', done: 8, planned: 0, pending: 0 },
+      { month: '2026-05', done: 0, planned: 0, pending: 0 },
+      { month: '2026-06', done: 6, planned: 5, pending: 4 },
     ]);
   });
 });

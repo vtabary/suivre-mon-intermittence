@@ -54,7 +54,8 @@ function Detail({ search, openings, isAgeKnown }: DetailProps) {
   return (
     <div className="grid gap-4 text-sm">
       <p className="text-muted-foreground">
-        Période de recherche : {formatPeriod(period.start, period.end)}, dates prévues comprises.
+        Période de recherche : {formatPeriod(period.start, period.end)}, dates prévues comprises,
+        signées ou non.
       </p>
       <div className="grid gap-1">
         {explainPeriod(search, openings).map((line) => (

@@ -15,10 +15,12 @@ import {
   doneFill,
   markerFill,
   missingFill,
+  pendingFill,
   plannedFill,
   ProgressGauge,
 } from '@/components/progress-gauge';
 import { Button } from '@/components/ui/button';
+import { statusLabels } from '@/lib/contracts';
 import { downloadBlob } from '@/lib/download';
 import { plural } from '@/lib/payments';
 import {
@@ -27,14 +29,15 @@ import {
   formatDate,
   formatHours,
   progressDetailPath,
+  totalHours,
 } from '@/lib/progress';
 import { drawProgress } from '@/lib/progress-image';
 import type { ProgressData } from '@/lib/use-progress';
 
-/** Hours done, planned and missing for the next rights. On a phone, it follows the top bar. */
+/** Hours done, planned, to be signed and missing for the next rights. On a phone, it follows the top bar. */
 export function ProgressPanel({ data }: { data: ProgressData }) {
   const { progress, latest, today } = data;
-  const { search, doneHours, plannedHours, missingHours } = progress;
+  const { search, doneHours, plannedHours, pendingHours, missingHours } = progress;
   const elapsed = elapsedPeriod(latest, today);
   const [hasImageFailed, setHasImageFailed] = useState(false);
   const saveImage = async () => {
@@ -75,9 +78,17 @@ export function ProgressPanel({ data }: { data: ProgressData }) {
         )}
       </div>
       <ProgressGauge progress={progress} elapsed={elapsed} />
-      <dl className="grid grid-cols-3 gap-2 md:gap-4">
+      <dl
+        className={cn(
+          'grid gap-x-2 gap-y-4 md:gap-x-4',
+          pendingHours > 0 ? 'grid-cols-2 lg:grid-cols-[repeat(4,auto)]' : 'grid-cols-3',
+        )}
+      >
         <Figure name="Faites" hours={doneHours} swatch={doneFill} />
         <Figure name="Prévues" hours={plannedHours} swatch={plannedFill} />
+        {pendingHours > 0 && (
+          <Figure name={statusLabels.pending} hours={pendingHours} swatch={pendingFill} />
+        )}
         <Figure name="Manquantes" hours={missingHours} swatch={missingFill} />
       </dl>
       {elapsed && (
@@ -116,22 +127,29 @@ export function ProgressPanel({ data }: { data: ProgressData }) {
 
 const noteClass = 'text-sm text-panel-foreground';
 
-function describeGoal({ requiredHours, doneHours, missingHours }: Progress): string {
+/** For example "avec vos dates prévues et en attente de signature". */
+const nameDates = ({ plannedHours, pendingHours }: Progress) =>
+  `vos dates ${[plannedHours > 0 && 'prévues', pendingHours > 0 && 'en attente de signature']
+    .filter((name) => name !== false)
+    .join(' et ')}`;
+
+function describeGoal(progress: Progress): string {
+  const { requiredHours, doneHours, missingHours } = progress;
   // The unit stays next to the number.
   if (missingHours > 0)
     return `Encore ${formatHours(missingHours).replace(' ', '\u00a0')} à trouver`;
   return doneHours >= requiredHours
     ? `${formatHours(requiredHours)} atteintes`
-    : `${formatHours(requiredHours)} atteintes avec vos dates prévues`;
+    : `${formatHours(requiredHours)} atteintes avec ${nameDates(progress)}`;
 }
 
 /** Tells when the hours are counted, and how many there will be. */
 function Deadline({ data: { progress, latest, today } }: { data: ProgressData }) {
-  const { examination, search, requiredHours, doneHours, plannedHours } = progress;
-  const total = `${formatHours(doneHours + plannedHours)} sur ${formatHours(requiredHours)}`;
+  const { examination, search, requiredHours, plannedHours, pendingHours } = progress;
+  const total = `${formatHours(totalHours(progress))} sur ${formatHours(requiredHours)}`;
   const lead =
-    plannedHours > 0
-      ? `Avec vos dates prévues, vous serez à ${total}`
+    plannedHours + pendingHours > 0
+      ? `Avec ${nameDates(progress)}, vous serez à ${total}`
       : `Sans nouvelle date, vous resterez à ${total}`;
   const textClass = 'text-pretty text-panel-foreground md:text-[1.0625rem]';
   if (latest && examination > latest.anniversaryDate && latest.anniversaryDate >= today) {
@@ -175,10 +193,10 @@ function CatchUpNotice({ progress: { catchUp } }: { progress: Progress }) {
   return (
     <p className="rounded-lg border border-panel-border p-3 text-sm text-panel-foreground">
       <strong className="text-white">Clause de rattrapage possible :</strong>{' '}
-      {formatHours(count.hours)} à la date anniversaire, dates prévues comprises, soit entre{' '}
-      {CATCH_UP_HOURS} et {REQUIRED_HOURS - 1} h. Il faut aussi {CATCH_UP_OPENINGS} droits ouverts,
-      ou 2 535 h, en dix ans : {plural(openings, 'droit est saisi', 'droits sont saisis')} sur cette
-      durée.
+      {formatHours(count.hours)} à la date anniversaire, dates prévues comprises, signées ou non,
+      soit entre {CATCH_UP_HOURS} et {REQUIRED_HOURS - 1} h. Il faut aussi {CATCH_UP_OPENINGS}{' '}
+      droits ouverts, ou 2 535 h, en dix ans :{' '}
+      {plural(openings, 'droit est saisi', 'droits sont saisis')} sur cette durée.
     </p>
   );
 }
@@ -191,7 +209,7 @@ interface FigureProps {
 
 function Figure({ name, hours, swatch }: FigureProps) {
   return (
-    <div className="grid min-w-0 content-start gap-1">
+    <div className="grid min-w-0 content-between gap-1">
       <dt className="flex items-center gap-1.5 text-xs text-panel-foreground sm:gap-2 sm:text-sm">
         <span aria-hidden="true" className={cn('size-3.5 shrink-0 rounded-[0.25rem]', swatch)} />
         {name}

@@ -6,7 +6,7 @@ import { summarizeWork } from '@/lib/contracts';
 import { formatPeriod } from '@/lib/date';
 import { formatCents } from '@/lib/number';
 import { plural } from '@/lib/payments';
-import { formatDate, formatHours } from '@/lib/progress';
+import { formatDate, formatHours, totalHours } from '@/lib/progress';
 import { useProgress, type ProgressData } from '@/lib/use-progress';
 
 interface ContractSummaryProps {
@@ -65,8 +65,6 @@ function describeWork(entries: Contract['entries']): string {
     : `${plural(entries.length, 'date', 'dates')} · ${total}`;
 }
 
-const totalOf = ({ doneHours, plannedHours }: Progress) => doneHours + plannedHours;
-
 interface OutcomeProps {
   data: ProgressData;
   /** Missing while nothing can be counted. */
@@ -78,10 +76,10 @@ function Outcome({ data, contract }: OutcomeProps) {
   const others = data.contracts.filter(({ id }) => id !== contract?.id);
   const before = data.progressWith(others);
   const after = contract ? data.progressWith([...others, contract]) : before;
-  const total = totalOf(after);
+  const total = totalHours(after);
   const share = (hours: number) =>
     (Math.min(hours, after.requiredHours) / after.requiredHours) * 100;
-  const kept = share(Math.min(totalOf(before), total));
+  const kept = share(Math.min(totalHours(before), total));
   return (
     <div className="grid gap-2">
       <p className="font-heading text-[1.375rem] leading-tight font-bold tracking-tight xl:text-3xl">
@@ -118,7 +116,7 @@ function explainOutcome(
     lines.push(`Le régime général ne compte pas dans les ${String(REQUIRED_HOURS)} h.`);
   } else if (contract) {
     const own = hoursOf(contract.entries);
-    const added = Math.max(totalOf(after) - totalOf(before), 0);
+    const added = Math.max(totalHours(after) - totalHours(before), 0);
     if (added < own) {
       lines.push(
         `Ce contrat ajoute ${formatHours(added)} sur ${formatHours(own)} : le reste dépasse un plafond, ou tombe hors de la période de calcul.`,

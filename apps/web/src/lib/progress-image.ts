@@ -1,4 +1,5 @@
 import type { Progress } from '@smi/rules';
+import { statusLabels } from '@/lib/contracts';
 import {
   describeElapsed,
   describeProgress,
@@ -86,7 +87,7 @@ export async function drawProgress({
     context.beginPath();
     context.roundRect(x, y, boxWidth, boxHeight, 5);
   };
-  // Same convention as on the page: filled once done, dashed until then.
+  // Same convention as on the page: filled once done, dashed until then, hatched until signed.
   const fills = {
     done: (x: number, y: number, boxWidth: number, boxHeight: number) => {
       context.fillStyle = color('primary');
@@ -102,6 +103,20 @@ export async function drawProgress({
       context.setLineDash([3, 2]);
       context.stroke();
       context.setLineDash([]);
+    },
+    pending: (x: number, y: number, boxWidth: number, boxHeight: number) => {
+      context.save();
+      context.strokeStyle = color('muted-foreground');
+      box(x + 0.5, y + 0.5, Math.max(boxWidth - 1, 1), boxHeight - 1);
+      context.stroke();
+      context.clip();
+      context.beginPath();
+      for (let start = x - boxHeight; start < x + boxWidth; start += 6) {
+        context.moveTo(start, y + boxHeight);
+        context.lineTo(start + boxHeight, y);
+      }
+      context.stroke();
+      context.restore();
     },
     missing: (x: number, y: number, boxWidth: number, boxHeight: number) => {
       context.fillStyle = color('muted');
@@ -122,12 +137,14 @@ export async function drawProgress({
   write(dates, margin, 80, 'muted-foreground');
 
   const shares = meterShares(progress);
-  const doneWidth = (innerWidth * shares.done) / 100;
-  const plannedWidth = (innerWidth * shares.planned) / 100;
-  const gap = doneWidth > 0 ? 2 : 0;
   fills.missing(margin, 128, innerWidth, 24);
-  if (doneWidth > 0) fills.done(margin, 128, doneWidth, 24);
-  if (plannedWidth > gap) fills.planned(margin + doneWidth + gap, 128, plannedWidth - gap, 24);
+  let left = margin;
+  for (const part of ['done', 'planned', 'pending'] as const) {
+    const partWidth = (innerWidth * shares[part]) / 100;
+    const gap = left > margin ? 2 : 0;
+    if (partWidth > gap) fills[part](left + gap, 128, partWidth - gap, 24);
+    left += partWidth;
+  }
   if (elapsed) {
     // Same marker as on the page: white, with an outline.
     const x = margin + (innerWidth * elapsed.share) / 100;
@@ -142,15 +159,28 @@ export async function drawProgress({
   const figures = [
     ['Faites', progress.doneHours, fills.done],
     ['Prévues', progress.plannedHours, fills.planned],
+    ...(progress.pendingHours > 0
+      ? ([[statusLabels.pending, progress.pendingHours, fills.pending]] as const)
+      : []),
     ['Manquantes', progress.missingHours, fills.missing],
   ] as const;
+  const measure = (text: string, size: number, weight?: number) => {
+    setFont(size, weight);
+    return context.measureText(text).width;
+  };
+  // The names have very different lengths: the space left is shared between the figures.
+  const widths = figures.map(([name, hours]) =>
+    Math.max(22 + measure(name, textSize), measure(formatHours(hours), 36, 600)),
+  );
+  const space = (innerWidth - widths.reduce((sum, one) => sum + one, 0)) / figures.length;
+  let x = margin;
   for (const [index, [name, hours, fill]] of figures.entries()) {
-    const x = margin + (index * innerWidth) / figures.length;
     fill(x, 178, 14, 14);
     setFont(textSize);
     write(name, x + 22, 175, 'muted-foreground');
     setFont(36, 600);
     write(formatHours(hours), x, 204, 'card-foreground');
+    x += (widths[index] ?? 0) + space;
   }
 
   setFont(textSize);

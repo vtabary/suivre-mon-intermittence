@@ -2648,6 +2648,7 @@ describe('dashboard', () => {
     expect(figure('Faites')).toBe('24 h');
     expect(figure('Prévues')).toBe('12 h');
     expect(figure('Manquantes')).toBe('471 h');
+    expect(screen.queryByText('En attente de signature')).toBeNull();
     expect(screen.getByText(/^72 % de la période/).textContent).toContain('264 jours sur 365');
     expect(document.querySelector('[data-slot=elapsed-marker]')).not.toBeNull();
     expect(screen.getByRole('heading', { name: /^Encore 471\sh à trouver$/ })).toBeDefined();
@@ -2697,6 +2698,15 @@ describe('dashboard', () => {
     expect(dates.map((link) => link.getAttribute('href'))).toEqual(['/contrats/b', '/contrats/c']);
     expect(dates[0]?.textContent).toContain('En attente de signature');
     expect(dates[1]?.textContent).not.toContain('En attente de signature');
+    // The hours of the contract that is not signed are apart, but still counted in the total.
+    expect(figure('Faites')).toBe('24 h');
+    expect(figure('Prévues')).toBe('12 h');
+    expect(figure('En attente de signature')).toBe('12 h');
+    expect(figure('Manquantes')).toBe('459 h');
+    const months = within(screen.getByRole('list', { name: 'Heures par mois' }));
+    expect(months.getByText(/, 12\sh en attente de signature$/)).toBeDefined();
+    expect(document.querySelectorAll('[data-slot=pending-hours]')).toHaveLength(1);
+    expect(screen.getByText(/Hachurées : dates en attente de signature/)).toBeDefined();
   });
 
   const withTechnician = (hours: number) => () => {

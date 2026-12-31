@@ -19,6 +19,8 @@ export type Work = Cachet & {
   /** Last day of the contract. */
   contractEnd: string;
   employerId: string;
+  /** The contract is not signed yet. The hours count all the same. */
+  isPending?: boolean;
 };
 
 /** What counts besides the work of annexes 8 and 10. */

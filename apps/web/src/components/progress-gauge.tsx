@@ -5,6 +5,9 @@ import { meterShares, type ElapsedPeriod } from '@/lib/progress';
 // Same convention as the calendar: filled once done, dashed until then.
 export const doneFill = 'bg-panel-accent';
 export const plannedFill = 'border border-dashed border-panel-accent bg-panel-accent/25';
+// Hatched, and paler than what is signed.
+export const pendingFill =
+  'border border-panel-foreground bg-[repeating-linear-gradient(-45deg,var(--panel-foreground)_0_2px,transparent_2px_6px)]';
 export const missingFill = 'bg-panel-track';
 
 // White on the hours done, with an outline that keeps it visible on the rest of the bar.
@@ -21,10 +24,11 @@ interface ProgressGaugeProps {
  * below say the same to screen readers.
  */
 export function ProgressGauge({ progress, elapsed }: ProgressGaugeProps) {
-  const { done, planned } = meterShares(progress);
+  const { done, planned, pending } = meterShares(progress);
   const parts: [string, number][] = [
     [doneFill, done],
     [plannedFill, planned],
+    [pendingFill, pending],
   ];
   return (
     <div aria-hidden="true" className="relative">

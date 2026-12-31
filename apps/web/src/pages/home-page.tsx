@@ -3,12 +3,8 @@ import { Outlet } from 'react-router';
 import { EmailConfirmationCard } from '@/components/email-confirmation-card';
 import { FormError } from '@/components/form';
 import { Hint } from '@/components/hint';
-import {
-  AnnexeSection,
-  MonthsSection,
-  TodoSection,
-  UpcomingSection,
-} from '@/components/home-sections';
+import { MonthsSection } from '@/components/home-months';
+import { AnnexeSection, TodoSection, UpcomingSection } from '@/components/home-sections';
 import { ProgressPanel } from '@/components/progress-panel';
 import { Loading } from '@/layout/loading';
 import { Page } from '@/layout/page';
@@ -31,10 +27,10 @@ export function HomePage() {
         {!error && !(data && employers) && <Loading />}
         {data && (
           <Hint>
-            « Faites » : les jours passés. « Prévues » : aujourd’hui et les jours à venir, même si
-            le contrat attend une signature. « Manquantes » : ce qu’il restera à trouver une fois
-            les dates prévues faites. Un contrat ne compte que s’il est terminé avant l’examen de
-            vos droits.
+            « Faites » : les jours passés. « Prévues » : aujourd’hui et les jours à venir des
+            contrats signés. « En attente de signature » : les mêmes jours, pour les contrats qui ne
+            le sont pas encore. « Manquantes » : ce qu’il restera à trouver une fois toutes ces
+            dates faites. Un contrat ne compte que s’il est terminé avant l’examen de vos droits.
           </Hint>
         )}
         <EmailConfirmationCard />

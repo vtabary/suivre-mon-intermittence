@@ -19,6 +19,8 @@ export interface Teaching {
   /** Last day of the contract. */
   contractEnd: string;
   hours: number;
+  /** The contract is not signed yet. The hours count all the same. */
+  isPending?: boolean;
 }
 
 /** Training that the unemployment insurance does not pay for. */
