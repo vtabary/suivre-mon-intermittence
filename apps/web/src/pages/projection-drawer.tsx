@@ -13,19 +13,18 @@ import {
 import { Loading } from '@/layout/loading';
 import { describeError } from '@/lib/api';
 import { formatMonth } from '@/lib/date';
-import { entitlementsPath } from '@/lib/entitlements';
 import { formatCents } from '@/lib/number';
 import { formatDate, progressDisclaimer } from '@/lib/progress';
 import { describeLeft, projectCurrent } from '@/lib/projection';
 import { useProgress } from '@/lib/use-progress';
 import { formatDays } from '@/lib/waiting';
 
-/** Shows what each month of the current rights should pay, over the page of the rights. */
-export function ProjectionDrawer() {
+/** Shows what each month of the current rights should pay, over the page that opened it. */
+export function ProjectionDrawer({ parent }: { parent: string }) {
   const { data, error } = useProgress();
   const projection = data && projectCurrent(data);
   return (
-    <FormDrawer title="Allocation mois par mois" parent={entitlementsPath}>
+    <FormDrawer title="Allocation mois par mois" parent={parent}>
       {() =>
         data ? (
           projection && data.latest ? (
@@ -67,7 +66,8 @@ function Detail({ projection, entitlement, today }: DetailProps) {
       {isWaitingUnknown && (
         <p>
           Une franchise de ce droit n’est pas renseignée et compte pour 0 jour : les premiers mois
-          sont peut-être surestimés. Elle s’ajoute avec « Modifier ce droit ».
+          sont peut-être surestimés. Elle s’ajoute avec « Modifier ce droit », dans « Droits et
+          absences ».
         </p>
       )}
       <Accordion multiple defaultValue={[today.slice(0, 7)]}>

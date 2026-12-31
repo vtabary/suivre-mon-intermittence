@@ -9,6 +9,8 @@ import { formatDays } from '@/lib/waiting';
 
 /** Over the page of the rights. */
 export const projectionPath = `${entitlementsPath}/mensualites`;
+/** The same, over the home page. */
+export const homeProjectionPath = '/mensualites';
 
 type ProjectionData = Pick<ProgressData, 'latest' | 'contracts' | 'career' | 'profile' | 'today'>;
 
@@ -37,9 +39,12 @@ export function projectCurrent({
   );
 }
 
+export const findThisMonth = ({ months }: Projection, today: string) =>
+  months.find(({ month }) => today.startsWith(month));
+
 /** For example "Estimation pour décembre : 16 jours indemnisés, 850,00 € net." */
-export function describeThisMonth({ months }: Projection, today: string): string | undefined {
-  const month = months.find((one) => today.startsWith(one.month));
+export function describeThisMonth(projection: Projection, today: string): string | undefined {
+  const month = findThisMonth(projection, today);
   if (!month) return undefined;
   const amount =
     month.paidDays === 0 ? 'aucun jour indemnisé' : `${describePaid(month)}, avant impôt`;

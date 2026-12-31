@@ -4,6 +4,7 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 
 ## [Unreleased]
 
+- L'accueil estime l'allocation du mois en cours, nette et brute, avec le nombre de jours indemnisés, une fois saisie l'allocation journalière du droit en cours.
 - « Droits et absences » estime ce que chaque mois du droit en cours rapporte, une fois son allocation journalière saisie. « Voir l'allocation mois par mois » montre les jours indemnisés, les montants brut et net, et le calcul : jours retirés par le travail et les absences, plafond de cumul avec les salaires, délai d'attente et franchises.
 - L'accueil indique aussi les jours non indemnisés au début du prochain droit : délai d'attente, franchise congés payés et franchise salaires. Leur calcul et leur répartition par mois sont dans « Voir le calcul de l'allocation ». Les franchises notifiées par France Travail peuvent être saisies avec un droit.
 - L'accueil estime l'allocation journalière du prochain droit, brute et nette, à partir du brut des contrats, des heures et du profil. « Voir le calcul de l'allocation » en montre chaque étape. C'est une estimation : seul France Travail fait foi.

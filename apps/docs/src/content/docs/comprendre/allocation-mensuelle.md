@@ -3,7 +3,7 @@ title: Allocation mensuelle
 description: Comment l’application estime ce que verse chaque mois du droit en cours, et ses limites.
 ---
 
-L'application estime l'allocation de chaque mois du droit en cours, à partir de son allocation journalière, des contrats et des absences. Le résultat est dans [« Droits et absences »](/docs/utiliser/droits/), avec « Voir l'allocation mois par mois ».
+L'application estime l'allocation de chaque mois du droit en cours, à partir de son allocation journalière, des contrats et des absences. Le résultat est dans [« Droits et absences »](/docs/utiliser/droits/), avec « Voir l'allocation mois par mois ». Celui du mois en cours est aussi sur l'[accueil](/docs/utiliser/accueil/).
 
 :::caution[Calculs à titre indicatif]
 Les résultats ne sont pas validés par les services de France Travail, qui seul fait foi.

@@ -1,13 +1,15 @@
 import type { Contract, CreditedPeriod, Entitlement } from '@smi/schemas';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MonthAllowanceSection } from '@/components/month-allowance-section';
 import { contractsQuery } from '@/lib/contracts';
 import { creditedPeriodsQuery } from '@/lib/credited-periods';
 import { entitlementsQuery } from '@/lib/entitlements';
 import { profileQuery } from '@/lib/profile';
 import { createQueryClient } from '@/lib/query-client';
+import { useProgress } from '@/lib/use-progress';
 import { EntitlementsPage } from './entitlements-page';
 import { ProjectionDrawer } from './projection-drawer';
 
@@ -40,7 +42,12 @@ interface Entered {
   periods?: CreditedPeriod[];
 }
 
-/** Shows the page of the rights and the drawer from what was entered, without any request. */
+function HomeSection() {
+  const { data } = useProgress();
+  return data && <MonthAllowanceSection data={data} />;
+}
+
+/** Shows the page of the rights, the section of the home page and the drawer from what was entered, without any request. */
 function show({ entitlement = {}, contracts = [], periods = [] }: Entered) {
   const client = createQueryClient();
   client.setDefaultOptions({ queries: { staleTime: Infinity } });
@@ -56,7 +63,8 @@ function show({ entitlement = {}, contracts = [], periods = [] }: Entered) {
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <EntitlementsPage />
-        <ProjectionDrawer />
+        <HomeSection />
+        <ProjectionDrawer parent="/" />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -65,6 +73,8 @@ function show({ entitlement = {}, contracts = [], periods = [] }: Entered) {
 // The spaces that never break are read as the others.
 const read = (element: HTMLElement) => element.textContent.replace(/\s+/g, ' ');
 const panel = () => read(screen.getByRole('region', { name: 'Droit en cours', hidden: true }));
+const home = () =>
+  read(screen.getByRole('region', { name: /^Allocation estimée pour/, hidden: true }));
 const drawer = () => read(screen.getByRole('dialog', { name: 'Allocation mois par mois' }));
 
 describe('monthly projection', () => {
@@ -80,6 +90,7 @@ describe('monthly projection', () => {
     show({ entitlement: { dailyAllowanceCents: null } });
     expect(panel()).toContain('Indiquez l’allocation journalière');
     expect(panel()).not.toContain('mois par mois');
+    expect(home()).toContain('Compléter votre droit');
     expect(drawer()).toContain('Saisissez votre droit en cours');
   });
 
@@ -89,6 +100,9 @@ describe('monthly projection', () => {
     expect(panel()).toMatch(
       /Estimation pour avril : 4 jours indemnisés, 559,52\s€ net, avant impôt\./,
     );
+    expect(home()).toContain('Allocation estimée pour avril');
+    expect(home()).toContain('559,52 € net559,52 € brut, 4 jours indemnisés');
+    expect(home()).not.toContain('pas de brut');
     expect(drawer()).toContain('Droit du 1 janv. 2026 au 31 déc. 2026');
     expect(drawer()).toMatch(/Travail− 14 jours/);
     expect(drawer()).toContain('80 h ÷ 8 × 1,4 = 14, arrondi');
@@ -105,6 +119,8 @@ describe('monthly projection', () => {
   it('tells when the work or the wages leave nothing to pay', () => {
     show({ contracts: [contract(208, null)] });
     expect(panel()).toContain('Estimation pour avril : aucun jour indemnisé.');
+    expect(home()).toContain('aucun jour indemnisé');
+    expect(home()).toContain('1 date n’a pas de brut ce mois-ci');
     expect(drawer()).toContain('soit 26 journées de 8 h ou plus : rien n’est versé');
     expect(drawer()).toContain('1 date n’a pas de brut et compte pour 0 €');
   });
@@ -138,6 +154,14 @@ describe('monthly projection', () => {
     expect(drawer()).toMatch(/Franchise salaires− 3 jours/);
     expect(drawer()).toMatch(/Jours indemnisés15 jours/);
     expect(drawer()).toContain('4 jours de franchise ne pourraient pas être retirés');
+  });
+
+  it('tells on the home page why there is no allowance this month', () => {
+    show({ entitlement: { contractEndDate: '2025-03-31', anniversaryDate: '2026-03-31' } });
+    expect(home()).toContain('Aucun droit en cours');
+    cleanup();
+    show({ entitlement: { contractEndDate: '2026-04-30', anniversaryDate: '2027-04-30' } });
+    expect(home()).toContain('votre droit commence le mois prochain');
   });
 
   it('warns about what is not known', () => {

@@ -121,6 +121,13 @@ test('shows the hours of the next rights, and their anniversary', async ({ page 
   await page.goBack();
   await expect(projection).toBeHidden();
   await page.goto('/');
+  const thisMonth = page.getByRole('region', { name: /^Allocation estimée pour / });
+  await expect(thisMonth.getByText(/ brut, \d+\sjours indemnisés$/)).toBeVisible();
+  await thisMonth.getByRole('link', { name: 'Voir l’allocation mois par mois' }).click();
+  await expect(projection).toBeVisible();
+  await page.goBack();
+  await expect(projection).toBeHidden();
+  await expect(page).toHaveURL('/');
 
   // Neither page overflows on the narrowest screens.
   await page.setViewportSize({ width: 320, height: 640 });

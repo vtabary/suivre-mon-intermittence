@@ -6,6 +6,7 @@ import { FormError } from '@/components/form';
 import { Hint } from '@/components/hint';
 import { MonthsSection } from '@/components/home-months';
 import { AnnexeSection, TodoSection, UpcomingSection } from '@/components/home-sections';
+import { MonthAllowanceSection } from '@/components/month-allowance-section';
 import { ProgressPanel } from '@/components/progress-panel';
 import { Loading } from '@/layout/loading';
 import { Page } from '@/layout/page';
@@ -40,6 +41,7 @@ export function HomePage() {
             <div className="grid min-w-0 content-start gap-8">
               <TodoSection data={data} employers={employers} />
               <UpcomingSection data={data} employers={employers} />
+              <MonthAllowanceSection data={data} />
             </div>
             <div className="grid min-w-0 content-start gap-8">
               <MonthsSection data={data} />

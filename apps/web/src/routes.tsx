@@ -14,7 +14,7 @@ import { adminPath, legalNoticeFormPath, legalNoticePath } from '@/lib/legal-not
 import { forgottenPasswordPath } from '@/lib/password-resets';
 import { paymentsPath } from '@/lib/payments';
 import { progressDetailPath } from '@/lib/progress';
-import { projectionPath } from '@/lib/projection';
+import { homeProjectionPath, projectionPath } from '@/lib/projection';
 import { aboutPath, emailFormPath, menuPath, registrationPath, settingsPath } from '@/lib/session';
 import { AboutPage } from '@/pages/about-page';
 import { AdminPage } from '@/pages/admin-page';
@@ -69,6 +69,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: progressDetailPath, Component: ProgressDetailDrawer },
           { path: allowanceDetailPath, Component: AllowanceDetailDrawer },
+          { path: homeProjectionPath, element: <ProjectionDrawer parent="/" /> },
         ],
       },
       {
@@ -95,7 +96,7 @@ export const routes: RouteObject[] = [
         path: entitlementsPath,
         Component: EntitlementsPage,
         children: [
-          { path: projectionPath, Component: ProjectionDrawer },
+          { path: projectionPath, element: <ProjectionDrawer parent={entitlementsPath} /> },
           ...['nouveau', ':id'].map((path) => ({ path, Component: EntitlementDrawer })),
           ...['nouvelle', ':id'].map((path) => ({
             path: `${creditedPeriodsPath}/${path}`,
