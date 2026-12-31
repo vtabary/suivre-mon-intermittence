@@ -1,129 +1,121 @@
-import type { Employer } from '@smi/schemas';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { PencilIcon, PlusIcon } from 'lucide-react';
-import { Link, Outlet } from 'react-router';
+import type { Contract, Employer } from '@smi/schemas';
+import { useQuery } from '@tanstack/react-query';
+import { cn } from 'cn';
+import { PlusIcon, SearchIcon } from 'lucide-react';
+import { useState } from 'react';
+import { Outlet } from 'react-router';
 import { ButtonLink } from '@/components/button-link';
-import { DeletionButton } from '@/components/deletion-button';
+import { employerColumnsClass, EmployerItem } from '@/components/employer-item';
 import { FormError } from '@/components/form';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Loading } from '@/layout/loading';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
-import { filterParams } from '@/lib/contract-filter';
-import { contractsPath, contractsQuery } from '@/lib/contracts';
-import {
-  deleteEmployer,
-  employersPath,
-  employersQuery,
-  formatSiret,
-  newEmployerPath,
-} from '@/lib/employers';
-import { plural } from '@/lib/payments';
+import { contractsQuery } from '@/lib/contracts';
+import { today } from '@/lib/date';
+import { employersQuery, newEmployerPath, searchEmployers } from '@/lib/employers';
+import { useWideScreen } from '@/lib/media';
 
 export function EmployersPage() {
   const { data: employers, error: employersError } = useQuery(employersQuery);
   const { data: contracts, error: contractsError } = useQuery(contractsQuery);
+  const isWide = useWideScreen();
   const error = employersError ?? contractsError;
+  const add = (
+    <ButtonLink className="h-11 px-4 text-[0.9375rem]" to={newEmployerPath} preventScrollReset>
+      <PlusIcon />
+      Ajouter un employeur
+    </ButtonLink>
+  );
   return (
-    <Page title="Employeurs">
-      <div className="grid gap-6">
-        <ButtonLink
-          size="lg"
-          className="justify-self-start"
-          to={newEmployerPath}
-          preventScrollReset
-        >
-          <PlusIcon />
-          Ajouter un employeur
-        </ButtonLink>
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>Vos employeurs</h2>
-            </CardTitle>
-            <CardDescription>
-              Un employeur ne peut être supprimé que si aucun contrat ne l’utilise.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4">
-            {error && <FormError>{describeError(error)}</FormError>}
-            {employers?.length === 0 && (
-              <p className="text-sm text-muted-foreground">Aucun employeur pour le moment.</p>
-            )}
-            {employers && employers.length > 0 && (
-              <ul aria-label="Vos employeurs" className="divide-y">
-                {employers.map((employer) => (
-                  <EmployerItem
-                    key={employer.id}
-                    employer={employer}
-                    contractCount={
-                      contracts?.filter(({ employerId }) => employerId === employer.id).length
-                    }
-                  />
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
+    <Page title="Employeurs" actions={add}>
+      <div className="grid grid-cols-1 gap-6">
+        {!isWide && add}
+        {error && <FormError>{describeError(error)}</FormError>}
+        {!error && !employers && <Loading />}
+        {employers?.length === 0 && (
+          <p className="text-sm text-muted-foreground">Aucun employeur pour le moment.</p>
+        )}
+        {employers && employers.length > 0 && (
+          <EmployerList employers={employers} contracts={contracts} />
+        )}
       </div>
       <Outlet />
     </Page>
   );
 }
 
-interface EmployerItemProps {
-  employer: Employer;
-  /** Missing until the contracts are known. The server refuses the deletion anyway. */
-  contractCount: number | undefined;
+interface EmployerListProps {
+  employers: Employer[];
+  /** Missing until they are known. */
+  contracts: Contract[] | undefined;
 }
 
-function EmployerItem({ employer, contractCount }: EmployerItemProps) {
-  const client = useQueryClient();
-  const { id, name, siret } = employer;
-  const count = plural(contractCount ?? 0, 'contrat', 'contrats');
+function EmployerList({ employers, contracts }: EmployerListProps) {
+  const [text, setText] = useState('');
+  const found = searchEmployers(employers, text);
+  const byEmployer = contracts && Map.groupBy(contracts, ({ employerId }) => employerId);
+  const now = today();
   return (
-    <li className="flex min-h-16 flex-wrap items-center justify-between gap-4 py-2">
-      <div className="min-w-0">
-        <p className="font-medium break-words">{name}</p>
-        {contractCount !== undefined && (
-          <p className="text-sm text-muted-foreground">
-            {contractCount === 0 ? (
-              'Aucun contrat'
-            ) : (
-              <Link
-                to={{
-                  pathname: contractsPath,
-                  search: new URLSearchParams({ [filterParams.employerId]: id }).toString(),
-                }}
-                aria-label={`${count} avec ${name}`}
-                className="rounded-sm underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
-              >
-                {count}
-              </Link>
-            )}
-          </p>
-        )}
-        {siret && <p className="text-sm text-muted-foreground">SIRET {formatSiret(siret)}</p>}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <ButtonLink
-          variant="outline"
-          size="lg"
-          to={`${employersPath}/${id}`}
-          preventScrollReset
-          aria-label={`Modifier ${name}`}
-        >
-          <PencilIcon />
-          Modifier
-        </ButtonLink>
-        <DeletionButton
-          label={`Supprimer ${name}`}
-          shortLabel="Supprimer"
-          description="Cet employeur sera supprimé définitivement."
-          disabled={contractCount !== undefined && contractCount > 0}
-          onDelete={() => deleteEmployer(id)}
-          onDeleted={() => client.invalidateQueries({ queryKey: employersQuery.queryKey })}
+    <>
+      <div className="relative md:max-w-105">
+        <SearchIcon
+          aria-hidden="true"
+          className="pointer-events-none absolute top-3.25 left-3.5 size-4.5 text-muted-foreground"
+        />
+        <Input
+          type="search"
+          aria-label="Rechercher un employeur"
+          placeholder="Rechercher un employeur"
+          autoComplete="off"
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+          }}
+          className="h-11 bg-card pl-10.5"
         />
       </div>
-    </li>
+      <p role="status" className={found.length > 0 ? 'sr-only' : 'text-muted-foreground'}>
+        {found.length === 0
+          ? 'Aucun employeur ne correspond à cette recherche.'
+          : text.trim() !== '' && `${String(found.length)} sur ${String(employers.length)}`}
+      </p>
+      {found.length > 0 && (
+        <div>
+          {/* Each employer is read as a whole: the names of the columns only help the eyes. */}
+          <div
+            aria-hidden="true"
+            className={cn(
+              'border-b border-border-strong px-2.5 pb-2 text-right text-[0.8125rem] font-medium text-muted-foreground max-xl:hidden',
+              employerColumnsClass,
+            )}
+          >
+            <span className="text-left">Employeur</span>
+            <span>Contrats</span>
+            <span>Heures</span>
+            <span>Brut total</span>
+            <span>Reste à payer</span>
+          </div>
+          <ul aria-label="Vos employeurs">
+            {found.map((employer) => (
+              <EmployerItem
+                key={employer.id}
+                employer={employer}
+                contracts={byEmployer && (byEmployer.get(employer.id) ?? [])}
+                today={now}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="grid gap-2 text-sm text-muted-foreground">
+        <p>
+          Les heures et le brut réunissent tous les contrats, y compris à venir. Un cachet compte
+          pour 12 h, et les plafonds mensuels ne sont pas appliqués. Le reste à payer est le brut
+          des contrats passés qui ne sont pas payés.
+        </p>
+        <p>Un employeur ne peut être supprimé que si aucun contrat ne l’utilise.</p>
+      </div>
+    </>
   );
 }

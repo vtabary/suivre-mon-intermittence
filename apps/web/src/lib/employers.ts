@@ -7,6 +7,7 @@ import {
 } from '@smi/schemas';
 import { queryOptions } from '@tanstack/react-query';
 import { send, sendAndRead } from '@/lib/api';
+import { simplify } from '@/lib/text';
 
 export const employersPath = '/employeurs';
 export const newEmployerPath = `${employersPath}/nouveau`;
@@ -31,6 +32,15 @@ export function sortByUse(employers: Employer[], contracts: Contract[]): Employe
   const uses = Map.groupBy(contracts, ({ employerId }) => employerId);
   const countOf = ({ id }: Employer) => uses.get(id)?.length ?? 0;
   return employers.toSorted((a, b) => countOf(b) - countOf(a));
+}
+
+/** Looks for a text in the names, and in the SIRET numbers whatever their spaces. */
+export function searchEmployers(employers: Employer[], text: string): Employer[] {
+  const searched = simplify(text.trim());
+  const digits = searched.replace(/\s/g, '');
+  return employers.filter(
+    ({ name, siret }) => simplify(name).includes(searched) || siret?.includes(digits),
+  );
 }
 
 /** Receives the employer that is added from the page of a contract. */

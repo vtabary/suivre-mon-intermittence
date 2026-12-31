@@ -5,6 +5,9 @@ import { formatCents } from '@/lib/number';
 
 export const paymentsPath = `${contractsPath}/paiements`;
 
+/** Names of the criteria in the address of the page of the payments. */
+export const paymentParams = { state: 'paiement', employerId: 'employeur' };
+
 /** What is not paid is late once the contract is over, and upcoming until then. */
 export type PaymentState = 'paid' | 'late' | 'upcoming';
 

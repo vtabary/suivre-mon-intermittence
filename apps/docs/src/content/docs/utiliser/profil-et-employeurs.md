@@ -19,4 +19,10 @@ Le taux de CSG retenu sur l'allocation dépend du revenu fiscal de référence e
 
 **La page « Employeurs »** permet de les ajouter, de les modifier et de les supprimer. Le SIRET est facultatif, car un particulier n'en a pas. S'il est indiqué, sa clé est vérifiée, et deux employeurs d'un même compte ne peuvent pas avoir le même.
 
-La liste indique le nombre de contrats de chaque employeur, avec un lien vers la liste des contrats filtrée sur celui-ci. Un employeur ne peut être supprimé que si aucun contrat ne l'utilise : supprimer d'abord ses contrats, ou changer leur employeur.
+La liste indique pour chaque employeur :
+
+- le nombre de contrats, avec un lien vers la liste des contrats filtrée sur celui-ci ;
+- les heures et le brut de tous ses contrats, y compris à venir. Un cachet compte pour 12 h, et les plafonds mensuels ne sont pas appliqués ;
+- le reste à payer, c'est-à-dire le brut des contrats passés qui ne sont pas payés, avec un lien vers ses [paiements](/docs/utiliser/paiements/).
+
+La recherche porte sur le nom et le SIRET. Le crayon ouvre un employeur pour le modifier ou le supprimer. Un employeur ne peut être supprimé que si aucun contrat ne l'utilise : supprimer d'abord ses contrats, ou changer leur employeur.

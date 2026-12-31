@@ -32,11 +32,16 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
 
   // An employer that is used cannot be deleted.
   const dialog = page.getByRole('alertdialog');
-  const removal = page.getByRole('button', { name: `Supprimer ${employer}` });
+  const edition = page.getByRole('link', { name: `Modifier ${employer}` });
+  const removal = page.getByRole('button', { name: 'Supprimer l’employeur' });
   await openFromMenu(page, 'Employeurs');
   const used = page.getByLabel('Vos employeurs').getByRole('listitem');
   await expect(used.filter({ hasText: employer })).toContainText('1 contrat');
+  expect(await page.evaluate(fitsWidth)).toBe(true);
+  await edition.click();
   await expect(removal).toBeDisabled();
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  await expect(removal).toBeHidden();
   await page.getByRole('link', { name: `1 contrat avec ${employer}` }).click();
   await expect(page).toHaveURL(/\/contrats\?employeur=/);
   await expect(item).toHaveCount(1);
@@ -128,8 +133,10 @@ test('enters a date, changes it, then deletes it', async ({ page }, testInfo) =>
   await expect(item).toHaveCount(0);
 
   await openFromMenu(page, 'Employeurs');
+  await edition.click();
   await removal.click();
   await dialog.getByRole('button', { name: 'Supprimer' }).click();
   await expect(dialog).toBeHidden();
   await expect(removal).toHaveCount(0);
+  await expect(edition).toHaveCount(0);
 });

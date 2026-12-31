@@ -16,6 +16,7 @@ import { employersQuery } from '@/lib/employers';
 import {
   groupByEmployer,
   listPayments,
+  paymentParams,
   plural,
   savePayment,
   type ContractPayment,
@@ -47,8 +48,6 @@ function Payments({ contracts, employers }: { contracts: Contract[]; employers: 
   return <PaymentForm payments={payments} employers={employers} />;
 }
 
-const params = { state: 'paiement', employerId: 'employeur' };
-
 /** Lists of contracts in the address of the page. Without any, what is late is shown. */
 const stateParams: Record<PaymentState, string> = {
   late: '',
@@ -57,7 +56,7 @@ const stateParams: Record<PaymentState, string> = {
 };
 
 const readState = (search: URLSearchParams): PaymentState => {
-  const value = search.get(params.state);
+  const value = search.get(paymentParams.state);
   if (value === stateParams.upcoming) return 'upcoming';
   return value === stateParams.paid ? 'paid' : 'late';
 };
@@ -76,7 +75,7 @@ function PaymentForm({ payments, employers }: PaymentFormProps) {
 
   const state = readState(search);
   const isPaid = state === 'paid';
-  const employerId = employers.find(({ id }) => id === search.get(params.employerId))?.id;
+  const employerId = employers.find(({ id }) => id === search.get(paymentParams.employerId))?.id;
   const list = (one: PaymentState) =>
     payments.filter(
       ({ contract, state: own }) =>
@@ -137,12 +136,12 @@ function PaymentForm({ payments, employers }: PaymentFormProps) {
             paid: list('paid').length,
           }}
           onStateChange={(changed) => {
-            filter(params.state, stateParams[changed]);
+            filter(paymentParams.state, stateParams[changed]);
           }}
           employers={employers}
           employerId={employerId ?? ''}
           onEmployerChange={(changed) => {
-            filter(params.employerId, changed);
+            filter(paymentParams.employerId, changed);
           }}
         />
         {shown.length === 0 && <p>Aucun contrat dans cette liste.</p>}

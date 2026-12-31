@@ -514,9 +514,30 @@ describe('employers', () => {
     renderApp('/employeurs');
     expect(await screen.findByText('2 contrats')).toBeDefined();
     expect(screen.getByText('Aucun contrat')).toBeDefined();
-    const remove = (name: string) => screen.getByRole('button', { name: `Supprimer ${name}` });
-    expect(remove('Théâtre')).toHaveProperty('disabled', true);
-    expect(remove('Festival')).toHaveProperty('disabled', false);
+    const due = screen.getByRole('link', { name: 'Reste à payer : À compléter, par Théâtre' });
+    expect(due.getAttribute('href')).toBe('/contrats/paiements?employeur=a');
+    const items = within(screen.getByRole('list', { name: 'Vos employeurs' }));
+    expect(items.getAllByRole('listitem')[1]?.textContent).toContain('24 h · brut à compléter');
+    const search = screen.getByRole('searchbox', { name: 'Rechercher un employeur' });
+    await userEvent.type(search, '732 829');
+    expect(items.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+      expect.stringMatching(/^Théâtre/),
+    ]);
+    await userEvent.type(search, 'x');
+    expect(screen.getByText(/^Aucun employeur ne correspond/)).toBeDefined();
+    await userEvent.clear(search);
+
+    const removal = async (name: string) => {
+      await userEvent.click(await screen.findByRole('link', { name: `Modifier ${name}` }));
+      return screen.findByRole('button', { name: 'Supprimer l’employeur' });
+    };
+    expect(await removal('Théâtre')).toHaveProperty('disabled', true);
+    expect(screen.getByText(/tant que 2 contrats l’utilisent/)).toBeDefined();
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await waitForDrawerToClose();
+    expect(await removal('Festival')).toHaveProperty('disabled', false);
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await waitForDrawerToClose();
 
     await userEvent.click(screen.getByRole('link', { name: '2 contrats avec Théâtre' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Contrats' })).toBeDefined();
@@ -528,11 +549,11 @@ describe('employers', () => {
     let employers = [theatre];
     answers['GET /api/employers'] = () => Response.json(employers);
     answers['DELETE /api/employers/a'] = refuse(409, 'EMPLOYER_IN_USE');
-    renderApp('/employeurs');
+    renderApp('/employeurs/a');
     const start = async () =>
-      userEvent.click(await screen.findByRole('button', { name: 'Supprimer Théâtre' }));
+      userEvent.click(await screen.findByRole('button', { name: 'Supprimer l’employeur' }));
     await start();
-    const dialog = screen.getByRole('alertdialog', { name: 'Supprimer Théâtre ?' });
+    const dialog = screen.getByRole('alertdialog', { name: 'Supprimer l’employeur ?' });
     // The dialog gives the focus just after it opens.
     await waitFor(() => {
       expect(document.activeElement?.textContent).toBe('Annuler');
@@ -541,7 +562,7 @@ describe('employers', () => {
     expect((await within(dialog).findByRole('alert')).textContent).toContain('contrat utilise');
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Supprimer Théâtre');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Supprimer l’employeur');
 
     answers['DELETE /api/employers/a'] = () => {
       employers = [];

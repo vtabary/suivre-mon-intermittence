@@ -218,7 +218,6 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Proposer l'utilisation d'un service communautaire pour proposer des traductions
 - Permettre de changer le rôle d'un membre depuis la page d'administration (member -> admin, admin -> member)
 - Pagination ou liste infinie sur les listes (employeurs, contrats, utilisateurs, ...)
-- Filtre de la liste des employeurs
 - Filtre de la liste des utilisateurs
 - Ajouter un dashboard pour afficher l'évolution du montant des cachets
 - Ajouter un dashboard pour afficher les délais de paiements moyens par employeur, le nombre de cachet en retard
