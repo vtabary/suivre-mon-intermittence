@@ -175,7 +175,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 24. [x] **Allocation journalière** : paramètres datés, salaire de référence, A / B / C, plancher, plafond, brut et net. *Fini quand* les exemples 6 et 7 passent.
 25. [x] **Franchises et délai** : franchises notifiées ajoutées à `entitlement`, congés payés, salaires, 7 jours d'attente. *Fini quand* les exemples 10 et 11 passent.
 26. [x] **Projection mensuelle** : jours indemnisables, seuil, plafond de cumul. *Fini quand* l'exemple 12 passe.
-26 bis. [x] **Droit d'option** : droit au chômage du régime général (annexe `general`, jours restants à une date, fin de droits estimée selon les salaires, rappel quand les jours restants datent de plus d'un mois), premier jour où demander le droit d'option. 507 h depuis la fin de contrat du droit au chômage, et une allocation de 20 € au plus ou un nouveau droit supérieur d'au moins 30 % au reste à toucher. Source : [France Travail](https://www.francetravail.fr/spectacle/spectacle--intermittents/spectacle-droit-d-option.html).
+26 bis. [x] **Droit d'option** : droit au chômage du régime général (annexe `general`, jours restants à une date, fin de droits estimée selon les salaires, rappel quand les jours restants datent de plus d'un mois, allocation estimée de chaque mois), premier jour où demander le droit d'option. 507 h depuis la fin de contrat du droit au chômage, et une allocation de 20 € au plus ou un nouveau droit supérieur d'au moins 30 % au reste à toucher. Source : [France Travail](https://www.francetravail.fr/spectacle/spectacle--intermittents/spectacle-droit-d-option.html).
 27. [ ] **Simulation** : « et si j'ajoute ces cachets ? », sans modifier les données réelles.
 
 **F. Impôts**
@@ -232,6 +232,7 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Activer ou désactiver des fonctionnalités : chamsp facultatifs dans les contrats (lieu, spectacle, ...), calendriers, ... Configurable dans le profil utilisateur ou dans l'administration en fonction du niveau voulu
 - Permettre l'ajout d'indisponibilités. Evènements qui bloque le calendrier sur des dates, mais ne sont liées à aucun contrat, uniquement pour compléter le calendrier partagé.
 - Ajouter un écran pour aider à la saisie de l'actualisation
+- Proposer un assistant pour la première utilisation (ajout des premiers droits, employeurs, cachets, ...)
 
 ## Fichiers clés à créer
 

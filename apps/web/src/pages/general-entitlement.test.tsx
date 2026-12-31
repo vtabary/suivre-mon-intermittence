@@ -144,7 +144,6 @@ describe('rights of the general scheme', () => {
     const home = document.body.textContent;
     expect(home).toContain('Droit d’option possible à partir du');
     expect(home).not.toContain('date anniversaire');
-    expect(home).toContain('relève du régime général');
     expect(anniversaryOfRights(general)).toBeUndefined();
   });
 

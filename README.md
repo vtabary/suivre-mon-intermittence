@@ -314,6 +314,7 @@ Sources : [guide France Travail](https://www.francetravail.fr/files/live/sites/P
 
 - `monthBenefit` applique le seuil de jours de travail, les jours non indemnisables et le plafond de cumul (exemple 12 du guide, exemples 25 à 27 de la circulaire Unédic).
 - `projectBenefits` découpe le droit en mois civils, puis retire le délai d'attente et les franchises des jours restants. Ce qu'un mois ne peut pas retirer passe au suivant (exemple 24 de la circulaire).
+- `projectGeneralBenefits` fait de même pour un droit au chômage du régime général, avec les règles d'`estimateGeneralEnd` : 30 jours par mois, moins ceux que valent 70 % des salaires. `projectGeneral`, dans `apps/web/src/lib/general-end.ts`, lui transmet le droit et les dates.
 
 Les montants et les taux sont dans `libs/rules/src/parameters`, un fichier par sujet, avec leur date d'effet et leur source. **À compléter à chaque hausse du SMIC et chaque année pour le plafond de la sécurité sociale**, avec `LAST_KNOWN_YEAR` : au-delà, les derniers montants connus sont utilisés et l'interface le signale. Les règles, les limites et les sources sont dans la [documentation](https://suivre-mon-intermittence.fr/docs/comprendre/calcul-de-l-allocation/).
 

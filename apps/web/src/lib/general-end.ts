@@ -1,4 +1,10 @@
-import { addDays, estimateGeneralEnd, remainingGeneralDays } from '@smi/rules';
+import {
+  addDays,
+  estimateGeneralEnd,
+  projectGeneralBenefits,
+  remainingGeneralDays,
+  type GeneralProjection,
+} from '@smi/rules';
 import type { Entitlement } from '@smi/schemas';
 import { isGeneral } from '@/lib/entitlements';
 import type { ProgressData } from '@/lib/use-progress';
@@ -36,4 +42,31 @@ export function forecastGeneral(
     remaining: remainingGeneralDays(addDays(today, -1), remainingOn, typed, daily, wages),
     missingCount,
   };
+}
+
+/**
+ * Projects what each month of the current rights pays, when they belong to the general scheme.
+ * Undefined for other rights, or without their daily allowance.
+ */
+export function projectGeneral({
+  latest,
+  contracts,
+  profile,
+  today,
+}: Pick<ProgressData, 'latest' | 'contracts' | 'profile' | 'today'>):
+  GeneralProjection | undefined {
+  if (!latest || !isGeneral(latest)) return undefined;
+  const { contractEndDate, dailyAllowanceCents, remainingDays, remainingOn } = latest;
+  if (dailyAllowanceCents === null || remainingOn === null) return undefined;
+  return projectGeneralBenefits(
+    {
+      start: addDays(contractEndDate, 1),
+      remainingDays: remainingDays ?? 0,
+      remainingOn,
+      dailyCents: dailyAllowanceCents,
+    },
+    contracts.flatMap(({ entries }) => entries),
+    profile,
+    today,
+  );
 }

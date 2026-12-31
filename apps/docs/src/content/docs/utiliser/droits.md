@@ -19,8 +19,9 @@ description: Saisir ses ouvertures de droits et sa date anniversaire.
 
 Si vous touchez le chômage du régime général, « Ajouter un droit », puis « Chômage (régime général) », enregistre ce droit. L'application cherche alors à partir de quel jour vous pourrez demander le droit d'option, c'est-à-dire renoncer à ce droit pour un droit d'annexe 8 ou 10. Le haut de la page et l'accueil l'indiquent.
 
-- **À saisir :** la fin du contrat retenu pour ouvrir le droit, puis les jours d'indemnisation restants et leur date, affichés dans l'espace France Travail. L'allocation journalière brute est facultative, mais sans elle seule la condition d'heures est vérifiée.
+- **À saisir :** la fin du contrat retenu pour ouvrir le droit, puis les jours d'indemnisation restants et leur date, affichés dans l'espace France Travail. L'allocation journalière brute est facultative, mais sans elle seule la condition d'heures est vérifiée, et l'allocation de chaque mois n'est pas estimée.
 - **La fin de droits** est estimée à partir des jours restants, sur la page et sous la jauge de l'accueil. Toutes les dates saisies depuis comptent, faites ou prévues, signées ou non : leurs salaires repoussent la fin de droits ([calcul](/docs/comprendre/droit-d-option/#la-fin-du-droit-au-chômage)). Une barre montre la part déjà passée. Sans l'allocation journalière, le travail ne peut pas être pris en compte et les jours restants ne baissent pas.
+- **L'allocation de chaque mois** est estimée comme pour les annexes 8 et 10, une fois l'allocation journalière saisie : le mois en cours en haut de la page et sur l'accueil, les suivants avec « Voir l'allocation mois par mois ». Le [calcul](/docs/comprendre/allocation-mensuelle/#le-droit-au-chômage) est différent : ce sont les salaires, et non les heures, qui retirent des jours.
 - **Les heures :** il en faut 507 en annexes 8 et 10, sur douze mois au plus. Celles faites jusqu'à la fin de contrat retenue pour le droit au chômage ne comptent pas.
 - **Le montant :** il faut aussi que l'allocation du régime général ne dépasse pas 20 € brut par jour, ou que le nouveau droit vaille au moins 30 % de plus que ce qu'il reste à toucher. Les deux montants sont affichés, et le [calcul](/docs/comprendre/droit-d-option/) est expliqué dans la documentation.
 - **La date :** le premier jour où ces conditions sont remplies, à partir d'aujourd'hui. Les dates prévues comptent, signées ou non.
@@ -30,7 +31,7 @@ Si vous touchez le chômage du régime général, « Ajouter un droit », puis �
 Le droit d'option fait perdre ce qu'il reste au régime général, sans retour possible. Faites confirmer les montants par France Travail avant de choisir.
 :::
 
-Un droit au chômage n'a pas de date anniversaire, ne compte pas dans l'ancienneté de la clause de rattrapage, et son allocation mensuelle n'est pas estimée. Une fois l'option acceptée, saisissez le nouveau droit d'annexe 8 ou 10 : il devient le droit en cours.
+Un droit au chômage n'a pas de date anniversaire et ne compte pas dans l'ancienneté de la clause de rattrapage. Une fois l'option acceptée, saisissez le nouveau droit d'annexe 8 ou 10 : il devient le droit en cours.
 
 ## Les règles
 

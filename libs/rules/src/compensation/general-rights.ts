@@ -18,7 +18,7 @@ export interface GeneralEnd {
 }
 
 /** Days paid out of those available, once the wages of the same days are taken off. */
-function paidDays(
+export function payableGeneralDays(
   available: number,
   dailyCents: number,
   wages: Wage[],
@@ -57,7 +57,7 @@ export function estimateGeneralEnd(
     const before = Number(first.slice(8)) - 1;
     const available = Math.max(GENERAL_MONTH_DAYS - before, 0);
     const unpaidUntil = (limit: string) =>
-      available - paidDays(available, dailyCents, later, first, limit);
+      available - payableGeneralDays(available, dailyCents, later, first, limit);
 
     // The work that comes after the end of the rights does not postpone it.
     let unpaid = 0;
@@ -103,7 +103,7 @@ export function remainingGeneralDays(
     // Only a whole month pays its 30 days when it has fewer.
     const reached =
       end === last ? GENERAL_MONTH_DAYS : Math.min(Number(end.slice(8)), GENERAL_MONTH_DAYS);
-    left -= paidDays(Math.max(reached - before, 0), dailyCents, wages, first, end);
+    left -= payableGeneralDays(Math.max(reached - before, 0), dailyCents, wages, first, end);
   }
   return Math.max(left, 0);
 }

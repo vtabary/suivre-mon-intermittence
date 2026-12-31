@@ -5,6 +5,7 @@ export * from './allowance/net-allowance.ts';
 export * from './allowance/option.ts';
 export * from './allowance/reference-salary.ts';
 export * from './allowance/waiting.ts';
+export * from './compensation/general-projection.ts';
 export * from './compensation/general-rights.ts';
 export * from './compensation/monthly-benefit.ts';
 export * from './compensation/projection.ts';

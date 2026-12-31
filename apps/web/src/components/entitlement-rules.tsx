@@ -63,7 +63,8 @@ export function EntitlementRules() {
           {GENERAL_MONTH_DAYS} jours, quelle que soit sa longueur. Chaque mois travaillé,{' '}
           {GENERAL_WAGE_SHARE * 100} % de vos salaires bruts sont déduits de l’allocation : les
           jours non versés ne sont pas perdus, ils repoussent la fin. Toutes vos dates comptent,
-          faites ou prévues, signées ou non.
+          faites ou prévues, signées ou non. « Voir l’allocation mois par mois » montre le calcul de
+          chaque mois.
         </Rule>
         <Rule title="Le droit d’option : les conditions">
           Si vous touchez le chômage du régime général, vous pouvez y renoncer pour un droit

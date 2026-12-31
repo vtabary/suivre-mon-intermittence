@@ -45,7 +45,7 @@ Elle est estimée à partir des jours restants et de leur date.
 - Les jours non versés ne sont pas perdus : ils repoussent la fin de droits.
 - Toutes les dates saisies après celle des jours restants comptent, quel que soit leur régime, faites ou prévues, signées ou non.
 
-La même règle donne les jours restants un jour donné : ceux qui ont été saisis, moins les jours versés depuis.
+La même règle donne les jours restants un jour donné : ceux qui ont été saisis, moins les jours versés depuis. Elle donne aussi l'[allocation de chaque mois](/docs/comprendre/allocation-mensuelle/#le-droit-au-chômage).
 
 ## Limites
 

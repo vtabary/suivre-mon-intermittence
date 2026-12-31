@@ -1,4 +1,11 @@
-import { addDays, projectBenefits, type ProjectedMonth, type Projection } from '@smi/rules';
+import {
+  addDays,
+  projectBenefits,
+  type GeneralMonth,
+  type GeneralProjection,
+  type ProjectedMonth,
+  type Projection,
+} from '@smi/rules';
 import { toPaid } from '@/lib/allowance';
 import { nameMonth } from '@/lib/date';
 import { currentEntitlement, entitlementsPath, isGeneral } from '@/lib/entitlements';
@@ -42,11 +49,16 @@ export function projectCurrent({
   );
 }
 
-export const findThisMonth = ({ months }: Projection, today: string) =>
-  months.find(({ month }) => today.startsWith(month));
+export const findThisMonth = (
+  { months }: Projection | GeneralProjection,
+  today: string,
+): ProjectedMonth | GeneralMonth | undefined => months.find(({ month }) => today.startsWith(month));
 
 /** For example "Estimation pour décembre : 16 jours indemnisés, 850,00 € net." */
-export function describeThisMonth(projection: Projection, today: string): string | undefined {
+export function describeThisMonth(
+  projection: Projection | GeneralProjection,
+  today: string,
+): string | undefined {
   const month = findThisMonth(projection, today);
   if (!month) return undefined;
   const amount =
@@ -54,7 +66,7 @@ export function describeThisMonth(projection: Projection, today: string): string
   return `Estimation pour ${nameMonth(month.month)} : ${amount}.`;
 }
 
-const describePaid = ({ paidDays, netCents }: ProjectedMonth) =>
+const describePaid = ({ paidDays, netCents }: ProjectedMonth | GeneralMonth) =>
   `${plural(paidDays, 'jour indemnisé', 'jours indemnisés')}, ${formatCents(netCents)} net`;
 
 /** Tells which days could not be withheld by the end of the rights. Undefined without any. */

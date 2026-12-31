@@ -3,6 +3,7 @@ import { Hint } from '@/components/hint';
 import { titleClass } from '@/components/home-sections';
 import { nameMonth } from '@/lib/date';
 import { currentEntitlement, entitlementsPath, isGeneral } from '@/lib/entitlements';
+import { projectGeneral } from '@/lib/general-end';
 import { formatCents } from '@/lib/number';
 import { plural } from '@/lib/payments';
 import { findThisMonth, homeProjectionPath, projectCurrent } from '@/lib/projection';
@@ -12,7 +13,8 @@ import type { ProgressData } from '@/lib/use-progress';
 export function MonthAllowanceSection({ data }: { data: ProgressData }) {
   const { latest, today } = data;
   const current = latest && currentEntitlement([latest], today);
-  const projection = projectCurrent(data);
+  const isGeneralRights = current !== undefined && isGeneral(current);
+  const projection = isGeneralRights ? projectGeneral(data) : projectCurrent(data);
   const month = projection && findThisMonth(projection, today);
   return (
     <section
@@ -45,7 +47,10 @@ export function MonthAllowanceSection({ data }: { data: ProgressData }) {
           <div className="grid gap-1">
             <Hint>
               Selon votre droit en cours et toutes vos dates du mois, faites et prévues, signées ou
-              non. Le travail, les absences et les salaires réduisent les jours indemnisés.
+              non.{' '}
+              {isGeneralRights
+                ? 'Les salaires réduisent les jours indemnisés, qui restent dus plus tard.'
+                : 'Le travail, les absences et les salaires réduisent les jours indemnisés.'}
             </Hint>
             <Hint>Net avant impôt sur le revenu.</Hint>
           </div>
@@ -63,15 +68,13 @@ export function MonthAllowanceSection({ data }: { data: ProgressData }) {
         <p className="text-sm text-muted-foreground">
           Aucun droit en cours : il n’y a pas d’allocation à estimer.
         </p>
-      ) : isGeneral(current) ? (
-        <p className="text-sm text-muted-foreground">
-          Votre droit en cours relève du régime général : l’application n’estime que l’allocation
-          des annexes 8 et 10.
-        </p>
       ) : projection ? (
-        // The contract that opened them ends on the last day of the month.
+        // Rights of the general scheme stay the current ones once no day is left. Otherwise, the
+        // contract that opened them ends on the last day of the month.
         <p className="text-sm text-muted-foreground">
-          Aucune allocation ce mois-ci : votre droit commence le mois prochain.
+          {isGeneralRights && current.contractEndDate < today.slice(0, 7)
+            ? 'Aucune allocation ce mois-ci : il ne reste plus de jours à verser selon vos dates.'
+            : 'Aucune allocation ce mois-ci : votre droit commence le mois prochain.'}
         </p>
       ) : (
         <>
