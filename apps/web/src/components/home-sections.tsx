@@ -1,121 +1,26 @@
 import type { Progress } from '@smi/rules';
-import type { Contract, Employer } from '@smi/schemas';
+import type { Employer } from '@smi/schemas';
 import { cn } from 'cn';
 import { Link } from 'react-router';
 import { PendingBadge } from '@/components/contract-badges';
 import { Hint } from '@/components/hint';
 import { Badge } from '@/components/ui/badge';
 import { calendarPath } from '@/lib/calendar';
-import { filterParams } from '@/lib/contract-filter';
 import { contractsPath, summarizeWork } from '@/lib/contracts';
-import { formatPeriod } from '@/lib/date';
-import { currentEntitlement, entitlementsPath } from '@/lib/entitlements';
-import { describeLate, listUpcoming, shortenPeriod } from '@/lib/home';
-import { paymentsPath, plural } from '@/lib/payments';
+import { listUpcoming, shortenPeriod } from '@/lib/home';
 import { forecastAnnexe, formatHours, type AnnexeForecast } from '@/lib/progress';
 import type { ProgressData } from '@/lib/use-progress';
 
 export const titleClass = 'text-[1.375rem] leading-tight font-bold';
 export const linkFocusClass = 'outline-none focus-visible:ring-[3px] focus-visible:ring-ring';
 
-interface ContractsProps {
+export interface ContractsProps {
   data: ProgressData;
   employers: Employer[];
 }
 
-/** What waits for the person: rights to enter, payments to claim, contracts to sign. */
-export function TodoSection({ data: { contracts, latest, today }, employers }: ContractsProps) {
-  const late = describeLate(contracts, today);
-  const pending = contracts.filter(({ status }) => status === 'pending');
-  const hasRights = latest !== undefined && currentEntitlement([latest], today) !== undefined;
-  const isEmpty = hasRights && !late && pending.length === 0;
-  return (
-    <section aria-labelledby="todo">
-      <h2 id="todo" className={cn('mb-3', titleClass)}>
-        À faire
-      </h2>
-      {isEmpty ? (
-        <p className="text-sm text-muted-foreground">Rien à faire pour le moment.</p>
-      ) : (
-        <ul className="grid gap-2.5">
-          {!hasRights && (
-            <TodoItem
-              to={entitlementsPath}
-              title={latest ? 'Saisir votre nouveau droit' : 'Saisir votre droit'}
-              detail="Il fixe votre date anniversaire. Rien à saisir pour une première demande."
-              action="Ouvrir"
-              className="bg-secondary text-secondary-foreground"
-            />
-          )}
-          {late && (
-            <TodoItem
-              to={paymentsPath}
-              title={late.title}
-              detail={late.detail}
-              action="Voir"
-              className="bg-danger-soft"
-              actionClassName="text-destructive"
-            />
-          )}
-          {pending.length > 0 && (
-            <TodoItem
-              to={`${contractsPath}?${filterParams.status}=pending`}
-              title={plural(pending.length, 'contrat à signer', 'contrats à signer')}
-              detail={describePending(pending, employers)}
-              action="Ouvrir"
-              className="bg-warning text-warning-foreground"
-            />
-          )}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-/** Names the employers, with the dates when there is a single contract. */
-function describePending(pending: Contract[], employers: Employer[]): string {
-  const names = new Set(pending.map(({ employerId }) => nameOf(employers, employerId)));
-  const [only, ...others] = pending;
-  const dates = only && others.length === 0 ? [formatPeriod(only.startDate, only.endDate)] : [];
-  return [...names, ...dates].join(', ');
-}
-
-const nameOf = (employers: Employer[], id: string) =>
+export const nameOf = (employers: Employer[], id: string) =>
   employers.find((employer) => employer.id === id)?.name ?? 'Employeur inconnu';
-
-interface TodoItemProps {
-  to: string;
-  title: string;
-  detail: string;
-  action: string;
-  className: string;
-  actionClassName?: string;
-}
-
-function TodoItem({ to, title, detail, action, className, actionClassName }: TodoItemProps) {
-  return (
-    <li>
-      <Link
-        to={to}
-        className={cn(
-          'group flex items-center gap-4 rounded-[0.875rem] px-4.5 py-4 text-[0.9375rem]',
-          linkFocusClass,
-          className,
-        )}
-      >
-        <span className="min-w-0 flex-1 break-words">
-          <strong className="block font-semibold">{title}</strong>{' '}
-          <span className="block text-sm">{detail}</span>
-        </span>
-        <span
-          className={cn('font-semibold underline-offset-4 group-hover:underline', actionClassName)}
-        >
-          {action}
-        </span>
-      </Link>
-    </li>
-  );
-}
 
 /** The next contracts, with the dates that they still have. */
 export function UpcomingSection({ data: { contracts, today }, employers }: ContractsProps) {

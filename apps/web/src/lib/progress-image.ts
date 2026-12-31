@@ -1,4 +1,5 @@
 import type { Progress } from '@smi/rules';
+import { generalEndTitle } from '@/lib/general-end';
 import { statusLabels } from '@/lib/contracts';
 import {
   describeElapsed,
@@ -23,6 +24,8 @@ interface ProgressImage {
   elapsed: ElapsedPeriod | undefined;
   /** Of the current rights. Missing without any, or once it is over. */
   anniversary: string | undefined;
+  /** Estimated end of rights of the general scheme. */
+  generalEnd?: string | undefined;
   today: string;
 }
 
@@ -48,6 +51,7 @@ export async function drawProgress({
   progress,
   elapsed,
   anniversary,
+  generalEnd,
   today,
 }: ProgressImage): Promise<Blob> {
   const canvas = document.createElement('canvas');
@@ -133,6 +137,7 @@ export async function drawProgress({
   const dates = [
     `Situation au ${formatDate(today)}`,
     ...(anniversary === undefined ? [] : [`Date anniversaire : ${formatDate(anniversary)}`]),
+    ...(generalEnd === undefined ? [] : [`${generalEndTitle} : ${formatDate(generalEnd)}`]),
   ].join(' · ');
   write(dates, margin, 80, 'muted-foreground');
 

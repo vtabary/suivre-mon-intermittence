@@ -48,6 +48,8 @@ test('shows the hours of the next rights, and their anniversary', async ({ page 
       dailyAllowanceCents: 6000,
       paidLeaveWaitingDays: null,
       salaryWaitingDays: null,
+      remainingDays: null,
+      remainingOn: null,
     }),
     employer,
   ];

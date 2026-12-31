@@ -21,6 +21,8 @@ const rights: Entitlement = {
   dailyAllowanceCents: 14_000,
   paidLeaveWaitingDays: 0,
   salaryWaitingDays: 0,
+  remainingDays: null,
+  remainingOn: null,
 };
 
 const contract = (hours: number, grossCents: number | null): Contract => ({
@@ -137,6 +139,8 @@ describe('monthly projection', () => {
         anniversaryDate: '2026-04-30',
         paidLeaveWaitingDays: 6,
         salaryWaitingDays: 3,
+        remainingDays: null,
+        remainingOn: null,
       },
       periods: [
         {

@@ -63,6 +63,8 @@ describe('toCareer', () => {
           dailyAllowanceCents: null,
           paidLeaveWaitingDays: null,
           salaryWaitingDays: null,
+          remainingDays: null,
+          remainingOn: null,
         },
       ],
       profile: { birthDate: '1985-04-12', alsaceMoselle: false, csgRate: 'standard' },
@@ -78,6 +80,7 @@ describe('toCareer', () => {
       trainings: [{ start: '2026-01-01', end: '2026-01-02', hours: 9 }],
       absences: [{ kind: 'sickness', start: '2026-02-01', end: '2026-02-02' }],
       openings: ['2025-03-15'],
+      generalOpenings: [],
       birthDate: '1985-04-12',
     });
   });

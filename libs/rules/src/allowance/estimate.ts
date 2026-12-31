@@ -91,7 +91,7 @@ export function estimateAllowance(
       start: examination,
       end: anniversaryOf(contractEnd),
     }),
-    isWaitingPeriodSure: career.openings.length === 0,
+    isWaitingPeriodSure: career.openings.length === 0 && !career.generalOpenings?.length,
     isProjected: Number(examination.slice(0, 4)) > LAST_KNOWN_YEAR,
   };
 }

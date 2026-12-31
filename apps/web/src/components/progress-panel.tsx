@@ -9,6 +9,7 @@ import { countDays } from '@smi/schemas';
 import { cn } from 'cn';
 import { DownloadIcon } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { ButtonLink } from '@/components/button-link';
 import { FormError } from '@/components/form';
 import {
@@ -22,6 +23,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { statusLabels } from '@/lib/contracts';
 import { downloadBlob } from '@/lib/download';
+import { anniversaryOfRights, entitlementsPath, isGeneral } from '@/lib/entitlements';
+import { generalEndOf, generalEndTitle } from '@/lib/general-end';
+import { describeOption, optionOf } from '@/lib/option';
 import { plural } from '@/lib/payments';
 import {
   describeElapsed,
@@ -38,14 +42,21 @@ import type { ProgressData } from '@/lib/use-progress';
 export function ProgressPanel({ data }: { data: ProgressData }) {
   const { progress, latest, today } = data;
   const { search, doneHours, plannedHours, pendingHours, missingHours } = progress;
-  const elapsed = elapsedPeriod(latest, today);
+  const elapsed = elapsedPeriod(latest && isGeneral(latest) ? undefined : latest, today);
+  const generalEnd = generalEndOf(data, latest);
   const [hasImageFailed, setHasImageFailed] = useState(false);
   const saveImage = async () => {
     setHasImageFailed(false);
     try {
-      const anniversary = latest?.anniversaryDate;
+      const anniversary = anniversaryOfRights(latest);
       const isOver = anniversary === undefined || anniversary < today;
-      const image = { progress, elapsed, today, anniversary: isOver ? undefined : anniversary };
+      const image = {
+        progress,
+        elapsed,
+        today,
+        anniversary: isOver ? undefined : anniversary,
+        generalEnd: generalEnd?.end,
+      };
       downloadBlob(`progression-${today}.png`, await drawProgress(image));
     } catch {
       setHasImageFailed(true);
@@ -77,7 +88,18 @@ export function ProgressPanel({ data }: { data: ProgressData }) {
           </p>
         )}
       </div>
-      <ProgressGauge progress={progress} elapsed={elapsed} />
+      <div className="grid gap-2.5">
+        <ProgressGauge progress={progress} elapsed={elapsed} />
+        {generalEnd && (
+          <p className={noteClass}>
+            {generalEndTitle} :{' '}
+            <strong className="font-semibold whitespace-nowrap text-white">
+              {formatDate(generalEnd.end)}
+            </strong>
+            , selon vos dates faites et prévues, signées ou non.
+          </p>
+        )}
+      </div>
       <dl
         className={cn(
           'grid gap-x-2 gap-y-4 md:gap-x-4',
@@ -144,7 +166,8 @@ function describeGoal(progress: Progress): string {
 }
 
 /** Tells when the hours are counted, and how many there will be. */
-function Deadline({ data: { progress, latest, today } }: { data: ProgressData }) {
+function Deadline({ data }: { data: ProgressData }) {
+  const { progress, latest, today } = data;
   const { examination, search, requiredHours, plannedHours, pendingHours } = progress;
   const total = `${formatHours(totalHours(progress))} sur ${formatHours(requiredHours)}`;
   const lead =
@@ -152,6 +175,24 @@ function Deadline({ data: { progress, latest, today } }: { data: ProgressData })
       ? `Avec ${nameDates(progress)}, vous serez à ${total}`
       : `Sans nouvelle date, vous resterez à ${total}`;
   const textClass = 'text-pretty text-panel-foreground md:text-[1.0625rem]';
+  if (latest && isGeneral(latest)) {
+    return (
+      <>
+        <p className={textClass}>
+          <strong className="font-semibold text-white">
+            {describeOption(optionOf(data, latest), data).title}
+          </strong>
+        </p>
+        <p className={noteClass}>
+          Vous touchez le chômage du régime général : le droit d’option permet d’y renoncer pour un
+          droit d’annexe 8 ou 10.{' '}
+          <Link className="text-white underline underline-offset-4" to={entitlementsPath}>
+            Voir les conditions
+          </Link>
+        </p>
+      </>
+    );
+  }
   if (latest && examination > latest.anniversaryDate && latest.anniversaryDate >= today) {
     const left = countDays(today, latest.anniversaryDate) - 1;
     const when = left === 0 ? 'aujourd’hui' : `dans ${plural(left, 'jour', 'jours')}`;

@@ -1,9 +1,13 @@
 import { CATCH_UP_OPENINGS, countOpenings } from '@smi/rules';
 import type { Entitlement } from '@smi/schemas';
 import { AddressedItem, AddressedList } from '@/components/addressed-list';
-import { shortAnnexeLabels } from '@/lib/contracts';
 import { formatPeriod } from '@/lib/date';
-import { entitlementsPath, nameEntitlement } from '@/lib/entitlements';
+import {
+  entitlementsPath,
+  isGeneral,
+  nameEntitlement,
+  shortRightsLabels,
+} from '@/lib/entitlements';
 import { formatCents } from '@/lib/number';
 import { plural } from '@/lib/payments';
 
@@ -22,7 +26,7 @@ export function EntitlementList({ entitlements, current }: EntitlementListProps)
       addLabel="Ajouter un droit"
       addPath={`${entitlementsPath}/nouveau`}
       emptyText="Aucun droit précédent."
-      notes={<p>{describeSeniority(entitlements)}</p>}
+      notes={<p>{describeSeniority(entitlements.filter((one) => !isGeneral(one)))}</p>}
     >
       {entitlements
         .filter((entitlement) => entitlement !== current)
@@ -41,15 +45,18 @@ export function EntitlementList({ entitlements, current }: EntitlementListProps)
 
 const describe = ({ annexe, dailyAllowanceCents }: Entitlement) =>
   dailyAllowanceCents === null
-    ? shortAnnexeLabels[annexe]
-    : `${shortAnnexeLabels[annexe]}, ${formatCents(dailyAllowanceCents)} brut par jour`;
+    ? shortRightsLabels[annexe]
+    : `${shortRightsLabels[annexe]}, ${formatCents(dailyAllowanceCents)} brut par jour`;
 
-/** Tells how far the seniority required by the catch-up clause is, and so what is worth entering. */
+/**
+ * Tells how far the seniority required by the catch-up clause is, and so what is worth entering.
+ * Only the rights of annexes 8 and 10 count.
+ */
 function describeSeniority(entitlements: Entitlement[]): string {
   const [latest] = entitlements;
   const required = String(CATCH_UP_OPENINGS);
   if (!latest) {
-    return `Les droits des dix dernières années sont utiles aussi : ${required} ouvertures donnent l’ancienneté exigée par la clause de rattrapage.`;
+    return `Les droits d’annexe 8 ou 10 des dix dernières années sont utiles aussi : ${required} ouvertures donnent l’ancienneté exigée par la clause de rattrapage.`;
   }
   const count = countOpenings(
     entitlements.map(({ contractEndDate }) => contractEndDate),

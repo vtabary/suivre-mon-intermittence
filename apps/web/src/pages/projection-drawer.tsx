@@ -31,8 +31,8 @@ export function ProjectionDrawer({ parent }: { parent: string }) {
             <Detail projection={projection} entitlement={data.latest} today={data.today} />
           ) : (
             <p>
-              Saisissez votre droit en cours, avec son allocation journalière, pour estimer chaque
-              mois.
+              Saisissez votre droit en cours en annexe 8 ou 10, avec son allocation journalière,
+              pour estimer chaque mois.
             </p>
           )
         ) : error ? (

@@ -5,6 +5,9 @@ import {
   EXTENSION_DAYS,
   EXTENSION_HOURS,
   INCOME_CEILING_SHARE,
+  OPTION_GAIN,
+  OPTION_LOW_ALLOWANCE_CENTS,
+  OPTION_RIGHTS_DAYS,
   PAID_LEAVE,
   REFERENCE_PERIOD_DAYS,
   REQUIRED_HOURS,
@@ -52,6 +55,17 @@ export function EntitlementRules() {
           indemnisé six mois au plus, le temps de compléter vos heures. Il faut aussi{' '}
           {CATCH_UP_OPENINGS} droits ouverts, ou 2&nbsp;535&nbsp;h, en dix ans. Les formations y
           comptent pour {trainingCap(CATCH_UP_HOURS)} h au plus, enseignement compris.
+        </Rule>
+        <Rule title="Le droit d’option">
+          Si vous touchez le chômage du régime général, vous pouvez y renoncer pour un droit
+          d’annexe 8 ou 10. Il faut {REQUIRED_HOURS} h en annexes 8 et 10, sur douze mois au plus et
+          après la fin de contrat de votre droit au chômage. Il faut aussi que votre allocation ne
+          dépasse pas {OPTION_LOW_ALLOWANCE_CENTS / 100} € brut par jour, ou que le nouveau droit
+          vaille au moins {Math.round((OPTION_GAIN - 1) * 100)} % de plus que ce qu’il vous reste à
+          toucher. Le nouveau droit est compté sur {OPTION_RIGHTS_DAYS} jours, moins l’attente et
+          les franchises. La demande se fait au plus tôt le lendemain de la fin du contrat qui
+          remplit ces conditions. Le choix est définitif : le reste de votre droit au chômage est
+          perdu.
         </Rule>
         <Rule title="Le délai d’attente et les franchises">
           Ce sont des jours non indemnisés au début du droit : {WAITING_PERIOD_DAYS} jours d’attente

@@ -300,7 +300,7 @@ export const creditedPeriod = sqliteTable(
   (table) => [index('credited_period_user_id_index').on(table.userId)],
 );
 
-/** Rights opened in annexe 8 or 10, as notified by France Travail. */
+/** Rights opened in annexe 8 or 10, or in the general scheme, as notified by France Travail. */
 export const entitlement = sqliteTable(
   'entitlement',
   {
@@ -308,7 +308,7 @@ export const entitlement = sqliteTable(
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    annexe: text('annexe', { enum: ['8', '10'] }).notNull(),
+    annexe: text('annexe', { enum: ['8', '10', 'general'] }).notNull(),
     /** Civil date: end of the contract that opened the rights. */
     contractEndDate: text('contract_end_date').notNull(),
     /** Civil date: last day of the rights. */
@@ -318,6 +318,10 @@ export const entitlement = sqliteTable(
     /** Days without allowance ("franchises"), as notified. Null while they are unknown. */
     paidLeaveWaitingDays: integer('paid_leave_waiting_days'),
     salaryWaitingDays: integer('salary_waiting_days'),
+    /** Days of allowance left, in the general scheme only. */
+    remainingDays: integer('remaining_days'),
+    /** Civil date: day at the end of which they were left. */
+    remainingOn: text('remaining_on'),
   },
   // The end of a contract only opens rights once.
   (table) => [

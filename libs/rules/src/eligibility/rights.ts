@@ -27,6 +27,11 @@ export interface Career extends OtherHours {
   contracts: DateRange[];
   /** End of the contract that opened each of the rights already obtained in annexes 8 and 10. */
   openings: string[];
+  /**
+   * The same for the rights obtained in the general scheme. The hours that they used cannot be used
+   * again either, but they do not count as rights of annexes 8 and 10.
+   */
+  generalOpenings?: string[];
 }
 
 export interface RightsSearch {
@@ -101,10 +106,15 @@ export function qualifiedAbsences(
 function prepare(career: Career, examination: string) {
   const { contracts } = career;
   const opening = lastOpening(career.openings, examination);
+  const general = lastOpening(career.generalOpenings ?? [], examination);
+  const used = [opening, general].filter((day) => day !== undefined).sort();
+  const last = used.at(-1);
   const qualified = qualifiedAbsences(career, examination);
   return {
     opening,
-    earliest: opening === undefined ? undefined : addDays(opening, 1),
+    earliest: last === undefined ? undefined : addDays(last, 1),
+    // Only the rights that follow others in annexes 8 and 10 can be opened over a longer period.
+    canLengthen: opening !== undefined && last === opening,
     neutralized: neutralizedDays(qualified, contracts),
     count: (period: Period, requiredHours: number) =>
       countHours(career.works, period, { ...career, absences: qualified }, requiredHours),
@@ -114,13 +124,14 @@ function prepare(career: Career, examination: string) {
 /**
  * Looks for the hours that open rights on the day of an examination, from the end of the last
  * contract, then of each one before, within twelve months. After previous rights, the period
- * goes back to them at most, 30 days at a time (Unédic circular 2018-04, sheet 1, 2.4.3).
+ * goes back to them at most, 30 days at a time (Unédic circular 2018-04, sheet 1, 2.4.3). After rights
+ * of the general scheme, it goes back to them at most too, but always lasts twelve months at most.
  *
  * When no search succeeds, returns the one over 365 days from the last contract. Returns null when
  * no contract can open rights.
  */
 export function findRights(examination: string, career: Career): RightsSearch | null {
-  const { earliest, neutralized, count } = prepare(career, examination);
+  const { earliest, canLengthen, neutralized, count } = prepare(career, examination);
   const oldest = addYears(examination, -1);
   const contractEnds = [...new Set(career.contracts.map(({ end }) => end))]
     .filter((end) => end < examination && end >= oldest && end >= (earliest ?? ''))
@@ -137,7 +148,7 @@ export function findRights(examination: string, career: Career): RightsSearch | 
       const search = { contractEnd, period, requiredHours, count: counted, isMet };
       if (isMet) return search;
       shortfall ??= search;
-      if (earliest === undefined || period.start <= earliest) break;
+      if (!canLengthen || earliest === undefined || period.start <= earliest) break;
       period = lengthen(period, EXTENSION_DAYS, earliest);
       requiredHours += EXTENSION_HOURS;
     }

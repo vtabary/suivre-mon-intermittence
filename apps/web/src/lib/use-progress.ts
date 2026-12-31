@@ -5,7 +5,7 @@ import { toPaid } from '@/lib/allowance';
 import { contractsQuery } from '@/lib/contracts';
 import { creditedPeriodsQuery } from '@/lib/credited-periods';
 import { today } from '@/lib/date';
-import { entitlementsQuery } from '@/lib/entitlements';
+import { anniversaryOfRights, entitlementsQuery } from '@/lib/entitlements';
 import { profileQuery } from '@/lib/profile';
 import { toCareer } from '@/lib/progress';
 
@@ -28,7 +28,7 @@ export function useProgress() {
   const career = toCareer({ contracts: contracts.data, ...others });
   /** Rights that the next ones will replace. */
   const latest = entitlements.data[0];
-  const anniversary = latest?.anniversaryDate ?? null;
+  const anniversary = anniversaryOfRights(latest) ?? null;
   const progress = trackProgress(now, career, anniversary);
   const allowance = estimateAllowance(progress, career, toPaid(contracts.data), profile.data);
   /** Same count with other contracts, to know what a change would bring. */

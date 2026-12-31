@@ -75,7 +75,7 @@ libs/
 | `work_entry` | contrat, date, base (journée, annexe 10 seulement ; heures), nombre d'heures (obligatoire sauf pour un cachet au forfait de 12 h), répétition oui / non, brut avant abattement |
 | `payslip` | contrat, mois de paiement, brut, net imposable, prélèvement à la source |
 | `credited_period` | nature (maladie entre deux contrats ou pendant un contrat, maternité, adoption, accident du travail, ALD, formation), premier et dernier jour, heures (formation seulement) |
-| `entitlement` | annexe, fin de contrat retenue (unique dans un même compte), date anniversaire, allocation journalière et franchises notifiées ; plusieurs lignes forment l'historique |
+| `entitlement` | annexe 8 / 10 / régime général, fin de contrat retenue (unique dans un même compte), date anniversaire, allocation journalière et franchises notifiées, jours restants et leur date (régime général seulement) ; plusieurs lignes forment l'historique |
 | `benefit_payment` | mois, jours, brut, net imposable |
 | `tax_household`, `other_income`, `professional_expense` | par année fiscale |
 
@@ -175,6 +175,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 24. [x] **Allocation journalière** : paramètres datés, salaire de référence, A / B / C, plancher, plafond, brut et net. *Fini quand* les exemples 6 et 7 passent.
 25. [x] **Franchises et délai** : franchises notifiées ajoutées à `entitlement`, congés payés, salaires, 7 jours d'attente. *Fini quand* les exemples 10 et 11 passent.
 26. [x] **Projection mensuelle** : jours indemnisables, seuil, plafond de cumul. *Fini quand* l'exemple 12 passe.
+26 bis. [x] **Droit d'option** : droit au chômage du régime général (annexe `general`, jours restants à une date, fin de droits estimée selon les salaires, rappel quand les jours restants datent de plus d'un mois), premier jour où demander le droit d'option. 507 h depuis la fin de contrat du droit au chômage, et une allocation de 20 € au plus ou un nouveau droit supérieur d'au moins 30 % au reste à toucher. Source : [France Travail](https://www.francetravail.fr/spectacle/spectacle--intermittents/spectacle-droit-d-option.html).
 27. [ ] **Simulation** : « et si j'ajoute ces cachets ? », sans modifier les données réelles.
 
 **F. Impôts**
@@ -225,7 +226,6 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Estimer et afficher le coût employeur estimé après saisie du brut, ainsi que le net
 - Ajouter des écrans de configuration lors du premier accès (identifiants bdd, smtp, compte administrateur)
 - Ajouter la possibilité de créer une absence ou une formation depuis le calendrier au même titre qu'un contrat
-- Ajouter la possibilité d'indiquer qu'il n'y a pas d'intermittence avant, et qu'on est au chomage, pour permettre une aide à la décision sur la date de demande d'intermittence
 - Ajouter un champ facultatif "Spectacle et rôle" au contrat pour limiter la saisie
 - Ajouter un champ facultatif "adresse" pour afficher une carte avec les lieux où on a joué
 - Exporter les dates saisies dans un fichier calendrier interpretable par les logiciels. Activer le libellé de la date et du lieu ou non pour limiter le partage d'infos

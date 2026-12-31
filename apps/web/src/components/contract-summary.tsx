@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { hoursOf } from '@/lib/contract-draft';
 import { summarizeWork } from '@/lib/contracts';
 import { formatPeriod } from '@/lib/date';
+import { anniversaryOfRights } from '@/lib/entitlements';
 import { formatCents } from '@/lib/number';
 import { plural } from '@/lib/payments';
 import { formatDate, formatHours, totalHours } from '@/lib/progress';
@@ -123,7 +124,7 @@ function explainOutcome(
       );
     }
   }
-  const anniversary = latest?.anniversaryDate;
+  const anniversary = anniversaryOfRights(latest);
   const isAhead = anniversary !== undefined && anniversary >= today;
   if (isAhead && after.examination > before.examination) {
     lines.push(

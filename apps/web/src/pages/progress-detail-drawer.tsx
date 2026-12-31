@@ -26,7 +26,7 @@ export function ProgressDetailDrawer() {
           data.progress.search ? (
             <Detail
               search={data.progress.search}
-              openings={data.career.openings}
+              openings={[...data.career.openings, ...(data.career.generalOpenings ?? [])]}
               isAgeKnown={data.career.birthDate !== null}
             />
           ) : (

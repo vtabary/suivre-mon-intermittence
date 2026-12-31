@@ -18,7 +18,12 @@ import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
 import { today } from '@/lib/date';
 import { employersPath, employersQuery } from '@/lib/employers';
-import { currentEntitlement, entitlementsPath, entitlementsQuery } from '@/lib/entitlements';
+import {
+  currentEntitlement,
+  entitlementsPath,
+  entitlementsQuery,
+  isGeneral,
+} from '@/lib/entitlements';
 import { installPath, useInstallOffer } from '@/lib/install';
 import { adminPath } from '@/lib/legal-notice';
 import { plural } from '@/lib/payments';
@@ -64,7 +69,10 @@ export function MenuPage() {
             to={entitlementsPath}
             icon={ShieldCheckIcon}
             label="Droits et absences"
-            detail={current && `Jusqu’au ${formatDate(current.anniversaryDate)}`}
+            detail={
+              current &&
+              `Jusqu’au ${formatDate(current.anniversaryDate)}${isGeneral(current) ? ' au plus tôt' : ''}`
+            }
           />
           <MenuItem
             to={employersPath}

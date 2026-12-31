@@ -4,13 +4,14 @@ import { CreditedPeriodList } from '@/components/credited-period-list';
 import { EntitlementList } from '@/components/entitlement-list';
 import { CurrentEntitlementPanel, MissingEntitlementPanel } from '@/components/entitlement-panel';
 import { EntitlementRules } from '@/components/entitlement-rules';
+import { GeneralEntitlementPanel } from '@/components/general-entitlement-panel';
 import { FormError } from '@/components/form';
 import { Loading } from '@/layout/loading';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
 import { creditedPeriodsQuery } from '@/lib/credited-periods';
 import { today } from '@/lib/date';
-import { currentEntitlement, entitlementsQuery } from '@/lib/entitlements';
+import { currentEntitlement, entitlementsQuery, isGeneral } from '@/lib/entitlements';
 import { projectCurrent } from '@/lib/projection';
 import { useProgress } from '@/lib/use-progress';
 
@@ -29,7 +30,9 @@ export function EntitlementsPage() {
         !error && <Loading />
       ) : (
         <div className="grid gap-6.5">
-          {current ? (
+          {current && isGeneral(current) ? (
+            <GeneralEntitlementPanel entitlement={current} data={progressData} />
+          ) : current ? (
             <CurrentEntitlementPanel
               entitlement={current}
               today={now}

@@ -132,6 +132,8 @@ describe('account deletion', () => {
       dailyAllowanceCents: null,
       paidLeaveWaitingDays: null,
       salaryWaitingDays: null,
+      remainingDays: null,
+      remainingOn: null,
     });
   }
 

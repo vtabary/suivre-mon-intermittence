@@ -267,12 +267,14 @@ export const entitlement = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    annexe: text('annexe', { enum: ['8', '10'] }).notNull(),
+    annexe: text('annexe', { enum: ['8', '10', 'general'] }).notNull(),
     contractEndDate: text('contract_end_date').notNull(),
     anniversaryDate: text('anniversary_date').notNull(),
     dailyAllowanceCents: integer('daily_allowance_cents'),
     paidLeaveWaitingDays: integer('paid_leave_waiting_days'),
     salaryWaitingDays: integer('salary_waiting_days'),
+    remainingDays: integer('remaining_days'),
+    remainingOn: text('remaining_on'),
   },
   (table) => [
     uniqueIndex('entitlement_user_contract_end_unique').on(table.userId, table.contractEndDate),

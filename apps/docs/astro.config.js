@@ -79,6 +79,7 @@ export default defineConfig({
             'comprendre/calcul-des-heures',
             'comprendre/calcul-de-l-allocation',
             'comprendre/allocation-mensuelle',
+            'comprendre/droit-d-option',
           ],
         },
       ],

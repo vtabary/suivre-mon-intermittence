@@ -50,6 +50,20 @@
       "when": 1798730791356,
       "tag": "0006_waiting_days",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798734833151,
+      "tag": "0007_remaining_days",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798736233316,
+      "tag": "0008_remaining_on",
+      "breakpoints": true
     }
   ]
 }

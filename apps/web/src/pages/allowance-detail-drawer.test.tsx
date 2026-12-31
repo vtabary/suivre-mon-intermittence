@@ -143,6 +143,8 @@ describe('allowance', () => {
       dailyAllowanceCents: null,
       paidLeaveWaitingDays: null,
       salaryWaitingDays: null,
+      remainingDays: null,
+      remainingOn: null,
     } as const;
     show({ contracts: [contract(20, 8, 10_000)], entitlements: [rights] });
     expect(section()).toMatch(/7\sjours d’attente au plus\./);

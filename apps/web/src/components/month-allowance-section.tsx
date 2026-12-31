@@ -2,7 +2,7 @@ import { ButtonLink } from '@/components/button-link';
 import { Hint } from '@/components/hint';
 import { titleClass } from '@/components/home-sections';
 import { nameMonth } from '@/lib/date';
-import { currentEntitlement, entitlementsPath } from '@/lib/entitlements';
+import { currentEntitlement, entitlementsPath, isGeneral } from '@/lib/entitlements';
 import { formatCents } from '@/lib/number';
 import { plural } from '@/lib/payments';
 import { findThisMonth, homeProjectionPath, projectCurrent } from '@/lib/projection';
@@ -62,6 +62,11 @@ export function MonthAllowanceSection({ data }: { data: ProgressData }) {
         // What there is to do already offers to enter them.
         <p className="text-sm text-muted-foreground">
           Aucun droit en cours : il n’y a pas d’allocation à estimer.
+        </p>
+      ) : isGeneral(current) ? (
+        <p className="text-sm text-muted-foreground">
+          Votre droit en cours relève du régime général : l’application n’estime que l’allocation
+          des annexes 8 et 10.
         </p>
       ) : projection ? (
         // The contract that opened them ends on the last day of the month.

@@ -31,7 +31,7 @@ import { contractsQuery, summarizeWork } from '@/lib/contracts';
 import { creditedPeriodsQuery } from '@/lib/credited-periods';
 import { formatMonth, today } from '@/lib/date';
 import { employersQuery } from '@/lib/employers';
-import { entitlementsQuery } from '@/lib/entitlements';
+import { anniversaryOfRights, entitlementsQuery } from '@/lib/entitlements';
 import { useWideScreen } from '@/lib/media';
 import { describeGross, listEntries, sumUp, type ContractEntry } from '@/lib/payments';
 
@@ -51,7 +51,7 @@ export function CalendarPage() {
             contracts={contracts.data}
             employers={employers.data}
             periods={periods.data}
-            anniversary={entitlements.data[0]?.anniversaryDate}
+            anniversary={anniversaryOfRights(entitlements.data[0])}
           />
         ) : (
           !error && <Loading />

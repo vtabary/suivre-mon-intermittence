@@ -1,7 +1,7 @@
 import { addDays, projectBenefits, type ProjectedMonth, type Projection } from '@smi/rules';
 import { toPaid } from '@/lib/allowance';
 import { nameMonth } from '@/lib/date';
-import { currentEntitlement, entitlementsPath } from '@/lib/entitlements';
+import { currentEntitlement, entitlementsPath, isGeneral } from '@/lib/entitlements';
 import { formatCents } from '@/lib/number';
 import { plural } from '@/lib/payments';
 import type { ProgressData } from '@/lib/use-progress';
@@ -14,7 +14,10 @@ export const homeProjectionPath = '/mensualites';
 
 type ProjectionData = Pick<ProgressData, 'latest' | 'contracts' | 'career' | 'profile' | 'today'>;
 
-/** Projects the rights that run. Undefined without any, or without their daily allowance. */
+/**
+ * Projects the rights that run in annexe 8 or 10. Undefined without any, or without their daily
+ * allowance.
+ */
 export function projectCurrent({
   latest,
   contracts,
@@ -23,7 +26,7 @@ export function projectCurrent({
   today,
 }: ProjectionData): Projection | undefined {
   const current = latest && currentEntitlement([latest], today);
-  if (!current || current.dailyAllowanceCents === null) return undefined;
+  if (!current || isGeneral(current) || current.dailyAllowanceCents === null) return undefined;
   return projectBenefits(
     {
       annexe: current.annexe === '8' ? 8 : 10,

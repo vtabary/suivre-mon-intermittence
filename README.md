@@ -24,6 +24,7 @@ Elle permet de :
 - compter ses heures faites, prévues et manquantes sur les 507 exigées, avec le détail du calcul et l'annexe (8 ou 10) du prochain droit ;
 - estimer l'allocation journalière de ce droit, brute et nette, et les jours non indemnisés à son début (délai d'attente et franchises) ;
 - estimer ce que verse chaque mois du droit en cours, selon ses dates et ses salaires ;
+- savoir à partir de quand demander le droit d'option, quand on touche le chômage du régime général ;
 - saisir ses contrats, un par un ou en important un tableau, ses employeurs, ses absences, ses formations et ses droits ;
 - suivre les paiements et ce que chaque employeur doit encore ;
 - voir ses dates dans un calendrier et exporter celles des contrats affichés dans la liste ;
@@ -306,6 +307,7 @@ Sources : [guide France Travail](https://www.francetravail.fr/files/live/sites/P
 - `referenceSalary` additionne les bruts de la période, contrat par contrat sous le plafond des cotisations, puis retire de la moyenne les jours de maternité, d'adoption et d'affection de longue durée hors contrat. Il compte aussi les dates sans brut.
 - `dailyAllowance` calcule les parties A, B et C, le plancher et le plafond. Les fractions de centime sont ignorées, comme dans le guide de France Travail (exemples 6 et 7), alors que l'Unédic les arrondit.
 - `pensionContribution` et `deductions` passent au brut puis au net.
+- `findOption` cherche le premier jour où un droit du régime général peut être abandonné pour un droit d'annexe 8 ou 10 : aujourd'hui, ou le lendemain d'une fin de contrat prévue. Il vérifie les heures avec `findRights`, puis le montant. `apps/web/src/lib/option.ts` rédige le résultat. Ces droits sont enregistrés dans la même table, avec l'annexe `general` et `remainingDays`, compté à la date `remainingOn` : `generalRightsEnd` en déduit la fin de droits au plus tôt, et `estimateGeneralEnd` celle qui tient compte des salaires saisis depuis ; `Career.generalOpenings` empêche de réutiliser leurs heures.
 - `estimateWaiting` compte les jours de franchise congés payés et salaires, et les répartit par mois (exemples 10 et 11 du guide, exemple 24 de la circulaire Unédic). Les jours travaillés sont estimés à partir des dates et des heures saisies. Les franchises notifiées, elles, sont enregistrées avec le droit (`paidLeaveWaitingDays` et `salaryWaitingDays`) et servent à la projection mensuelle.
 
 `projectBenefits`, dans `libs/rules/src/compensation`, estime chaque mois du droit en cours. `apps/web/src/lib/projection.ts` lui transmet le droit saisi, les contrats de tous les régimes et les absences.

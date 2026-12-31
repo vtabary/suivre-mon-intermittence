@@ -34,13 +34,18 @@ interface CareerData {
 
 /** Gives the rules what was entered. The contracts of the general scheme do not count. */
 export function toCareer({ contracts, periods, entitlements, profile }: CareerData): Career {
+  const openingsOf = (isKept: (annexe: Entitlement['annexe']) => boolean) =>
+    entitlements
+      .filter(({ annexe }) => isKept(annexe))
+      .map(({ contractEndDate }) => contractEndDate);
   const career: Required<Career> = {
     works: [],
     contracts: [],
     teaching: [],
     trainings: [],
     absences: [],
-    openings: entitlements.map(({ contractEndDate }) => contractEndDate),
+    openings: openingsOf((annexe) => annexe !== 'general'),
+    generalOpenings: openingsOf((annexe) => annexe === 'general'),
     birthDate: profile.birthDate,
   };
 

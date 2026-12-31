@@ -11,6 +11,8 @@ const columns = ({ entitlement }: Tables) => ({
   dailyAllowanceCents: entitlement.dailyAllowanceCents,
   paidLeaveWaitingDays: entitlement.paidLeaveWaitingDays,
   salaryWaitingDays: entitlement.salaryWaitingDays,
+  remainingDays: entitlement.remainingDays,
+  remainingOn: entitlement.remainingOn,
 });
 
 const isOwn = ({ entitlement }: Tables, userId: string, id: string) =>

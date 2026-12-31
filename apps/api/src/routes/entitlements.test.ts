@@ -10,6 +10,8 @@ const first = {
   dailyAllowanceCents: 5243,
   paidLeaveWaitingDays: 18,
   salaryWaitingDays: 0,
+  remainingDays: null,
+  remainingOn: null,
 };
 const second = {
   annexe: '8',
@@ -18,6 +20,8 @@ const second = {
   dailyAllowanceCents: null,
   paidLeaveWaitingDays: null,
   salaryWaitingDays: null,
+  remainingDays: null,
+  remainingOn: null,
 };
 let server: TestServer;
 let administrator: TestBrowser;
@@ -46,6 +50,12 @@ describe('entitlements', () => {
     const newer = await create(administrator, second);
     expect(older).toEqual({ id: older.id, ...first });
     expect(await list(administrator)).toEqual([newer, older]);
+  });
+
+  it('keep the days left in the general scheme', async () => {
+    const general = { ...second, annexe: 'general', remainingDays: 120, remainingOn: '2026-12-31' };
+    const created = await create(administrator, general);
+    expect(await list(administrator)).toEqual([{ id: created.id, ...general }]);
   });
 
   it('are changed, then deleted', async () => {

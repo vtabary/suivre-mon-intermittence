@@ -1,10 +1,8 @@
-import { anniversaryOf } from '@smi/rules';
+import { GENERAL_MONTH_DAYS } from '@smi/rules';
 import {
   contractDateMax,
   contractDateMin,
-  entitlementRequestSchema,
   paidLeaveWaitingMaxDays,
-  salaryWaitingMaxDays,
   type Entitlement,
   type EntitlementRequest,
 } from '@smi/schemas';
@@ -17,55 +15,22 @@ import { Hint } from '@/components/hint';
 import type { Close } from '@/components/form-drawer';
 import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/api';
-import { annexeLabels } from '@/lib/contracts';
 import { formatPeriod, today } from '@/lib/date';
-import { createEntitlement, entitlementsQuery, updateEntitlement } from '@/lib/entitlements';
-import { formatDecimal, parseDecimal } from '@/lib/number';
-
-/** Rights as they are typed. */
-interface EntitlementDraft {
-  /** Empty until it is chosen. */
-  annexe: string;
-  contractEndDate: string;
-  anniversaryDate: string;
-  allowance: string;
-  paidLeave: string;
-  salary: string;
-}
-
-const emptyDraft: EntitlementDraft = {
-  annexe: '',
-  contractEndDate: '',
-  anniversaryDate: '',
-  allowance: '',
-  paidLeave: '',
-  salary: '',
-};
-
-const toDraft = ({
-  dailyAllowanceCents,
-  paidLeaveWaitingDays,
-  salaryWaitingDays,
-  ...entitlement
-}: Entitlement): EntitlementDraft => ({
-  ...entitlement,
-  allowance: dailyAllowanceCents === null ? '' : formatDecimal(dailyAllowanceCents / 100),
-  paidLeave: paidLeaveWaitingDays?.toString() ?? '',
-  salary: salaryWaitingDays?.toString() ?? '',
-});
-
-/** Reads an optional number. What is not one is refused afterwards. */
-const readNumber = (text: string) => (text.trim() === '' ? null : parseDecimal(text));
-
-const problems: Partial<Record<PropertyKey, string>> = {
-  dailyAllowanceCents: 'L’allocation journalière n’est pas valable. Écrivez par exemple 52,43.',
-  anniversaryDate: 'La date anniversaire doit suivre la fin de contrat.',
-  paidLeaveWaitingDays: `La franchise congés payés est un nombre entier de jours, ${String(paidLeaveWaitingMaxDays)} au plus.`,
-  salaryWaitingDays: `La franchise salaires est un nombre entier de jours, ${String(salaryWaitingMaxDays)} au plus.`,
-};
-
-const usualAnniversary = (contractEndDate: string) =>
-  contractEndDate === '' ? '' : anniversaryOf(contractEndDate);
+import {
+  emptyDraft,
+  problems,
+  readDraft,
+  readGeneralEnd,
+  toDraft,
+  usualAnniversary,
+  type EntitlementDraft,
+} from '@/lib/entitlement-draft';
+import {
+  createEntitlement,
+  entitlementsQuery,
+  rightsLabels,
+  updateEntitlement,
+} from '@/lib/entitlements';
 
 interface EntitlementFormProps {
   /** Rights to change. Without them, the form adds some. */
@@ -80,6 +45,7 @@ export function EntitlementForm({ entitlement, onClose }: EntitlementFormProps) 
   const [hasOwnAnniversary, setHasOwnAnniversary] = useState(
     () =>
       entitlement !== undefined &&
+      entitlement.annexe !== 'general' &&
       entitlement.anniversaryDate !== usualAnniversary(entitlement.contractEndDate),
   );
   const [problem, setProblem] = useState<string>();
@@ -94,6 +60,8 @@ export function EntitlementForm({ entitlement, onClose }: EntitlementFormProps) 
   const change = (changes: Partial<EntitlementDraft>) => {
     setDraft({ ...draft, ...changes });
   };
+  const isGeneral = draft.annexe === 'general';
+  const generalEnd = isGeneral ? readGeneralEnd(draft) : undefined;
 
   return (
     <form
@@ -101,14 +69,7 @@ export function EntitlementForm({ entitlement, onClose }: EntitlementFormProps) 
       aria-label={entitlement ? 'Modifier le droit' : 'Ajouter un droit'}
       onSubmit={(event) => {
         event.preventDefault();
-        const { allowance, paidLeave, salary, ...values } = draft;
-        const euros = readNumber(allowance);
-        const request = entitlementRequestSchema.safeParse({
-          ...values,
-          dailyAllowanceCents: euros === null ? null : Math.round(euros * 100),
-          paidLeaveWaitingDays: readNumber(paidLeave),
-          salaryWaitingDays: readNumber(salary),
-        });
+        const request = readDraft(draft);
         const field = request.error?.issues[0]?.path[0];
         setProblem(
           request.success
@@ -119,14 +80,29 @@ export function EntitlementForm({ entitlement, onClose }: EntitlementFormProps) 
       }}
     >
       <SelectField
-        label="Annexe"
+        label="Type de droit"
         placeholder="Choisir…"
         value={draft.annexe}
-        options={(['10', '8'] as const).map((annexe) => [annexe, annexeLabels[annexe]])}
+        options={(['10', '8', 'general'] as const).map((annexe) => [annexe, rightsLabels[annexe]])}
         onValueChange={(annexe) => {
-          change({ annexe });
+          const wasGeneral = isGeneral;
+          const isNowGeneral = annexe === 'general';
+          // The end of the rights means something else: it is deduced again.
+          if (wasGeneral !== isNowGeneral) setHasOwnAnniversary(false);
+          change({
+            annexe,
+            ...(wasGeneral !== isNowGeneral && {
+              anniversaryDate: isNowGeneral ? '' : usualAnniversary(draft.contractEndDate),
+            }),
+          });
         }}
       />
+      {isGeneral && (
+        <Hint>
+          Pour savoir quand demander le droit d’option, c’est-à-dire renoncer à ce droit pour un
+          droit d’annexe 8 ou 10.
+        </Hint>
+      )}
       <DateField
         label="Fin de contrat retenue"
         hint="Dernier jour du contrat qui a ouvert le droit, indiqué par France Travail."
@@ -136,11 +112,12 @@ export function EntitlementForm({ entitlement, onClose }: EntitlementFormProps) 
         onChange={(contractEndDate) => {
           change({
             contractEndDate,
-            ...(!hasOwnAnniversary && { anniversaryDate: usualAnniversary(contractEndDate) }),
+            ...(!hasOwnAnniversary &&
+              !isGeneral && { anniversaryDate: usualAnniversary(contractEndDate) }),
           });
         }}
       />
-      {hasOwnAnniversary ? (
+      {isGeneral ? null : hasOwnAnniversary ? (
         <DateField
           label="Date anniversaire"
           hint="Dernier jour du droit, indiqué par France Travail."
@@ -190,28 +167,66 @@ export function EntitlementForm({ entitlement, onClose }: EntitlementFormProps) 
           change({ allowance: event.target.value });
         }}
       />
-      <Field
-        label="Franchise congés payés, en jours (facultatif)"
-        inputMode="numeric"
-        autoComplete="off"
-        required={false}
-        value={draft.paidLeave}
-        hint={`Total de votre notification, ${String(paidLeaveWaitingMaxDays)} jours au plus. 0 s’il n’y en a pas.`}
-        onChange={(event) => {
-          change({ paidLeave: event.target.value });
-        }}
-      />
-      <Field
-        label="Franchise salaires, en jours (facultatif)"
-        inputMode="numeric"
-        autoComplete="off"
-        required={false}
-        value={draft.salary}
-        hint="Total de votre notification, et non le nombre de jours par mois. 0 s’il n’y en a pas."
-        onChange={(event) => {
-          change({ salary: event.target.value });
-        }}
-      />
+      {isGeneral ? (
+        <>
+          <Field
+            label="Jours d’indemnisation restants"
+            inputMode="numeric"
+            autoComplete="off"
+            value={draft.remaining}
+            hint="Nombre affiché sur votre espace France Travail. À mettre à jour de temps en temps."
+            onChange={(event) => {
+              change({ remaining: event.target.value });
+            }}
+          />
+          <DateField
+            label="À la date du"
+            hint="Date affichée à côté du nombre de jours restants."
+            min={draft.contractEndDate || contractDateMin}
+            max={contractDateMax}
+            value={draft.remainingOn}
+            onChange={(remainingOn) => {
+              change({ remainingOn });
+            }}
+          />
+          {generalEnd !== undefined && (
+            <div className="grid gap-2">
+              <p role="status">
+                Fin de droits au plus tôt : {formatPeriod(generalEnd, generalEnd)}
+              </p>
+              <Hint>
+                Un mois complet compte {GENERAL_MONTH_DAYS} jours, quelle que soit sa longueur. Les
+                jours non indemnisés, par exemple quand vous travaillez, repoussent cette date.
+              </Hint>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <Field
+            label="Franchise congés payés, en jours (facultatif)"
+            inputMode="numeric"
+            autoComplete="off"
+            required={false}
+            value={draft.paidLeave}
+            hint={`Total de votre notification, ${String(paidLeaveWaitingMaxDays)} jours au plus. 0 s’il n’y en a pas.`}
+            onChange={(event) => {
+              change({ paidLeave: event.target.value });
+            }}
+          />
+          <Field
+            label="Franchise salaires, en jours (facultatif)"
+            inputMode="numeric"
+            autoComplete="off"
+            required={false}
+            value={draft.salary}
+            hint="Total de votre notification, et non le nombre de jours par mois. 0 s’il n’y en a pas."
+            onChange={(event) => {
+              change({ salary: event.target.value });
+            }}
+          />
+        </>
+      )}
       {problem !== undefined && <FormError>{problem}</FormError>}
       {problem === undefined && error && <FormError>{describeError(error)}</FormError>}
       <div className="flex flex-wrap gap-2">

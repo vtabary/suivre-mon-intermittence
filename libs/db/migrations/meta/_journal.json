@@ -106,6 +106,20 @@
       "when": 1798730790425,
       "tag": "0014_waiting_days",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1798734831850,
+      "tag": "0015_remaining_days",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1798736231543,
+      "tag": "0016_remaining_on",
+      "breakpoints": true
     }
   ]
 }

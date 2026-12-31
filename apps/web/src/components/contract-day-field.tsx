@@ -5,7 +5,7 @@ import { Hint } from '@/components/hint';
 import { Calendar } from '@/components/ui/calendar';
 import type { EntryDraft } from '@/lib/contract-draft';
 import { formatDay, toCivilDate, toLocalDate } from '@/lib/date';
-import { entitlementsQuery } from '@/lib/entitlements';
+import { anniversaryOfRights, entitlementsQuery } from '@/lib/entitlements';
 import { formatDate } from '@/lib/progress';
 
 const selectedDayClasses: Record<Annexe, string> = {
@@ -30,7 +30,7 @@ interface DayFieldProps {
 export function DayField({ entries, annexe, month, onMonthChange, onToggle }: DayFieldProps) {
   const titleId = useId();
   const { data: entitlements } = useQuery(entitlementsQuery);
-  const anniversary = entitlements?.[0]?.anniversaryDate;
+  const anniversary = anniversaryOfRights(entitlements?.[0]);
   const countOf = (day: string) => entries.filter(({ date }) => date === day).length;
   const isFull = entries.length >= contractMaxEntries;
   return (

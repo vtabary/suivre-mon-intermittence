@@ -669,6 +669,8 @@ describe('entitlements', () => {
     dailyAllowanceCents: 5243,
     paidLeaveWaitingDays: 18,
     salaryWaitingDays: 0,
+    remainingDays: null,
+    remainingOn: null,
   };
   const { id, ...values } = entitlement;
   const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
@@ -694,7 +696,7 @@ describe('entitlements', () => {
     await userEvent.click(screen.getByRole('button', { name: 'La clause de rattrapage' }));
     expect(screen.getByText(/de 338 à 506\sh/)).toBeDefined();
     await userEvent.click(screen.getByRole('link', { name: 'Ajouter un droit' }));
-    await choose('Annexe', 'Annexe 10 (artistes)');
+    await choose('Type de droit', 'Annexe 10 (artistes)');
     setDate('Fin de contrat retenue', '2025-03-10');
     expect(screen.getByText('Date anniversaire : 10 mars 2026')).toBeDefined();
     expect(screen.queryByLabelText('Date anniversaire')).toBeNull();
@@ -725,7 +727,7 @@ describe('entitlements', () => {
   it('keep the anniversary that was typed, and explain a refusal', async () => {
     answers['POST /api/entitlements'] = refuse(409, 'ENTITLEMENT_ALREADY_EXISTS');
     renderApp('/contrats/droits/nouveau');
-    await choose('Annexe', 'Annexe 8 (techniciens)');
+    await choose('Type de droit', 'Annexe 8 (techniciens)');
     setDate('Fin de contrat retenue', '2025-03-10');
     await userEvent.click(screen.getByRole('button', { name: 'Modifier la date anniversaire' }));
     expect(field('Date anniversaire').value).toBe('10/03/2026');
@@ -741,6 +743,8 @@ describe('entitlements', () => {
       dailyAllowanceCents: null,
       paidLeaveWaitingDays: null,
       salaryWaitingDays: null,
+      remainingDays: null,
+      remainingOn: null,
     });
   });
 
@@ -1593,6 +1597,8 @@ describe('contracts', () => {
         dailyAllowanceCents: null,
         paidLeaveWaitingDays: null,
         salaryWaitingDays: null,
+        remainingDays: null,
+        remainingOn: null,
       });
       answers['GET /api/entitlements'] = () =>
         Response.json([rights('2025-06-12', '2026-06-12'), rights('2025-06-10', '2026-06-10')]);
@@ -2697,6 +2703,8 @@ describe('dashboard', () => {
           dailyAllowanceCents: null,
           paidLeaveWaitingDays: null,
           salaryWaitingDays: null,
+          remainingDays: null,
+          remainingOn: null,
         },
       ]);
     answers['GET /api/contracts'] = () =>

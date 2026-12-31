@@ -1,0 +1,1 @@
+ALTER TABLE `entitlement` ADD `remaining_on` text;

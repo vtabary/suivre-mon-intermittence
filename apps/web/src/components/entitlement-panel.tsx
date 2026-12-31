@@ -2,16 +2,15 @@ import type { Projection } from '@smi/rules';
 import { countDays, type Entitlement } from '@smi/schemas';
 import type { ReactNode } from 'react';
 import { ButtonLink } from '@/components/button-link';
-import { shortAnnexeLabels } from '@/lib/contracts';
 import { formatLongDate } from '@/lib/date';
-import { entitlementsPath } from '@/lib/entitlements';
+import { entitlementsPath, shortRightsLabels } from '@/lib/entitlements';
 import { formatCents } from '@/lib/number';
 import { plural } from '@/lib/payments';
 import { formatDate } from '@/lib/progress';
 import { describeThisMonth, projectionPath } from '@/lib/projection';
 import { describeNotified } from '@/lib/waiting';
 
-const titleClass =
+export const titleClass =
   'mt-1 font-heading text-[1.75rem] leading-[1.1] font-bold tracking-[-0.02em] md:text-4xl';
 
 interface CurrentEntitlementPanelProps {
@@ -23,7 +22,7 @@ interface CurrentEntitlementPanelProps {
   projection: Projection | undefined;
 }
 
-/** Rights that run, with the time that they still have. */
+/** Rights that run in annexe 8 or 10, with the time that they still have. */
 export function CurrentEntitlementPanel({
   entitlement,
   today,
@@ -120,7 +119,9 @@ export function MissingEntitlementPanel({ latest }: { latest: Entitlement | unde
         <p className="max-w-prose text-panel-foreground">
           {latest && `Votre dernier droit s’est terminé le ${formatDate(latest.anniversaryDate)}. `}
           Saisissez votre droit en cours, tel que France Travail vous l’a notifié : il fixe votre
-          date anniversaire, et ses heures ne peuvent pas servir une seconde fois.
+          date anniversaire, et ses heures ne peuvent pas servir une seconde fois. Si vous touchez
+          le chômage du régime général, saisissez-le aussi : l’application cherche quand demander le
+          droit d’option.
           {!latest && ' Rien à saisir pour une première demande.'}
         </p>
       </div>
@@ -131,9 +132,9 @@ export function MissingEntitlementPanel({ latest }: { latest: Entitlement | unde
   );
 }
 
-const annexeName = (annexe: Entitlement['annexe']) => shortAnnexeLabels[annexe].toLowerCase();
+const annexeName = (annexe: Entitlement['annexe']) => shortRightsLabels[annexe].toLowerCase();
 
-const Panel = ({ label, children }: { label: string; children: ReactNode }) => (
+export const Panel = ({ label, children }: { label: string; children: ReactNode }) => (
   <section
     aria-label={label}
     className="grid gap-5.5 rounded-[1.25rem] bg-panel px-5 py-6 text-white md:px-9 md:py-7.5"
@@ -142,7 +143,7 @@ const Panel = ({ label, children }: { label: string; children: ReactNode }) => (
   </section>
 );
 
-const PanelLink = ({ to, children }: { to: string; children: ReactNode }) => (
+export const PanelLink = ({ to, children }: { to: string; children: ReactNode }) => (
   <ButtonLink
     className="h-11 justify-self-start border border-panel-border bg-transparent px-4 text-white hover:bg-white/10 focus-visible:ring-white"
     to={to}
