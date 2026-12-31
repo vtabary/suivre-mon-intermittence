@@ -25,14 +25,14 @@ Une de ces deux conditions suffit :
 
 | Montant | Calcul |
 |---|---|
-| Reste au régime général | jours restants × allocation journalière brute |
+| Reste au régime général | jours restants le jour de la demande × allocation journalière brute |
 | Nouveau droit | (365 − 7 jours d'attente − franchise congés payés − franchise salaires) × allocation journalière brute estimée |
 
 Par exemple, avec 100 jours restants à 30 €, il reste 3 000 € : le nouveau droit doit valoir au moins 3 900 €. L'allocation et les franchises du nouveau droit sont [estimées](/docs/comprendre/calcul-de-l-allocation/) à partir des dates et des bruts saisis.
 
 ## La date
 
-L'application essaie aujourd'hui, puis le lendemain de chaque fin de contrat prévue d'annexe 8 ou 10, et garde le premier jour où les heures et le montant suffisent. Si le montant ne suffit jamais, elle montre le jour où il s'en approche le plus.
+L'application cherche, à partir d'aujourd'hui, le premier jour où les heures et le montant suffisent. Les heures n'augmentent qu'au lendemain d'une fin de contrat d'annexe 8 ou 10. Le reste à toucher, lui, baisse avec les jours versés : le montant peut donc devenir suffisant entre deux contrats. S'il ne l'est jamais, le droit d'option est annoncé comme insuffisant pour l'instant.
 
 L'indemnisation en annexe 8 ou 10 part de la demande : attendre après cette date retarde le nouveau droit.
 
@@ -45,11 +45,11 @@ Elle est estimée à partir des jours restants et de leur date.
 - Les jours non versés ne sont pas perdus : ils repoussent la fin de droits.
 - Toutes les dates saisies après celle des jours restants comptent, quel que soit leur régime, faites ou prévues, signées ou non.
 
-Elle est donnée pour information et ne change pas la date du droit d'option.
+La même règle donne les jours restants un jour donné : ceux qui ont été saisis, moins les jours versés depuis.
 
 ## Limites
 
-- Les jours restants sont ceux que vous avez saisis. Ils ne baissent pas avec le temps : la date annoncée peut donc être trop tardive s'ils ne sont pas à jour.
+- Les jours restants sont estimés à partir de ceux que vous avez saisis : une erreur s'accumule tant qu'ils ne sont pas corrigés.
 - Une date sans brut compte pour 0 € et fait baisser le nouveau droit estimé.
 - La fin de droits ignore le plafond qui limite le total des salaires et de l'allocation à l'ancien salaire mensuel, que l'application ne connaît pas, ainsi que les arrêts maladie. Elle peut donc être plus tardive.
 - Le délai d'attente est compté pour 7 jours, son maximum.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimateGeneralEnd, generalRightsEnd } from './general-rights.ts';
+import { estimateGeneralEnd, generalRightsEnd, remainingGeneralDays } from './general-rights.ts';
 
 describe('generalRightsEnd', () => {
   it.each([
@@ -66,5 +66,40 @@ describe('estimateGeneralEnd', () => {
       unpaidDays: 0,
       missingCount: 1,
     });
+  });
+});
+
+describe('remainingGeneralDays', () => {
+  const wages = [
+    { date: '2026-12-31', grossCents: 100_000 },
+    { date: '2027-01-15', grossCents: 100_000 },
+    { date: '2027-02-10', grossCents: null },
+  ];
+  const left = (until: string, days = 204) =>
+    remainingGeneralDays(until, '2026-12-31', days, 10_000, wages);
+
+  it.each([
+    // Nothing is over yet.
+    ['2026-12-31', 204],
+    ['2026-11-30', 204],
+    ['2027-01-10', 194],
+    // 1 000 € take 7 days off those paid.
+    ['2027-01-20', 191],
+    ['2027-01-30', 181],
+    ['2027-01-31', 181],
+    ['2027-02-27', 154],
+    // The whole month pays 30 days.
+    ['2027-02-28', 151],
+  ])('on %s is %i', (until, days) => {
+    expect(left(until)).toBe(days);
+  });
+
+  it('is nothing on the last day of the rights, and not before', () => {
+    for (const days of [5, 23, 24, 50, 53, 54, 100]) {
+      const { end } = estimateGeneralEnd('2026-12-31', days, 10_000, wages);
+      expect(left(end, days)).toBe(0);
+      expect(left('2027-12-31', days)).toBe(0);
+    }
+    expect(left('2027-01-11', 12)).toBe(1);
   });
 });

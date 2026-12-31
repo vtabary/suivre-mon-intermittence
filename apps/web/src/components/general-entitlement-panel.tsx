@@ -1,12 +1,17 @@
-import type { Entitlement } from '@smi/schemas';
-import { Panel, PanelLink, titleClass } from '@/components/entitlement-panel';
-import { formatLongDate, today } from '@/lib/date';
+import { countDays, type Entitlement } from '@smi/schemas';
+import {
+  DailyAllowance,
+  ElapsedBar,
+  Panel,
+  PanelLink,
+  titleClass,
+} from '@/components/entitlement-panel';
+import { formatLongDate } from '@/lib/date';
 import { entitlementsPath, isOutdated } from '@/lib/entitlements';
-import { generalEndOf, generalEndTitle } from '@/lib/general-end';
-import { formatCents } from '@/lib/number';
+import { forecastGeneral } from '@/lib/general-end';
 import { describeOption, optionOf } from '@/lib/option';
 import { plural } from '@/lib/payments';
-import { progressDisclaimer } from '@/lib/progress';
+import { formatDate } from '@/lib/progress';
 import type { ProgressData } from '@/lib/use-progress';
 
 interface GeneralEntitlementPanelProps {
@@ -15,62 +20,71 @@ interface GeneralEntitlementPanelProps {
   data: ProgressData | undefined;
 }
 
-/** Rights that run in the general scheme, with the day on which they can be given up. */
+/**
+ * Rights that run in the general scheme, with the time that they still have and the day on which they
+ * can be given up. The rules next to it explain the calculations.
+ */
 export function GeneralEntitlementPanel({ entitlement, data }: GeneralEntitlementPanelProps) {
-  const { id, dailyAllowanceCents, remainingDays, remainingOn } = entitlement;
-  const option = data && optionOf(data, entitlement);
-  const described = data && option !== undefined ? describeOption(option, data) : undefined;
-  const estimate = data && generalEndOf(data, entitlement);
-  const facts = [
-    dailyAllowanceCents !== null && `${formatCents(dailyAllowanceCents)} brut par jour`,
-    remainingDays !== null &&
-      remainingOn !== null &&
-      `${plural(remainingDays, 'jour restant', 'jours restants')} au ${formatLongDate(remainingOn)}`,
-  ].filter((fact) => fact !== false);
   return (
     <Panel label="Droit en cours">
-      <div>
-        <p className="text-panel-foreground">Droit en cours, chômage (régime général)</p>
-        {described && <h2 className={titleClass}>{described.title}</h2>}
-        {facts.length > 0 && <p className="mt-2 text-panel-foreground">{facts.join(', ')}.</p>}
-      </div>
-      {estimate && (
-        <div className="grid max-w-prose gap-2 text-sm text-panel-foreground">
-          <p className="text-base">
-            {generalEndTitle} :{' '}
-            <strong className="font-semibold text-white">{formatLongDate(estimate.end)}</strong>
-          </p>
-          {estimate.lines.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-          {isOutdated(entitlement, today()) && (
-            <p className="text-white">
-              Vos jours restants ne sont plus à jour : corrigez-les, ou saisissez votre nouveau
-              droit s’il est ouvert.
-            </p>
-          )}
-        </div>
-      )}
-      {described && (
-        <div className="grid max-w-prose gap-2 text-sm text-panel-foreground">
-          {described.lines.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-          <p>
-            Toutes vos dates faites et prévues comptent, signées ou non. Vos jours restants ne sont
-            pas mis à jour par l’application : corrigez-les d’après votre espace France Travail.
-            S’ils ont baissé, le droit d’option peut devenir possible plus tôt.
-          </p>
-          {option && !option.isOver && (
-            <p>
-              L’indemnisation en annexe 8 ou 10 part au plus tôt du jour de votre demande. Le choix
-              est définitif, et ce qu’il vous reste au régime général est perdu.
-            </p>
-          )}
-          <p>{progressDisclaimer}</p>
-        </div>
-      )}
-      <PanelLink to={`${entitlementsPath}/${id}`}>Modifier ce droit</PanelLink>
+      {data && <Forecast entitlement={entitlement} data={data} />}
+      <PanelLink to={`${entitlementsPath}/${entitlement.id}`}>Modifier ce droit</PanelLink>
     </Panel>
+  );
+}
+
+function Forecast({ entitlement, data }: { entitlement: Entitlement; data: ProgressData }) {
+  const forecast = forecastGeneral(data, entitlement);
+  if (!forecast) return null;
+  const { today } = data;
+  const { contractEndDate, dailyAllowanceCents } = entitlement;
+  const { end, remaining, missingCount } = forecast;
+  const option = describeOption(optionOf(data, entitlement), data);
+  // The end of the contract is the day before the first one of the rights.
+  const total = Math.max(countDays(contractEndDate, end) - 1, 1);
+  const elapsed = Math.min(Math.max(countDays(contractEndDate, today) - 1, 0), total);
+  const warnings = [
+    isOutdated(entitlement, today) &&
+      'Vos jours restants ne sont peut-être plus à jour : vérifiez-les sur votre espace France Travail.',
+    dailyAllowanceCents === null &&
+      'Indiquez votre allocation journalière pour tenir compte de vos jours travaillés.',
+    missingCount > 0 &&
+      `${plural(missingCount, 'date n’a', 'dates n’ont')} pas de brut : la fin de droits est peut-être plus tardive.`,
+  ].filter((line) => line !== false);
+  return (
+    <>
+      <div className="flex flex-col justify-between gap-4 md:flex-row">
+        <div>
+          <p className="text-panel-foreground">Droit en cours, chômage (régime général)</p>
+          <h2 className={titleClass}>Jusqu’au {formatLongDate(end)} environ</h2>
+        </div>
+        {dailyAllowanceCents !== null && <DailyAllowance cents={dailyAllowanceCents} />}
+      </div>
+      <div>
+        <ElapsedBar elapsed={elapsed} total={total} />
+        <div className="mt-2.5 flex justify-between gap-3 text-sm text-panel-foreground">
+          <p>
+            {formatDate(contractEndDate)}
+            <br />
+            fin de contrat retenue
+          </p>
+          <p className="text-right">
+            <strong className="font-semibold text-white">
+              {remaining === 0
+                ? 'Aucun jour restant'
+                : `Encore ${plural(remaining, 'jour', 'jours')} à verser`}
+            </strong>
+            <br />
+            fin de droits estimée
+          </p>
+        </div>
+      </div>
+      <div className="grid gap-1 text-sm text-panel-foreground">
+        <p className="text-base font-semibold text-white">{option.title}</p>
+        {[...option.lines, ...warnings].map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </div>
+    </>
   );
 }

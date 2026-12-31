@@ -1,11 +1,13 @@
 import {
+  addDays,
   CATCH_UP_HOURS,
   CATCH_UP_OPENINGS,
   DAILY_CACHET_HOURS,
+  REFERENCE_PERIOD_DAYS,
   REQUIRED_HOURS,
   type Progress,
 } from '@smi/rules';
-import { countDays } from '@smi/schemas';
+import { countDays, type Entitlement } from '@smi/schemas';
 import { cn } from 'cn';
 import { DownloadIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -24,7 +26,7 @@ import { Button } from '@/components/ui/button';
 import { statusLabels } from '@/lib/contracts';
 import { downloadBlob } from '@/lib/download';
 import { anniversaryOfRights, entitlementsPath, isGeneral } from '@/lib/entitlements';
-import { generalEndOf, generalEndTitle } from '@/lib/general-end';
+import { forecastGeneral, generalEndTitle, type GeneralForecast } from '@/lib/general-end';
 import { describeOption, optionOf } from '@/lib/option';
 import { plural } from '@/lib/payments';
 import {
@@ -34,6 +36,7 @@ import {
   formatHours,
   progressDetailPath,
   totalHours,
+  type ElapsedPeriod,
 } from '@/lib/progress';
 import { drawProgress } from '@/lib/progress-image';
 import type { ProgressData } from '@/lib/use-progress';
@@ -42,8 +45,8 @@ import type { ProgressData } from '@/lib/use-progress';
 export function ProgressPanel({ data }: { data: ProgressData }) {
   const { progress, latest, today } = data;
   const { search, doneHours, plannedHours, pendingHours, missingHours } = progress;
-  const elapsed = elapsedPeriod(latest && isGeneral(latest) ? undefined : latest, today);
-  const generalEnd = generalEndOf(data, latest);
+  const forecast = forecastGeneral(data, latest);
+  const elapsed = findElapsed(latest, forecast, today);
   const [hasImageFailed, setHasImageFailed] = useState(false);
   const saveImage = async () => {
     setHasImageFailed(false);
@@ -55,7 +58,7 @@ export function ProgressPanel({ data }: { data: ProgressData }) {
         elapsed,
         today,
         anniversary: isOver ? undefined : anniversary,
-        generalEnd: generalEnd?.end,
+        generalEnd: forecast?.end,
       };
       downloadBlob(`progression-${today}.png`, await drawProgress(image));
     } catch {
@@ -90,13 +93,12 @@ export function ProgressPanel({ data }: { data: ProgressData }) {
       </div>
       <div className="grid gap-2.5">
         <ProgressGauge progress={progress} elapsed={elapsed} />
-        {generalEnd && (
+        {forecast && (
           <p className={noteClass}>
             {generalEndTitle} :{' '}
             <strong className="font-semibold whitespace-nowrap text-white">
-              {formatDate(generalEnd.end)}
+              {formatDate(forecast.end)}
             </strong>
-            , selon vos dates faites et prévues, signées ou non.
           </p>
         )}
       </div>
@@ -145,6 +147,29 @@ export function ProgressPanel({ data }: { data: ProgressData }) {
       </div>
     </section>
   );
+}
+
+/**
+ * Period that the marker shows: until the anniversary, or in the general scheme the days whose hours
+ * will count at the expected end. The contract that opened the rights cuts them, as its hours are used.
+ */
+function findElapsed(
+  latest: Entitlement | undefined,
+  forecast: GeneralForecast | undefined,
+  today: string,
+): ElapsedPeriod | undefined {
+  if (!latest || !forecast) return elapsedPeriod(latest, today);
+  const { end } = forecast;
+  const dayBefore = addDays(end, -REFERENCE_PERIOD_DAYS);
+  const { contractEndDate } = latest;
+  const period = elapsedPeriod(
+    {
+      contractEndDate: contractEndDate > dayBefore ? contractEndDate : dayBefore,
+      anniversaryDate: end,
+    },
+    today,
+  );
+  return period && { ...period, isGeneral: true };
 }
 
 const noteClass = 'text-sm text-panel-foreground';

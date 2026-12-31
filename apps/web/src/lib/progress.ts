@@ -202,13 +202,15 @@ export function meterShares(
   return { done, planned: signed - done, pending: share(totalHours(progress)) - signed };
 }
 
-/** How far the current rights are from their anniversary. */
+/** How far the current rights are from their anniversary, or from their expected end. */
 export interface ElapsedPeriod {
   /** Days that are over. The current one is not. */
   days: number;
   totalDays: number;
   /** Percentage of the period. */
   share: number;
+  /** The period is the one whose hours count at the end of rights of the general scheme. */
+  isGeneral?: boolean;
 }
 
 /**
@@ -227,13 +229,20 @@ export function elapsedPeriod(
   return { days, totalDays, share: (days / totalDays) * 100 };
 }
 
-/** Compares the hours done with those of a steady pace. */
+/**
+ * Compares the hours done with those of a steady pace. In the general scheme, the hours
+ * done can be older than the period, so they are not compared.
+ */
 export function describeElapsed(
-  { days, totalDays, share }: ElapsedPeriod,
+  { days, totalDays, share, isGeneral }: ElapsedPeriod,
   { requiredHours, doneHours }: Progress,
 ): string {
+  const over = `${plural(days, 'jour', 'jours')} sur ${String(totalDays)}`;
+  if (isGeneral) {
+    return `${String(Math.floor(share))} % de la période qui comptera à la fin estimée de votre droit au chômage est passée (${over}) : seules les heures des ${String(REFERENCE_PERIOD_DAYS)} derniers jours seront retenues.`;
+  }
   const expected = Math.round((requiredHours * share) / 100);
-  return `${String(Math.floor(share))} % de la période avant la date anniversaire est passée (${plural(days, 'jour', 'jours')} sur ${String(totalDays)}). À un rythme régulier, ${formatHours(expected)} seraient déjà faites : vous en avez ${formatHours(doneHours)}.`;
+  return `${String(Math.floor(share))} % de la période avant la date anniversaire est passée (${over}). À un rythme régulier, ${formatHours(expected)} seraient déjà faites : vous en avez ${formatHours(doneHours)}.`;
 }
 
 export interface MonthlyHours {

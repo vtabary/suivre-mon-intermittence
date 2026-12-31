@@ -28,7 +28,7 @@ const paid = contracts.map((contract) => ({
   annexe: 8 as const,
   entries: [{ date: contract.start, grossCents: 360_000, hours: 160 }],
 }));
-const rights: GeneralRights = { dailyCents: 3000, remainingDays: 100 };
+const rights: GeneralRights = { dailyCents: 3000, remainingDays: 100, remainingOn: null };
 
 const find = (today: string, changes: Partial<GeneralRights> = {}, own: Partial<Career> = {}) =>
   findOption(today, { ...career, ...own }, paid, taxpayer, { ...rights, ...changes });
@@ -109,6 +109,37 @@ describe('findOption', () => {
       isOver: true,
       isMet: true,
     });
+  });
+});
+
+describe('findOption, once the days left go down', () => {
+  const dailyCents = 9000;
+
+  it('waits for them to be low enough, between two contracts', () => {
+    const changes = { dailyCents, remainingDays: 300, remainingOn: '2026-06-30' };
+    const option = find('2026-07-01', changes);
+    expect(option).toMatchObject({ isMet: true, isOver: false });
+    const { amounts, date = '' } = option ?? {};
+    expect(date > '2026-07-01').toBe(true);
+    expect(amounts?.remainingDays).toBeLessThan(300);
+    // The first day: one more day left would be too many.
+    const required = ((amounts?.remainingDays ?? 0) + 1) * dailyCents * 1.3;
+    expect(amounts?.newCents).toBeLessThan(required);
+    expect(find('2026-07-01', { ...changes, remainingOn: null })?.isMet).toBe(false);
+  });
+
+  it('counts those paid until a planned contract, but not those that work postpones', () => {
+    const changes = { dailyCents, remainingDays: 100, remainingOn: '2026-04-30' };
+    // 70 % of the 3 600 € of May are worth the 28 days until the option: none is paid.
+    expect(find('2026-04-30', changes)).toMatchObject({
+      date: '2026-05-29',
+      amounts: { remainingDays: 100 },
+    });
+  });
+
+  it('gives nothing up once no day is left', () => {
+    const changes = { dailyCents, remainingDays: 5, remainingOn: '2026-06-28' };
+    expect(find('2026-08-01', changes)).toMatchObject({ date: '2026-08-01', isOver: true });
   });
 });
 

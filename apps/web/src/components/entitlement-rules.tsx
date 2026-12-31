@@ -4,6 +4,8 @@ import {
   DAILY_CACHET_HOURS,
   EXTENSION_DAYS,
   EXTENSION_HOURS,
+  GENERAL_MONTH_DAYS,
+  GENERAL_WAGE_SHARE,
   INCOME_CEILING_SHARE,
   OPTION_GAIN,
   OPTION_LOW_ALLOWANCE_CENTS,
@@ -56,16 +58,27 @@ export function EntitlementRules() {
           {CATCH_UP_OPENINGS} droits ouverts, ou 2&nbsp;535&nbsp;h, en dix ans. Les formations y
           comptent pour {trainingCap(CATCH_UP_HOURS)} h au plus, enseignement compris.
         </Rule>
-        <Rule title="Le droit d’option">
+        <Rule title="La fin du droit au chômage">
+          Elle est estimée à partir des jours restants que vous avez saisis. Un mois complet verse{' '}
+          {GENERAL_MONTH_DAYS} jours, quelle que soit sa longueur. Chaque mois travaillé,{' '}
+          {GENERAL_WAGE_SHARE * 100} % de vos salaires bruts sont déduits de l’allocation : les
+          jours non versés ne sont pas perdus, ils repoussent la fin. Toutes vos dates comptent,
+          faites ou prévues, signées ou non.
+        </Rule>
+        <Rule title="Le droit d’option : les conditions">
           Si vous touchez le chômage du régime général, vous pouvez y renoncer pour un droit
           d’annexe 8 ou 10. Il faut {REQUIRED_HOURS} h en annexes 8 et 10, sur douze mois au plus et
           après la fin de contrat de votre droit au chômage. Il faut aussi que votre allocation ne
           dépasse pas {OPTION_LOW_ALLOWANCE_CENTS / 100} € brut par jour, ou que le nouveau droit
-          vaille au moins {Math.round((OPTION_GAIN - 1) * 100)} % de plus que ce qu’il vous reste à
-          toucher. Le nouveau droit est compté sur {OPTION_RIGHTS_DAYS} jours, moins l’attente et
-          les franchises. La demande se fait au plus tôt le lendemain de la fin du contrat qui
-          remplit ces conditions. Le choix est définitif : le reste de votre droit au chômage est
-          perdu.
+          vaille au moins {Math.round((OPTION_GAIN - 1) * 100)} % de plus que ce qu’il vous restera
+          à toucher.
+        </Rule>
+        <Rule title="Le droit d’option : le montant et la date">
+          Le nouveau droit vaut son allocation journalière estimée, sur {OPTION_RIGHTS_DAYS} jours
+          moins l’attente et les franchises. Le reste à toucher baisse avec les jours versés : la
+          date annoncée est le premier jour où les heures et le montant suffisent, dates prévues
+          comprises. L’indemnisation part de votre demande. Le choix est définitif : le reste de
+          votre droit au chômage est perdu.
         </Rule>
         <Rule title="Le délai d’attente et les franchises">
           Ce sont des jours non indemnisés au début du droit : {WAITING_PERIOD_DAYS} jours d’attente

@@ -50,27 +50,10 @@ export function CurrentEntitlementPanel({
           <p className="text-panel-foreground">Droit en cours, {annexeName(annexe)}</p>
           <h2 className={titleClass}>Jusqu’au {formatLongDate(anniversaryDate)}</h2>
         </div>
-        {dailyAllowanceCents !== null && (
-          <div className="shrink-0 md:text-right">
-            <p className="text-panel-foreground">Allocation journalière</p>
-            <p className={titleClass}>
-              {formatCents(dailyAllowanceCents)}{' '}
-              <span className="font-sans text-[0.9375rem] font-normal tracking-normal">brut</span>
-            </p>
-          </div>
-        )}
+        {dailyAllowanceCents !== null && <DailyAllowance cents={dailyAllowanceCents} />}
       </div>
       <div>
-        <div
-          role="img"
-          aria-label={`${plural(elapsed, 'jour écoulé', 'jours écoulés')} sur ${String(total)}`}
-          className="h-3.5 overflow-hidden rounded-[0.3rem] bg-panel-track"
-        >
-          <div
-            className="h-full bg-panel-accent"
-            style={{ width: `${String((elapsed / total) * 100)}%` }}
-          />
-        </div>
+        <ElapsedBar elapsed={elapsed} total={total} />
         <div className="mt-2.5 flex justify-between gap-3 text-sm text-panel-foreground">
           <p>
             {formatDate(contractEndDate)}
@@ -109,6 +92,31 @@ export function CurrentEntitlementPanel({
     </Panel>
   );
 }
+
+/** Share of the days of the rights that are over. */
+export const ElapsedBar = ({ elapsed, total }: { elapsed: number; total: number }) => (
+  <div
+    role="img"
+    aria-label={`${plural(elapsed, 'jour écoulé', 'jours écoulés')} sur ${String(total)}`}
+    className="h-3.5 overflow-hidden rounded-[0.3rem] bg-panel-track"
+  >
+    <div
+      className="h-full bg-panel-accent"
+      style={{ width: `${String((elapsed / total) * 100)}%` }}
+    />
+  </div>
+);
+
+/** Daily allowance of the rights, as notified. */
+export const DailyAllowance = ({ cents }: { cents: number }) => (
+  <div className="shrink-0 md:text-right">
+    <p className="text-panel-foreground">Allocation journalière</p>
+    <p className={titleClass}>
+      {formatCents(cents)}{' '}
+      <span className="font-sans text-[0.9375rem] font-normal tracking-normal">brut</span>
+    </p>
+  </div>
+);
 
 /** Asks for the rights that run, when none of those entered do. */
 export function MissingEntitlementPanel({ latest }: { latest: Entitlement | undefined }) {
