@@ -16,6 +16,11 @@ overrides:
   # GHSA-3924-r96c-gp9w and GHSA-p9q2-3w37-w9wr. Nx 24.2.1 is the latest version and pins this exact
   # one: remove once it depends on 11.0.25 or later.
   minimatch@11.0.8: ^11.0.25
+  # GHSA-69rp-mmxg-f33g. Nx 24.2.1 pins this one too: remove once it depends on 1.1.11 or later.
+  '@isaacs/nonrecursive-glob-match@1.1.0': ^1.1.11
   # GHSA-67mh-4wv8-2f99. drizzle-kit 0.31 still declares this deprecated package without using it:
   # remove once it no longer depends on it.
   '@esbuild-kit/core-utils>esbuild': ^0.25.4
+  # GHSA-w4g8-mp59-hhc3 and GHSA-ph72-6qx5-m2gq (glob). @fastify/static 11.0.0 is the latest version
+  # and still asks for the major 14: remove once it depends on 15.0.14 or later.
+  '@fastify/static>glob': ^15.0.14
