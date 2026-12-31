@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeDevice } from './device';
+import { describeDevice, isMobileDevice } from './device';
 
 describe('describeDevice', () => {
   it.each([
@@ -20,5 +20,18 @@ describe('describeDevice', () => {
     [null, 'Appareil inconnu'],
   ])('%s', (userAgent, name) => {
     expect(describeDevice(userAgent)).toBe(name);
+  });
+});
+
+describe('isMobileDevice', () => {
+  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/604.1';
+  it.each([
+    ['an Android device', 'Mozilla/5.0 (Linux; Android 10; K) Chrome/140.0.0.0', 5, true],
+    ['an iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 5, true],
+    ['an iPad, which claims to be a Mac', mac, 5, true],
+    ['a Mac', mac, 0, false],
+    ['a computer with a touch screen', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 10, false],
+  ])('recognizes %s', (_, userAgent, maxTouchPoints, expected) => {
+    expect(isMobileDevice({ userAgent, maxTouchPoints })).toBe(expected);
   });
 });

@@ -3,7 +3,7 @@ title: Derrière un proxy HTTPS
 description: Déclarer le proxy qui donne accès à l’application en HTTPS.
 ---
 
-L'application ne gère pas le HTTPS elle-même : c'est le rôle d'un proxy, comme Caddy, nginx ou Traefik. Il faut un nom de domaine qui mène au serveur ; `smi.example.org` est à remplacer par le sien.
+L'application ne gère pas le HTTPS elle-même : c'est le rôle d'un proxy, comme Caddy, nginx ou Traefik. Il faut un nom de domaine qui mène au serveur ; `smi.example.org` est à remplacer par le sien. Le HTTPS est aussi nécessaire pour [installer l'application sur un appareil](/docs/utiliser/installer-sur-un-appareil/).
 
 Il y a deux choses à faire : configurer le proxy, selon l'un des exemples ci-dessous, puis le [déclarer à l'application](#déclarer-le-proxy).
 

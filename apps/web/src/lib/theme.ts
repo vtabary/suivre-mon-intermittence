@@ -6,6 +6,8 @@ export type ThemePreference = (typeof themePreferences)[number];
 
 const storageKey = 'smi-theme';
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
+/** Background of the pages in `index.css`, for the title bar of the installed application. */
+const barColors = { light: '#f9fcfc', dark: '#08161b' };
 const listeners = new Set<() => void>();
 
 export function isThemePreference(value: unknown): value is ThemePreference {
@@ -27,6 +29,9 @@ let current = readPreference();
 function applyTheme(): void {
   const dark = current === 'dark' || (current === 'system' && systemDark.matches);
   document.documentElement.classList.toggle('dark', dark);
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', dark ? barColors.dark : barColors.light);
 }
 
 function update(preference: ThemePreference): void {

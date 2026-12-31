@@ -1,4 +1,4 @@
-import { InfoIcon, LogOutIcon, SettingsIcon, UsersIcon } from 'lucide-react';
+import { DownloadIcon, InfoIcon, LogOutIcon, SettingsIcon, UsersIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { Avatar } from '@/components/avatar';
 import { FormError } from '@/components/form';
@@ -12,12 +12,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { describeError } from '@/lib/api';
+import { installPath, useInstallOffer } from '@/lib/install';
 import { adminPath } from '@/lib/legal-notice';
 import { aboutPath, settingsPath, useAccount, useSignOut } from '@/lib/session';
 
 /** At the bottom of the side column: who is signed in, the theme, and the pages of the account. */
 export function AccountMenu() {
   const account = useAccount();
+  const canInstall = useInstallOffer();
   const { mutate, reset, isPending, error } = useSignOut();
   if (!account) return null;
   const { email, role } = account;
@@ -52,6 +54,12 @@ export function AccountMenu() {
           <SettingsIcon />
           Réglages
         </DropdownMenuLinkItem>
+        {canInstall && (
+          <DropdownMenuLinkItem render={<Link to={installPath} />}>
+            <DownloadIcon />
+            Installer l’application
+          </DropdownMenuLinkItem>
+        )}
         <DropdownMenuLinkItem render={<Link to={aboutPath} />}>
           <InfoIcon />À propos
         </DropdownMenuLinkItem>

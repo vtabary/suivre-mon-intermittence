@@ -186,6 +186,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 
 **G. Hors ligne et applications**
 
+31 bis. [x] **Application installable (PWA)** : manifeste, icônes, « Installer l'application » dans le menu utilisateur, sur téléphone et tablette seulement, page affichée quand le serveur est injoignable. Aucune donnée n'est gardée sur l'appareil : c'est l'étape 32.
 32. [ ] **Consultation hors ligne** : cache local effacé à la déconnexion, date de dernière mise à jour affichée, saisie désactivée.
 33. [ ] **Préparation native** : choix de l'adresse du serveur, connexion par jeton, OIDC via le navigateur du système et retour vers l'app, stockage sécurisé, cache chiffré. Pour les jetons, activer `requireSignature: true` dans le module `bearer` de Better Auth : par défaut, il accepte un jeton sans signature, tel qu'il est écrit dans la base.
 34. [ ] **Android** : Capacitor, APK signé, essai sur un appareil réel. Le bouton retour ferme d'abord la boîte de dialogue ouverte.
@@ -210,7 +211,6 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 
 - Export des utilisateurs (emails)
 - Interdire la connexion par mot de passe
-- Possibilité de configurer l'email et l'intitulé du "sender" pour les emails depuis la page d'administration
 - Envoyer des emails au contenu HTML
 - Forcer la confirmation de l'email utilisé avant de pouvoir utiliser l'application
 - Séparer la page d'administration en plusieurs pages

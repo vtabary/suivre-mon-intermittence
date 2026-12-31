@@ -21,6 +21,8 @@ Sur téléphone, la barre en bas de l'écran mène aux pages principales, et son
 
 L'apparence est claire, sombre, ou suit celle de l'appareil. Ce choix ne concerne que l'appareil utilisé.
 
+L'application peut aussi [s'installer sur l'appareil](/docs/utiliser/installer-sur-un-appareil/), pour l'ouvrir depuis une icône.
+
 ## Ajouter et modifier
 
 Un contrat se saisit dans une page à part, qui revient ensuite à la liste ou au calendrier. Employeurs, absences, formations et droits se saisissent dans un tiroir, qui s'ouvre par-dessus la page. « Annuler », la croix, la touche Échap et le retour en arrière le ferment sans enregistrer ; sur un téléphone, on peut aussi faire glisser sa poignée vers le bas. Un clic à côté ne le ferme pas, pour ne pas perdre la saisie.

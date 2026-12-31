@@ -24,7 +24,8 @@ Elle permet de :
 - compter ses heures faites, prévues et manquantes sur les 507 exigées, avec le détail du calcul et l'annexe (8 ou 10) du prochain droit ;
 - saisir ses contrats, un par un ou en important un tableau, ses employeurs, ses absences, ses formations et ses droits ;
 - suivre les paiements et ce que chaque employeur doit encore ;
-- voir ses dates dans un calendrier et exporter celles des contrats affichés dans la liste.
+- voir ses dates dans un calendrier et exporter celles des contrats affichés dans la liste ;
+- l'[installer sur son téléphone ou son ordinateur](https://suivre-mon-intermittence.fr/docs/utiliser/installer-sur-un-appareil/), depuis le navigateur.
 
 Elle est multi-utilisateur : on peut la partager avec d'autres intermittents, et chacun ne voit que ses propres données. L'[administrateur du serveur](https://suivre-mon-intermittence.fr/docs/compte/confidentialite/) peut toutefois y accéder techniquement.
 
@@ -237,7 +238,9 @@ Actions occasionnelles : télécharger, importer, exporter ou réinitialiser se 
 
 Les composants de `apps/web/src/components/ui` viennent de [shadcn/ui](https://ui.shadcn.com), dans sa version basée sur [Base UI](https://base-ui.com) (style `base-vega`), avec les couleurs et les tailles de l'application. Un lien qui ressemble à un bouton utilise `ButtonLink` : le `Button` de Base UI serait annoncé comme un bouton. Pour ajouter un composant, lancer `pnpm dlx shadcn@latest add <composant>` depuis `apps/web`, puis `pnpm format`.
 
-Le logo est dans `apps/web/src/components/logo.tsx`, le favicon et l'icône pour téléphone dans `apps/web/public`. `apps/web/assets/app-icon.svg` est la source de `apple-touch-icon.png` (180 × 180 px), à régénérer si elle change. `docs/images/logo-light.svg` et `logo-dark.svg` sont des copies du logo pour ce README et la documentation, et `apps/docs/public/favicon.svg` une copie du favicon : les mettre à jour avec eux.
+Le logo est dans `apps/web/src/components/logo.tsx`, le favicon et l'icône pour téléphone dans `apps/web/public`. `apps/web/assets/app-icon.svg` est la source de `apple-touch-icon.png` (180 × 180 px), de `icon-maskable-512.png` et, avec des coins arrondis (`rx="38"` sur le fond), de `icon-192.png` et `icon-512.png` : les régénérer si elle change. `docs/images/logo-light.svg` et `logo-dark.svg` sont des copies du logo pour ce README et la documentation, et `apps/docs/public/favicon.svg` une copie du favicon : les mettre à jour avec eux.
+
+L'application est installable (PWA) grâce à `manifest.webmanifest` et `service-worker.js`, dans `apps/web/public`. Le service worker n'est actif qu'une fois l'interface compilée, en HTTPS ou sur `localhost`. Il ne garde que `offline.html`, affichée quand le serveur est injoignable : changer `cacheName` à chaque modification de cette page. L'état de l'installation est dans `apps/web/src/lib/install.ts` ; le menu utilisateur ne la propose que sur un téléphone ou une tablette, reconnus au navigateur et non à la taille de l'écran.
 
 Les formulaires d'ajout et de modification s'ouvrent dans un tiroir (`FormDrawer`, à partir du composant « drawer » de shadcn), par-dessus la page : depuis le bas sur un téléphone, depuis la droite sur un écran plus large. Chaque tiroir est une route enfant de la page qu'il recouvre, pour que le retour en arrière le ferme et que son adresse puisse être rechargée.
 

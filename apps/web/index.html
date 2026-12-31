@@ -6,6 +6,11 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- With the cookies: some proxies ask for a session of their own. -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+    <meta name="apple-mobile-web-app-title" content="Intermittence" />
+    <!-- Color of the title bar once installed. Replaced by theme-init.js and src/lib/theme.ts. -->
+    <meta name="theme-color" content="#f9fcfc" />
     <!-- The title is set by each page: see src/layout/page.tsx. -->
     <!-- Not a module, so it runs before the first paint. -->
     <script src="/theme-init.js"></script>

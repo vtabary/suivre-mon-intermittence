@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   BuildingIcon,
   ChevronRightIcon,
+  DownloadIcon,
   InfoIcon,
   LogOutIcon,
   SettingsIcon,
@@ -18,6 +19,7 @@ import { describeError } from '@/lib/api';
 import { today } from '@/lib/date';
 import { employersPath, employersQuery } from '@/lib/employers';
 import { currentEntitlement, entitlementsPath, entitlementsQuery } from '@/lib/entitlements';
+import { installPath, useInstallOffer } from '@/lib/install';
 import { adminPath } from '@/lib/legal-notice';
 import { plural } from '@/lib/payments';
 import { formatDate } from '@/lib/progress';
@@ -28,6 +30,7 @@ export function MenuPage() {
   const account = useAccount();
   const { data: employers } = useQuery(employersQuery);
   const { data: entitlements } = useQuery(entitlementsQuery);
+  const canInstall = useInstallOffer();
   const signOut = useSignOut();
   const navigate = useNavigate();
   const leave = async () => {
@@ -72,6 +75,9 @@ export function MenuPage() {
           <MenuItem to={settingsPath} icon={SettingsIcon} label="Réglages" />
           {account.role === 'admin' && (
             <MenuItem to={adminPath} icon={UsersIcon} label="Administration" />
+          )}
+          {canInstall && (
+            <MenuItem to={installPath} icon={DownloadIcon} label="Installer l’application" />
           )}
           <MenuItem to={aboutPath} icon={InfoIcon} label="À propos" />
           <li>

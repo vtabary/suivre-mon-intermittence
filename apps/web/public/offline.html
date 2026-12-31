@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- Shown by service-worker.js. Loads no other file, as none can be reached. -->
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f9fcfc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#08161b" media="(prefers-color-scheme: dark)" />
+    <title>Serveur injoignable - Suivre mon intermittence</title>
+    <style>
+      body {
+        display: grid;
+        place-content: center;
+        min-height: 100dvh;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 1.25rem;
+        background: #f9fcfc;
+        color: #091d25;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 26rem;
+      }
+      h1 {
+        margin: 0 0 0.75rem;
+        font-size: 1.5rem;
+        line-height: 1.2;
+      }
+      a {
+        display: inline-block;
+        margin-top: 0.5rem;
+        padding: 0.75rem 1.25rem;
+        border-radius: 0.75rem;
+        background: #005161;
+        color: #ffffff;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      a:focus-visible {
+        outline: 3px solid #287d93;
+        outline-offset: 2px;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #08161b;
+          color: #ecf3f5;
+        }
+        a {
+          background: #f9b73f;
+          color: #291906;
+        }
+        a:focus-visible {
+          outline-color: #dba341;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Serveur injoignable</h1>
+      <p>
+        Vérifiez votre connexion à Internet, ou au réseau du serveur. Vos données sont gardées sur
+        le serveur : elles ne peuvent pas être consultées sans connexion.
+      </p>
+      <!-- An empty address is the one of the page that was asked for. -->
+      <a href="">Réessayer</a>
+    </main>
+  </body>
+</html>

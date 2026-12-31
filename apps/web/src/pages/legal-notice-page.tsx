@@ -202,8 +202,9 @@ function Privacy() {
         <p>
           L’application n’utilise que des cookies indispensables à la connexion : un pour rester
           connecté, et d’autres, temporaires, pendant une connexion avec un code, une passkey ou un
-          fournisseur d’identité. Le thème choisi est gardé dans votre navigateur. Il n’y a ni
-          mesure d’audience, ni traceur publicitaire : votre accord n’est donc pas demandé.
+          fournisseur d’identité. Le thème choisi est gardé dans votre navigateur, ainsi que la page
+          affichée quand le serveur est injoignable. Il n’y a ni mesure d’audience, ni traceur
+          publicitaire : votre accord n’est donc pas demandé.
         </p>
       </Section>
     </>

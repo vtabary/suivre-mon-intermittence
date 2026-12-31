@@ -4,6 +4,7 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 
 ## [Unreleased]
 
+- L'application peut s'installer sur un téléphone ou une tablette, depuis « Installer l'application » dans le menu, et sur un ordinateur depuis le navigateur. Elle s'ouvre alors depuis une icône, sans la barre du navigateur. Il faut une adresse en HTTPS, et le serveur doit rester joignable : la consultation hors ligne n'est pas encore disponible.
 - L'administrateur peut activer un captcha, désactivé par défaut, sur les formulaires ouverts sans compte : connexion, création d'un compte et mot de passe oublié. L'appareil fait un calcul à l'envoi : il n'y a pas d'image à reconnaître, et aucun autre site n'est contacté. Une instance publique peut utiliser Cloudflare Turnstile à la place, avec `SMI_TURNSTILE_SITE_KEY` et `SMI_TURNSTILE_SECRET_KEY`.
 - Sur l'accueil, les heures des contrats en attente de signature ne sont plus mêlées aux heures prévues : elles ont leur propre chiffre, et leur partie hachurée dans la jauge, après les heures prévues. L'image téléchargée et le graphique « Heures par mois » les séparent aussi.
 - La page des employeurs est refaite : pour chacun, le nombre de contrats, les heures, le brut total et ce qui reste à payer, avec un lien vers ses contrats et ses paiements. Une recherche porte sur le nom et le SIRET. La suppression se fait depuis le crayon, avec la modification.

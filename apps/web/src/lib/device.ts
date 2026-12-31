@@ -17,6 +17,16 @@ const systems: [RegExp, string][] = [
   [/Linux/, 'Linux'],
 ];
 
+/** Tells a phone or a tablet from a computer, whatever the size of the window. */
+export function isMobileDevice({
+  userAgent,
+  maxTouchPoints,
+}: Pick<Navigator, 'userAgent' | 'maxTouchPoints'>): boolean {
+  if (/Android|iPhone|iPad/.test(userAgent)) return true;
+  // An iPad claims to be a Mac, but no Mac has a touch screen.
+  return userAgent.includes('Macintosh') && maxTouchPoints > 1;
+}
+
 /** Names a device from what its browser declares, for example "Firefox sur Linux". */
 export function describeDevice(userAgent: string | null): string {
   const find = (names: [RegExp, string][]) =>

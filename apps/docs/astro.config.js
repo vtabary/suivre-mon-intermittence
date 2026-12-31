@@ -57,6 +57,7 @@ export default defineConfig({
           label: 'Utiliser',
           items: [
             'utiliser/premiers-pas',
+            'utiliser/installer-sur-un-appareil',
             'utiliser/accueil',
             'utiliser/contrats',
             'utiliser/import',
