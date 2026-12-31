@@ -3,6 +3,8 @@ import {
   contractDateMax,
   contractDateMin,
   entitlementRequestSchema,
+  paidLeaveWaitingMaxDays,
+  salaryWaitingMaxDays,
   type Entitlement,
   type EntitlementRequest,
 } from '@smi/schemas';
@@ -27,6 +29,8 @@ interface EntitlementDraft {
   contractEndDate: string;
   anniversaryDate: string;
   allowance: string;
+  paidLeave: string;
+  salary: string;
 }
 
 const emptyDraft: EntitlementDraft = {
@@ -34,12 +38,31 @@ const emptyDraft: EntitlementDraft = {
   contractEndDate: '',
   anniversaryDate: '',
   allowance: '',
+  paidLeave: '',
+  salary: '',
 };
 
-const toDraft = ({ dailyAllowanceCents, ...entitlement }: Entitlement): EntitlementDraft => ({
+const toDraft = ({
+  dailyAllowanceCents,
+  paidLeaveWaitingDays,
+  salaryWaitingDays,
+  ...entitlement
+}: Entitlement): EntitlementDraft => ({
   ...entitlement,
   allowance: dailyAllowanceCents === null ? '' : formatDecimal(dailyAllowanceCents / 100),
+  paidLeave: paidLeaveWaitingDays?.toString() ?? '',
+  salary: salaryWaitingDays?.toString() ?? '',
 });
+
+/** Reads an optional number. What is not one is refused afterwards. */
+const readNumber = (text: string) => (text.trim() === '' ? null : parseDecimal(text));
+
+const problems: Partial<Record<PropertyKey, string>> = {
+  dailyAllowanceCents: 'L’allocation journalière n’est pas valable. Écrivez par exemple 52,43.',
+  anniversaryDate: 'La date anniversaire doit suivre la fin de contrat.',
+  paidLeaveWaitingDays: `La franchise congés payés est un nombre entier de jours, ${String(paidLeaveWaitingMaxDays)} au plus.`,
+  salaryWaitingDays: `La franchise salaires est un nombre entier de jours, ${String(salaryWaitingMaxDays)} au plus.`,
+};
 
 const usualAnniversary = (contractEndDate: string) =>
   contractEndDate === '' ? '' : anniversaryOf(contractEndDate);
@@ -78,21 +101,19 @@ export function EntitlementForm({ entitlement, onClose }: EntitlementFormProps) 
       aria-label={entitlement ? 'Modifier le droit' : 'Ajouter un droit'}
       onSubmit={(event) => {
         event.preventDefault();
-        const { allowance, ...values } = draft;
+        const { allowance, paidLeave, salary, ...values } = draft;
+        const euros = readNumber(allowance);
         const request = entitlementRequestSchema.safeParse({
           ...values,
-          dailyAllowanceCents:
-            allowance.trim() === '' ? null : Math.round(parseDecimal(allowance) * 100),
+          dailyAllowanceCents: euros === null ? null : Math.round(euros * 100),
+          paidLeaveWaitingDays: readNumber(paidLeave),
+          salaryWaitingDays: readNumber(salary),
         });
         const field = request.error?.issues[0]?.path[0];
         setProblem(
           request.success
             ? undefined
-            : field === 'dailyAllowanceCents'
-              ? 'L’allocation journalière n’est pas valable. Écrivez par exemple 52,43.'
-              : field === 'anniversaryDate'
-                ? 'La date anniversaire doit suivre la fin de contrat.'
-                : 'Certaines informations sont incorrectes.',
+            : (problems[field ?? ''] ?? 'Certaines informations sont incorrectes.'),
         );
         if (request.success) mutate(request.data);
       }}
@@ -167,6 +188,28 @@ export function EntitlementForm({ entitlement, onClose }: EntitlementFormProps) 
         hint="Montant de votre notification, par exemple 52,43."
         onChange={(event) => {
           change({ allowance: event.target.value });
+        }}
+      />
+      <Field
+        label="Franchise congés payés, en jours (facultatif)"
+        inputMode="numeric"
+        autoComplete="off"
+        required={false}
+        value={draft.paidLeave}
+        hint={`Total de votre notification, ${String(paidLeaveWaitingMaxDays)} jours au plus. 0 s’il n’y en a pas.`}
+        onChange={(event) => {
+          change({ paidLeave: event.target.value });
+        }}
+      />
+      <Field
+        label="Franchise salaires, en jours (facultatif)"
+        inputMode="numeric"
+        autoComplete="off"
+        required={false}
+        value={draft.salary}
+        hint="Total de votre notification, et non le nombre de jours par mois. 0 s’il n’y en a pas."
+        onChange={(event) => {
+          change({ salary: event.target.value });
         }}
       />
       {problem !== undefined && <FormError>{problem}</FormError>}

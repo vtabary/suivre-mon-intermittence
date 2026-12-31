@@ -8,12 +8,16 @@ const first = {
   contractEndDate: '2025-03-15',
   anniversaryDate: '2026-03-15',
   dailyAllowanceCents: 5243,
+  paidLeaveWaitingDays: 18,
+  salaryWaitingDays: 0,
 };
 const second = {
   annexe: '8',
   contractEndDate: '2026-02-20',
   anniversaryDate: '2027-02-20',
   dailyAllowanceCents: null,
+  paidLeaveWaitingDays: null,
+  salaryWaitingDays: null,
 };
 let server: TestServer;
 let administrator: TestBrowser;

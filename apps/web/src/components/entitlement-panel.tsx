@@ -7,6 +7,7 @@ import { entitlementsPath } from '@/lib/entitlements';
 import { formatCents } from '@/lib/number';
 import { plural } from '@/lib/payments';
 import { formatDate } from '@/lib/progress';
+import { describeNotified } from '@/lib/waiting';
 
 const titleClass =
   'mt-1 font-heading text-[1.75rem] leading-[1.1] font-bold tracking-[-0.02em] md:text-4xl';
@@ -20,10 +21,12 @@ interface CurrentEntitlementPanelProps {
 
 /** Rights that run, with the time that they still have. */
 export function CurrentEntitlementPanel({
-  entitlement: { id, annexe, contractEndDate, anniversaryDate, dailyAllowanceCents },
+  entitlement,
   today,
   examination,
 }: CurrentEntitlementPanelProps) {
+  const { id, annexe, contractEndDate, anniversaryDate, dailyAllowanceCents } = entitlement;
+  const notified = describeNotified(entitlement);
   // The end of the contract is the day before the first one of the rights.
   const total = countDays(contractEndDate, anniversaryDate) - 1;
   const elapsed = Math.min(Math.max(countDays(contractEndDate, today) - 1, 0), total);
@@ -81,6 +84,13 @@ export function CurrentEntitlementPanel({
           </p>
         )}
       </div>
+      {notified.length > 0 && (
+        <div className="grid gap-1 text-sm text-panel-foreground">
+          {notified.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
+      )}
       <PanelLink to={`${entitlementsPath}/${id}`}>Modifier ce droit</PanelLink>
     </Panel>
   );

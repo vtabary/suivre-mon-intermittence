@@ -22,7 +22,7 @@ Suivre mon intermittence est une application web « self-hosted » (hébergée s
 Elle permet de :
 
 - compter ses heures faites, prévues et manquantes sur les 507 exigées, avec le détail du calcul et l'annexe (8 ou 10) du prochain droit ;
-- estimer l'allocation journalière de ce droit, brute et nette ;
+- estimer l'allocation journalière de ce droit, brute et nette, et les jours non indemnisés à son début (délai d'attente et franchises) ;
 - saisir ses contrats, un par un ou en important un tableau, ses employeurs, ses absences, ses formations et ses droits ;
 - suivre les paiements et ce que chaque employeur doit encore ;
 - voir ses dates dans un calendrier et exporter celles des contrats affichés dans la liste ;
@@ -52,7 +52,7 @@ L'interface s'adapte au téléphone :
 
 Ces fonctionnalités ne sont **pas encore disponibles** :
 
-- le nombre de jours indemnisés chaque mois et les franchises ;
+- le nombre de jours indemnisés chaque mois ;
 - la préparation de la déclaration d'impôts ;
 - la consultation hors ligne ;
 - les applications Android, iOS et desktop.
@@ -305,6 +305,7 @@ Sources : [guide France Travail](https://www.francetravail.fr/files/live/sites/P
 - `referenceSalary` additionne les bruts de la période, contrat par contrat sous le plafond des cotisations, puis retire de la moyenne les jours de maternité, d'adoption et d'affection de longue durée hors contrat. Il compte aussi les dates sans brut.
 - `dailyAllowance` calcule les parties A, B et C, le plancher et le plafond. Les fractions de centime sont ignorées, comme dans le guide de France Travail (exemples 6 et 7), alors que l'Unédic les arrondit.
 - `pensionContribution` et `deductions` passent au brut puis au net.
+- `estimateWaiting` compte les jours de franchise congés payés et salaires, et les répartit par mois (exemples 10 et 11 du guide, exemple 24 de la circulaire Unédic). Les jours travaillés sont estimés à partir des dates et des heures saisies. Les franchises notifiées, elles, sont enregistrées avec le droit (`paidLeaveWaitingDays` et `salaryWaitingDays`), sans servir encore à un calcul.
 
 Les montants et les taux sont dans `libs/rules/src/parameters`, un fichier par sujet, avec leur date d'effet et leur source. **À compléter à chaque hausse du SMIC et chaque année pour le plafond de la sécurité sociale**, avec `LAST_KNOWN_YEAR` : au-delà, les derniers montants connus sont utilisés et l'interface le signale. Les règles, les limites et les sources sont dans la [documentation](https://suivre-mon-intermittence.fr/docs/comprendre/calcul-de-l-allocation/).
 

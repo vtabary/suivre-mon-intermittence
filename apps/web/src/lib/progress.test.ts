@@ -61,6 +61,8 @@ describe('toCareer', () => {
           contractEndDate: '2025-03-15',
           anniversaryDate: '2026-03-15',
           dailyAllowanceCents: null,
+          paidLeaveWaitingDays: null,
+          salaryWaitingDays: null,
         },
       ],
       profile: { birthDate: '1985-04-12', alsaceMoselle: false, csgRate: 'standard' },

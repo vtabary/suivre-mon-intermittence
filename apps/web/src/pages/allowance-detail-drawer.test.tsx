@@ -120,6 +120,35 @@ describe('allowance', () => {
     expect(drawer()).toMatch(/10\sjours sont retirés de la moyenne/);
   });
 
+  it('explains the days without allowance', () => {
+    // 72 days of work: 7,5 days of paid leave.
+    const contracts = [20, 60, 100, 140].map((daysAgo) => contract(daysAgo, 150, 1_500_000, 30));
+    const teaching = { ...contract(30, 2, null), annexe: 'teaching' as const };
+    show({ contracts: [...contracts, teaching] });
+    expect(section()).toMatch(
+      /7\sjours d’attente, puis 7\sjours de franchise congés payés et \d+\sjours de franchise salaires/,
+    );
+    expect(drawer()).toMatch(/Délai d’attente7\sjours/);
+    expect(drawer()).toMatch(/2\sjours par mois pendant 3\smois, puis 1\sjour le mois suivant/);
+    expect(drawer()).toMatch(/72\sjours travaillés/);
+    expect(drawer()).toMatch(/1\sdate n’a pas de brut, tous régimes confondus/);
+  });
+
+  it('is not sure of the waiting period after other rights', () => {
+    const rights = {
+      id: 'r',
+      annexe: '8',
+      contractEndDate: shiftDay(today(), -300),
+      anniversaryDate: shiftDay(today(), 65),
+      dailyAllowanceCents: null,
+      paidLeaveWaitingDays: null,
+      salaryWaitingDays: null,
+    } as const;
+    show({ contracts: [contract(20, 8, 10_000)], entitlements: [rights] });
+    expect(section()).toMatch(/7\sjours d’attente au plus\./);
+    expect(drawer()).toMatch(/Délai d’attente7\sjours au plus/);
+  });
+
   it('shows the local scheme when it is due', () => {
     // High enough for the threshold not to cancel the deductions.
     const contracts = [20, 60, 100, 140].map((daysAgo) => contract(daysAgo, 150, 1_500_000, 30));

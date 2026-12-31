@@ -75,7 +75,7 @@ libs/
 | `work_entry` | contrat, date, base (journée, annexe 10 seulement ; heures), nombre d'heures (obligatoire sauf pour un cachet au forfait de 12 h), répétition oui / non, brut avant abattement |
 | `payslip` | contrat, mois de paiement, brut, net imposable, prélèvement à la source |
 | `credited_period` | nature (maladie entre deux contrats ou pendant un contrat, maternité, adoption, accident du travail, ALD, formation), premier et dernier jour, heures (formation seulement) |
-| `entitlement` | annexe, fin de contrat retenue (unique dans un même compte), date anniversaire, allocation journalière notifiée ; plusieurs lignes forment l'historique (franchises ajoutées à l'étape 25) |
+| `entitlement` | annexe, fin de contrat retenue (unique dans un même compte), date anniversaire, allocation journalière et franchises notifiées ; plusieurs lignes forment l'historique |
 | `benefit_payment` | mois, jours, brut, net imposable |
 | `tax_household`, `other_income`, `professional_expense` | par année fiscale |
 
@@ -173,7 +173,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 **E. Allocation**
 
 24. [x] **Allocation journalière** : paramètres datés, salaire de référence, A / B / C, plancher, plafond, brut et net. *Fini quand* les exemples 6 et 7 passent.
-25. [ ] **Franchises et délai** : franchises notifiées ajoutées à `entitlement`, congés payés, salaires, 7 jours d'attente. *Fini quand* les exemples 10 et 11 passent.
+25. [x] **Franchises et délai** : franchises notifiées ajoutées à `entitlement`, congés payés, salaires, 7 jours d'attente. *Fini quand* les exemples 10 et 11 passent.
 26. [ ] **Projection mensuelle** : jours indemnisables, seuil, plafond de cumul. *Fini quand* l'exemple 12 passe.
 27. [ ] **Simulation** : « et si j'ajoute ces cachets ? », sans modifier les données réelles.
 

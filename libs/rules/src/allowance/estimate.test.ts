@@ -22,7 +22,8 @@ const career: Career = {
 };
 const pay = contracts.map((contract) => ({
   ...contract,
-  entries: [{ date: contract.start, grossCents: 360_000 }],
+  annexe: 8 as const,
+  entries: [{ date: contract.start, grossCents: 360_000, hours: 160 }],
 }));
 
 const estimate = (today: string, changes: Partial<Career> = {}) => {
@@ -46,6 +47,15 @@ describe('estimateAllowance', () => {
       pension: 167,
       grossCents: 6311,
       deductions: { csg: 11, crds: 0, netCents: 6300 },
+      // 100 days of work give 10 days. 18 000 ÷ 1 867,02 × 180 ÷ (3 × 61,55) is under 27 days.
+      waiting: {
+        workedDays: 100,
+        paidLeave: { total: 10, months: [2, 2, 2, 2, 2] },
+        averageDailyWage: 18_000,
+        monthlySmic: 186_702,
+        salary: { total: 0 },
+      },
+      isWaitingPeriodSure: true,
       isProjected: false,
     });
   });
@@ -63,6 +73,22 @@ describe('estimateAllowance', () => {
       salary: { absenceDays: 10, cents: 1_850_704 },
       // 18 507.04 € over 850 hours: the work accident is left out.
       pension: 162,
+    });
+  });
+
+  it('spreads the days without allowance over what is left of the rights', () => {
+    const paid = pay.map((contract) => ({
+      ...contract,
+      entries: contract.entries.map((entry) => ({ ...entry, grossCents: 720_000 })),
+    }));
+    const openings = ['2025-06-28'];
+    const changed = { ...career, openings };
+    // The last contract ended on 28 June 2026: six months are left, over seven civil months.
+    const progress = trackProgress('2026-12-28', changed);
+    expect(estimateAllowance(progress, changed, paid, taxpayer)).toMatchObject({
+      isWaitingPeriodSure: false,
+      // 36 000 ÷ 1 867,02 × 360 ÷ (3 × 61,55) − 27
+      waiting: { salary: { total: 10, months: [2, 2, 2, 2, 2] } },
     });
   });
 

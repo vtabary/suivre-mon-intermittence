@@ -16,3 +16,9 @@ export const hourlySmicOn = (date: string) =>
     ],
     date,
   );
+
+/** For 35 hours a week, in cents (Unédic circular 2018-04, sheet 1, 2.8.1.2). */
+export const monthlySmicOn = (date: string) => Math.round((hourlySmicOn(date) * 35 * 52) / 12);
+
+/** For 7 hours over 5 days out of 7, in cents. */
+export const dailySmicOn = (date: string) => hourlySmicOn(date) * 5;

@@ -43,6 +43,13 @@
       "when": 1798723551100,
       "tag": "0005_captcha",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798730791356,
+      "tag": "0006_waiting_days",
+      "breakpoints": true
     }
   ]
 }

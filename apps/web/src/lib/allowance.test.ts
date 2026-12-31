@@ -1,7 +1,7 @@
 import type { AllowanceEstimate, ReferenceSalary } from '@smi/rules';
 import type { Contract } from '@smi/schemas';
 import { describe, expect, it } from 'vitest';
-import { describeLimit, describeMissing, hasSalary, toPay } from './allowance';
+import { describeLimit, describeMissing, hasSalary, toPaid } from './allowance';
 
 const contract = (annexe: Contract['annexe']): Contract => ({
   id: annexe,
@@ -30,15 +30,15 @@ const salary = (entryCount: number, missingCount: number): ReferenceSalary => ({
 
 const plain = (text: string | undefined) => text?.replace(/\s/g, ' ');
 
-describe('toPay', () => {
-  it('only keeps the contracts of annexes 8 and 10', () => {
+describe('toPaid', () => {
+  it('tells the contracts of annexes 8 and 10 from the others', () => {
     const contracts = (['8', '10', 'teaching', 'general'] as const).map(contract);
     const pay = {
       start: '2026-06-01',
       end: '2026-06-03',
-      entries: [{ date: '2026-06-02', grossCents: 9000 }],
+      entries: [{ date: '2026-06-02', grossCents: 9000, hours: 8 }],
     };
-    expect(toPay(contracts)).toEqual([pay, pay]);
+    expect(toPaid(contracts)).toEqual([8, 10, null, null].map((annexe) => ({ annexe, ...pay })));
   });
 });
 

@@ -667,6 +667,8 @@ describe('entitlements', () => {
     contractEndDate: '2025-03-15',
     anniversaryDate: '2026-03-15',
     dailyAllowanceCents: 5243,
+    paidLeaveWaitingDays: 18,
+    salaryWaitingDays: 0,
   };
   const { id, ...values } = entitlement;
   const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
@@ -706,6 +708,13 @@ describe('entitlements', () => {
     expect(screen.getByRole('alert').textContent).toContain('allocation journalière');
     await userEvent.clear(allowance);
     await userEvent.type(allowance, '52,43');
+    const paidLeave = field('Franchise congés payés, en jours (facultatif)');
+    await userEvent.type(paidLeave, '31');
+    await add();
+    expect(screen.getByRole('alert').textContent).toContain('30 au plus');
+    await userEvent.clear(paidLeave);
+    await userEvent.type(paidLeave, '18');
+    await userEvent.type(field('Franchise salaires, en jours (facultatif)'), '0');
     await add();
 
     // Over when the test runs, or not: either way, it is shown.
@@ -730,6 +739,8 @@ describe('entitlements', () => {
       contractEndDate: '2025-03-15',
       anniversaryDate: '2026-08-01',
       dailyAllowanceCents: null,
+      paidLeaveWaitingDays: null,
+      salaryWaitingDays: null,
     });
   });
 
@@ -742,6 +753,10 @@ describe('entitlements', () => {
     const panel = within(await screen.findByRole('region', { name: 'Droit en cours' }));
     expect(panel.getByRole('heading', { name: 'Jusqu’au 10 janvier 2099' })).toBeDefined();
     expect(await panel.findByText(/examen le 11 janv. 2099/)).toBeDefined();
+    expect(
+      panel.getByText('Franchise congés payés : 18 jours, à raison de 2 par mois.'),
+    ).toBeDefined();
+    expect(panel.getByText('Franchise salaires : aucune.')).toBeDefined();
     const items = within(screen.getByRole('list', { name: 'Droits précédents' }));
     expect(items.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
       expect.stringMatching(/^15 mars 2025\s–\s15 mars 2026Annexe 10, 52,43\s€ brut par jour$/),
@@ -752,11 +767,13 @@ describe('entitlements', () => {
     // It is only a field when it differs from the usual one.
     expect(form.queryByLabelText('Date anniversaire')).toBeNull();
     await userEvent.clear(form.getByLabelText(/^Allocation/));
+    await userEvent.clear(form.getByLabelText(/^Franchise congés/));
     await userEvent.click(form.getByRole('button', { name: 'Enregistrer' }));
     await waitForDrawerToClose();
     expect(sentBody(`PUT /api/entitlements/${id}`)).toEqual({
       ...values,
       dailyAllowanceCents: null,
+      paidLeaveWaitingDays: null,
     });
     await userEvent.click(screen.getByRole('link', { name: 'Modifier ce droit' }));
     await screen.findByRole('dialog');
@@ -1574,6 +1591,8 @@ describe('contracts', () => {
         contractEndDate,
         anniversaryDate,
         dailyAllowanceCents: null,
+        paidLeaveWaitingDays: null,
+        salaryWaitingDays: null,
       });
       answers['GET /api/entitlements'] = () =>
         Response.json([rights('2025-06-12', '2026-06-12'), rights('2025-06-10', '2026-06-10')]);
@@ -2676,6 +2695,8 @@ describe('dashboard', () => {
           contractEndDate: dayFromNow(-265),
           anniversaryDate: dayFromNow(100),
           dailyAllowanceCents: null,
+          paidLeaveWaitingDays: null,
+          salaryWaitingDays: null,
         },
       ]);
     answers['GET /api/contracts'] = () =>

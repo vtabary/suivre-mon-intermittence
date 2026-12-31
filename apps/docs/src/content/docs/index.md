@@ -22,7 +22,7 @@ Les résultats ne sont pas validés par les services de France Travail, qui seul
 
 ## Ce qui n'est pas encore disponible
 
-- le nombre de jours indemnisés chaque mois et les franchises ;
+- le nombre de jours indemnisés chaque mois ;
 - la préparation de la déclaration d'impôts ;
 - la consultation hors ligne ;
 - les applications Android, iOS et desktop.

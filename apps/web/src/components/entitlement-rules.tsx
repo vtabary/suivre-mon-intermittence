@@ -3,9 +3,12 @@ import {
   CATCH_UP_OPENINGS,
   EXTENSION_DAYS,
   EXTENSION_HOURS,
+  PAID_LEAVE,
   REFERENCE_PERIOD_DAYS,
   REQUIRED_HOURS,
+  SALARY_WAITING_MONTHS,
   trainingCap,
+  WAITING_PERIOD_DAYS,
 } from '@smi/rules';
 import type { ReactNode } from 'react';
 import {
@@ -45,6 +48,13 @@ export function EntitlementRules() {
           indemnisé six mois au plus, le temps de compléter vos heures. Il faut aussi{' '}
           {CATCH_UP_OPENINGS} droits ouverts, ou 2&nbsp;535&nbsp;h, en dix ans. Les formations y
           comptent pour {trainingCap(CATCH_UP_HOURS)} h au plus, enseignement compris.
+        </Rule>
+        <Rule title="Le délai d’attente et les franchises">
+          Ce sont des jours non indemnisés au début du droit : {WAITING_PERIOD_DAYS} jours d’attente
+          au plus sur douze mois, puis la franchise congés payés ({PAID_LEAVE.monthlyBelow} ou{' '}
+          {PAID_LEAVE.monthlyAbove} jours par mois, {PAID_LEAVE.maxDays} au plus en tout) et la
+          franchise salaires, répartie sur les {SALARY_WAITING_MONTHS} premiers mois au plus. Seuls
+          les jours qui auraient été indemnisés comptent : le reste passe au mois suivant.
         </Rule>
         <Rule title="Les absences et les formations">
           Tous les jours d’une absence comptent, week-ends compris, et un jour présent dans deux

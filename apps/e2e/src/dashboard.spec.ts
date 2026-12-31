@@ -41,6 +41,8 @@ test('shows the hours of the next rights, and their anniversary', async ({ page 
       contractEndDate: dayFromNow(-265),
       anniversaryDate: anniversary,
       dailyAllowanceCents: null,
+      paidLeaveWaitingDays: null,
+      salaryWaitingDays: null,
     }),
     employer,
   ];
@@ -73,6 +75,9 @@ test('shows the hours of the next rights, and their anniversary', async ({ page 
   await allowance.getByRole('link', { name: 'Voir le calcul de l’allocation' }).click();
   const calculation = page.getByRole('dialog', { name: 'Calcul de l’allocation' });
   await expect(calculation.getByText(/relevé au plancher de l’annexe 10/)).toBeVisible();
+  await expect(
+    calculation.getByRole('region', { name: 'Jours non indemnisés au début du droit' }),
+  ).toContainText(/Délai d’attente7\sjours au plus/);
   await expect(
     calculation.getByText('non validé par les services de France Travail'),
   ).toBeVisible();

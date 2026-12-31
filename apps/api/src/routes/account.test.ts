@@ -130,6 +130,8 @@ describe('account deletion', () => {
       contractEndDate: '2025-06-01',
       anniversaryDate: '2026-06-01',
       dailyAllowanceCents: null,
+      paidLeaveWaitingDays: null,
+      salaryWaitingDays: null,
     });
   }
 

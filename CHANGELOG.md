@@ -4,6 +4,7 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 
 ## [Unreleased]
 
+- L'accueil indique aussi les jours non indemnisés au début du prochain droit : délai d'attente, franchise congés payés et franchise salaires. Leur calcul et leur répartition par mois sont dans « Voir le calcul de l'allocation ». Les franchises notifiées par France Travail peuvent être saisies avec un droit.
 - L'accueil estime l'allocation journalière du prochain droit, brute et nette, à partir du brut des contrats, des heures et du profil. « Voir le calcul de l'allocation » en montre chaque étape. C'est une estimation : seul France Travail fait foi.
 - L'application peut s'installer sur un téléphone ou une tablette, depuis « Installer l'application » dans le menu, et sur un ordinateur depuis le navigateur. Elle s'ouvre alors depuis une icône, sans la barre du navigateur. Il faut une adresse en HTTPS, et le serveur doit rester joignable : la consultation hors ligne n'est pas encore disponible.
 - L'administrateur peut activer un captcha, désactivé par défaut, sur les formulaires ouverts sans compte : connexion, création d'un compte et mot de passe oublié. L'appareil fait un calcul à l'envoi : il n'y a pas d'image à reconnaître, et aucun autre site n'est contacté. Une instance publique peut utiliser Cloudflare Turnstile à la place, avec `SMI_TURNSTILE_SITE_KEY` et `SMI_TURNSTILE_SECRET_KEY`.

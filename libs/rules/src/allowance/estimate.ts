@@ -1,16 +1,23 @@
 import { ABSENCE_DAY_HOURS } from '../eligibility/absences.ts';
 import { roundHours } from '../eligibility/count-hours.ts';
 import type { Annexe } from '../eligibility/credited-hours.ts';
-import { qualifiedAbsences, type Career, type Progress } from '../eligibility/rights.ts';
+import {
+  anniversaryOf,
+  qualifiedAbsences,
+  type Career,
+  type Progress,
+} from '../eligibility/rights.ts';
 import { LAST_KNOWN_YEAR } from '../parameters/social-security-ceiling.ts';
 import { dailyAllowance, type DailyAllowance } from './daily-allowance.ts';
 import {
+  averageDailyWage,
   deductions,
   pensionContribution,
   type Deductions,
   type Taxpayer,
 } from './net-allowance.ts';
-import { referenceSalary, type ContractPay, type ReferenceSalary } from './reference-salary.ts';
+import { referenceSalary, type ReferenceSalary } from './reference-salary.ts';
+import { estimateWaiting, type PaidContract, type Waiting } from './waiting.ts';
 
 export interface AllowanceEstimate {
   annexe: Annexe;
@@ -26,6 +33,13 @@ export interface AllowanceEstimate {
   /** Gross allowance once the pension contribution is deducted, in cents. */
   grossCents: number;
   deductions: Deductions;
+  /** Days without allowance, besides the waiting period. */
+  waiting: Waiting;
+  /**
+   * The waiting period applies for sure. After other rights, it does not when it already ran within
+   * the twelve months before, which cannot be known here.
+   */
+  isWaitingPeriodSure: boolean;
   /** The rights start after the last year whose parameters are known. */
   isProjected: boolean;
 }
@@ -37,13 +51,14 @@ export interface AllowanceEstimate {
 export function estimateAllowance(
   { examination, search }: Pick<Progress, 'examination' | 'search'>,
   career: Career,
-  pay: ContractPay[],
+  paid: PaidContract[],
   taxpayer: Taxpayer,
 ): AllowanceEstimate | null {
   if (!search) return null;
-  const { period, requiredHours, count } = search;
+  const { contractEnd, period, requiredHours, count } = search;
   const annexe = count.capAnnexe;
   const absences = qualifiedAbsences(career, examination);
+  const pay = paid.filter((contract) => contract.annexe !== null);
   const salary = referenceSalary(pay, absences, career.contracts, period);
   const hours = roundHours(count.workHours + count.absences.hours);
   const daily = dailyAllowance({
@@ -55,8 +70,9 @@ export function estimateAllowance(
     start: examination,
   });
   // Work accidents and sicknesses during a contract do not count here (guide, page 12).
-  const pensionHours = count.workHours + salary.absenceDays * ABSENCE_DAY_HOURS;
-  const pension = pensionContribution(daily.cents, annexe, salary.cents, pensionHours);
+  const wageHours = count.workHours + salary.absenceDays * ABSENCE_DAY_HOURS;
+  const dailyWage = averageDailyWage(salary.cents, wageHours, annexe);
+  const pension = pensionContribution(daily.cents, dailyWage);
   const grossCents = daily.cents - pension;
   return {
     annexe,
@@ -68,6 +84,14 @@ export function estimateAllowance(
     pension,
     grossCents,
     deductions: deductions(grossCents, taxpayer, examination),
+    waiting: estimateWaiting({
+      contracts: paid,
+      period,
+      averageDailyWage: dailyWage,
+      start: examination,
+      end: anniversaryOf(contractEnd),
+    }),
+    isWaitingPeriodSure: career.openings.length === 0,
     isProjected: Number(examination.slice(0, 4)) > LAST_KNOWN_YEAR,
   };
 }

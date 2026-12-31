@@ -17,22 +17,16 @@ export interface Taxpayer {
   alsaceMoselle: boolean;
 }
 
+/** Gross wage of a day of work, in cents. */
+export const averageDailyWage = (salaryCents: number, hours: number, annexe: Annexe) =>
+  hours === 0 ? 0 : Math.round((salaryCents * allowanceFormulas[annexe].dayHours) / hours);
+
 /**
  * Contribution to the supplementary pension, in cents, for a daily allowance. It cannot bring it
  * under the minimal allowance (Unédic circular 2018-04, sheet 1, 2.7.3).
  */
-export function pensionContribution(
-  allowance: number,
-  annexe: Annexe,
-  salaryCents: number,
-  hours: number,
-): number {
-  if (hours === 0) return 0;
-  const averageDailyWage = Math.round((salaryCents * allowanceFormulas[annexe].dayHours) / hours);
-  return Math.min(
-    Math.round(averageDailyWage * PENSION_RATE),
-    Math.max(allowance - MINIMAL_ALLOWANCE, 0),
-  );
+export function pensionContribution(allowance: number, dailyWage: number): number {
+  return Math.min(Math.round(dailyWage * PENSION_RATE), Math.max(allowance - MINIMAL_ALLOWANCE, 0));
 }
 
 /** Amounts in cents. */

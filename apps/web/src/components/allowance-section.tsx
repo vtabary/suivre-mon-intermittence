@@ -9,6 +9,7 @@ import { allowanceDetailPath, describeMissing, hasSalary } from '@/lib/allowance
 import { contractsPath } from '@/lib/contracts';
 import { formatCents } from '@/lib/number';
 import { formatDate, formatHours } from '@/lib/progress';
+import { describeWaiting } from '@/lib/waiting';
 import type { ProgressData } from '@/lib/use-progress';
 
 /** Daily allowance that the dates entered would give at the next examination. */
@@ -43,6 +44,7 @@ export function AllowanceSection({ data: { allowance, progress } }: { data: Prog
           <div className="grid gap-1">
             <Hint>{describeBasis(progress)}</Hint>
             <Hint>Net avant impôt sur le revenu.</Hint>
+            <Hint>{describeWaiting(allowance)}</Hint>
           </div>
         </>
       ) : (

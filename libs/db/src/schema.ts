@@ -315,6 +315,9 @@ export const entitlement = sqliteTable(
     anniversaryDate: text('anniversary_date').notNull(),
     /** Before social contributions. Null while it is unknown. */
     dailyAllowanceCents: integer('daily_allowance_cents'),
+    /** Days without allowance ("franchises"), as notified. Null while they are unknown. */
+    paidLeaveWaitingDays: integer('paid_leave_waiting_days'),
+    salaryWaitingDays: integer('salary_waiting_days'),
   },
   // The end of a contract only opens rights once.
   (table) => [

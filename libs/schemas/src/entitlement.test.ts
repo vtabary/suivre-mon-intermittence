@@ -6,6 +6,8 @@ const entitlement = {
   contractEndDate: '2026-03-15',
   anniversaryDate: '2027-03-15',
   dailyAllowanceCents: 5243,
+  paidLeaveWaitingDays: 18,
+  salaryWaitingDays: 32,
 };
 
 /** Paths of the values that are refused. */
@@ -15,12 +17,16 @@ const refused = (changes: object) =>
     .error?.issues.map(({ path }) => path.join('.'));
 
 describe('entitlementRequestSchema', () => {
-  it.each([{}, { annexe: '8' }, { dailyAllowanceCents: null }, { anniversaryDate: '2027-09-01' }])(
-    'accepts %o',
-    (changes) => {
-      expect(refused(changes)).toBeUndefined();
-    },
-  );
+  it.each([
+    {},
+    { annexe: '8' },
+    { dailyAllowanceCents: null },
+    { anniversaryDate: '2027-09-01' },
+    { paidLeaveWaitingDays: null, salaryWaitingDays: null },
+    { paidLeaveWaitingDays: 0, salaryWaitingDays: 0 },
+  ])('accepts %o', (changes) => {
+    expect(refused(changes)).toBeUndefined();
+  });
 
   it.each([
     ['annexe', { annexe: 'general' }],
@@ -28,6 +34,9 @@ describe('entitlementRequestSchema', () => {
     ['anniversaryDate', { anniversaryDate: '2026-03-15' }],
     ['dailyAllowanceCents', { dailyAllowanceCents: 0 }],
     ['dailyAllowanceCents', { dailyAllowanceCents: 52.43 }],
+    ['paidLeaveWaitingDays', { paidLeaveWaitingDays: 31 }],
+    ['paidLeaveWaitingDays', { paidLeaveWaitingDays: 2.5 }],
+    ['salaryWaitingDays', { salaryWaitingDays: -1 }],
   ])('refuses %s in %o', (path, changes) => {
     expect(refused(changes)).toEqual([path]);
   });

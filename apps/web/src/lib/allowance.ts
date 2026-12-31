@@ -1,7 +1,7 @@
 import {
   REQUIRED_HOURS,
   type AllowanceEstimate,
-  type ContractPay,
+  type PaidContract,
   type ReferenceSalary,
 } from '@smi/rules';
 import type { Contract } from '@smi/schemas';
@@ -11,15 +11,17 @@ import { plural } from '@/lib/payments';
 /** Over the home page. */
 export const allowanceDetailPath = '/allocation';
 
-/** Gross amounts of the contracts that count for the allowance: those of annexes 8 and 10. */
-export const toPay = (contracts: Contract[]): ContractPay[] =>
-  contracts
-    .filter(({ annexe }) => annexe === '8' || annexe === '10')
-    .map(({ startDate, endDate, entries }) => ({
-      start: startDate,
-      end: endDate,
-      entries: entries.map(({ date, grossCents }) => ({ date, grossCents })),
-    }));
+/**
+ * Gives the rules what the contracts pay. Those of annexes 8 and 10 count for the allowance, and all
+ * of them for the days without allowance.
+ */
+export const toPaid = (contracts: Contract[]): PaidContract[] =>
+  contracts.map(({ annexe, startDate, endDate, entries }) => ({
+    annexe: annexe === '8' ? 8 : annexe === '10' ? 10 : null,
+    start: startDate,
+    end: endDate,
+    entries: entries.map(({ date, grossCents, hours }) => ({ date, grossCents, hours })),
+  }));
 
 /** Without any gross amount, the result would only be the floor. */
 export const hasSalary = ({ entryCount, missingCount }: ReferenceSalary) =>

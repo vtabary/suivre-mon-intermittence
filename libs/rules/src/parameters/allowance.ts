@@ -1,6 +1,6 @@
 import type { Annexe } from '../eligibility/credited-hours.ts';
 import { contributionCeilingOn } from './social-security-ceiling.ts';
-import { hourlySmicOn } from './smic.ts';
+import { dailySmicOn } from './smic.ts';
 
 /*
  * Allowance of annexes 8 and 10, all amounts in cents.
@@ -70,5 +70,4 @@ export const LOCAL_SCHEME_RATE = 0.013;
  * rounding, but it gives all the published amounts: 50 € in January 2018, 61 € in January 2026 and
  * 62 € in June 2026.
  */
-export const exemptionThresholdOn = (date: string) =>
-  Math.ceil((hourlySmicOn(date) * 5) / 100) * 100;
+export const exemptionThresholdOn = (date: string) => Math.ceil(dailySmicOn(date) / 100) * 100;

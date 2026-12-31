@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deductions, pensionContribution } from './net-allowance.ts';
+import { averageDailyWage, deductions, pensionContribution } from './net-allowance.ts';
 
 describe('pensionContribution', () => {
   it.each([
@@ -10,15 +10,15 @@ describe('pensionContribution', () => {
     [6444, 10, 1_500_000, 700, 199],
     [4400, 10, 370_316, 507, 68],
   ] as const)('of %i in annexe %i', (allowance, annexe, salary, hours, expected) => {
-    expect(pensionContribution(allowance, annexe, salary, hours)).toBe(expected);
+    expect(pensionContribution(allowance, averageDailyWage(salary, hours, annexe))).toBe(expected);
   });
 
   it('stops at the minimal allowance', () => {
-    expect(pensionContribution(3800, 8, 100_000_000, 507)).toBe(604);
+    expect(pensionContribution(3800, averageDailyWage(100_000_000, 507, 8))).toBe(604);
   });
 
   it('is nothing without hours', () => {
-    expect(pensionContribution(3800, 8, 0, 0)).toBe(0);
+    expect(pensionContribution(3800, averageDailyWage(0, 0, 8))).toBe(0);
   });
 });
 

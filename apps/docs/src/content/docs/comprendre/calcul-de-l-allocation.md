@@ -43,6 +43,22 @@ La CSG, la CRDS et le régime local ne peuvent pas faire descendre l'allocation 
 
 Le net est donné avant impôt sur le revenu, par jour indemnisé. Le nombre de jours indemnisés dans le mois n'est pas encore calculé.
 
+## Les jours non indemnisés au début du droit
+
+Trois retenues s'appliquent, dans cet ordre, aux jours qui auraient été indemnisés.
+
+1. **Le délai d'attente** : 7 jours à chaque ouverture de droit, sans dépasser 7 jours sur douze mois. Après un droit précédent, il ne s'applique pas si celui de ce droit a commencé moins de douze mois avant : l'application, qui ne connaît pas ce jour, affiche « 7 jours au plus ».
+2. **La franchise congés payés** : jours travaillés en annexes 8 et 10 × 2,5 ÷ 24, arrondi à l'entier inférieur, 30 jours au plus. Elle retire 2 jours par mois jusqu'à 24 jours en tout, 3 jours par mois au-delà. Par exemple, 176 jours travaillés donnent 18 jours, soit 2 jours par mois pendant 9 mois.
+3. **La franchise salaires** : (salaires de la période ÷ SMIC mensuel) × (salaire journalier moyen ÷ 3 SMIC journaliers) − 27, arrondi à l'entier inférieur. Elle est souvent nulle. Les salaires sont tous les bruts de la période, y compris l'enseignement et le régime général. Le SMIC est celui du dernier jour de la période.
+
+La franchise salaires est répartie sur les mois civils du droit, 8 au plus, en arrondissant à l'entier supérieur : 32 jours donnent 4 jours par mois pendant 8 mois. Si le droit ne dure que 6 mois, ce sont 6 jours par mois pendant 5 mois, puis 2 jours.
+
+Ce qui ne peut pas être retiré un mois, parce qu'on travaille, passe au mois suivant. S'il en reste à la date anniversaire, France Travail demande le remboursement des jours correspondants.
+
+**Les jours travaillés sont estimés.** Chaque date d'un contrat compte pour un jour. Des heures saisies sur une seule date pour plusieurs jours sont divisées par 8 en annexe 8, par 10 en annexe 10, sans dépasser la durée du contrat. France Travail utilise les jours indiqués sur les attestations d'employeur (AEM).
+
+Quand la notification est arrivée, ses franchises se saisissent avec le [droit](/docs/utiliser/droits/).
+
 ## Limites
 
 - Tant que les heures exigées ne sont pas atteintes, aucun droit ne s'ouvre : l'estimation montre seulement ce que donneraient les dates déjà saisies.
@@ -54,9 +70,13 @@ Le net est donné avant impôt sur le revenu, par jour indemnisé. Le nombre de 
 - Le plafond des cotisations n'est appliqué qu'à chaque contrat, et non au total de tous les employeurs, qui dépasse 190 000 € par an.
 - Les pensions d'invalidité et de retraite, qui peuvent être déduites, ne sont pas prises en compte, ni les règles propres à Mayotte.
 
+- À 24 jours exactement, la franchise congés payés est de 2 jours par mois selon le guide de France Travail et de 3 selon l'Unédic. L'application suit le guide, plus récent.
+- Le différé dû à des indemnités de rupture supérieures au minimum légal, rare en CDD d'usage, n'est pas calculé.
+- Pendant une clause de rattrapage, les franchises sont de 2 jours par mois chacune : l'application ne le calcule pas.
+
 ## Sources
 
-- [guide France Travail](https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf), pages 10 à 12
-- [circulaire Unédic 2018-04](https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf), fiche 1, point 2.7
+- [guide France Travail](https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf), pages 10 à 15
+- [circulaire Unédic 2018-04](https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf), fiche 1, points 2.7 et 2.8
 - [circulaire Unédic 2026-06](https://s3.eusc-de-east-1.amazonaws.eu/unedic-eks-prod-jobs/unedic/circulars/PRE-CIRC-Circulaire_n2026-06_du_1er_septembre_2026.pdf), fiche 2, point 7
 - [paramètres utiles de l'Unédic, juillet 2026](https://s3.eusc-de-east-1.amazonaws.eu/unedic-eks-prod-cms/2026/07/15/unedic_parametres_utiles_juillet2026-vf_uid_6a5757953d941.pdf)

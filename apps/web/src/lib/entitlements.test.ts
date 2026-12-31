@@ -8,6 +8,8 @@ const entitlement = (contractEndDate: string, anniversaryDate: string): Entitlem
   contractEndDate,
   anniversaryDate,
   dailyAllowanceCents: null,
+  paidLeaveWaitingDays: null,
+  salaryWaitingDays: null,
 });
 
 describe('currentEntitlement', () => {

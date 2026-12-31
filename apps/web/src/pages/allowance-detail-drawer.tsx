@@ -11,10 +11,11 @@ import {
   type AllowanceFormula,
   type Period,
 } from '@smi/rules';
-import type { ReactNode } from 'react';
+import { Line, Part } from '@/components/calculation';
 import { FormDrawer } from '@/components/form-drawer';
 import { FormError } from '@/components/form';
 import { Hint } from '@/components/hint';
+import { WaitingPart } from '@/components/waiting-part';
 import { Loading } from '@/layout/loading';
 import { describeLimit, describeMissing, hasSalary, isLengthened } from '@/lib/allowance';
 import { describeError } from '@/lib/api';
@@ -171,6 +172,8 @@ function Detail({ allowance, period }: DetailProps) {
         </Line>
       </Part>
 
+      <WaitingPart allowance={allowance} />
+
       <div className="grid gap-1">
         {allowance.isProjected && (
           <p>
@@ -197,37 +200,3 @@ const describeShares = (
   noun: string,
   format: (value: number) => string,
 ) => `${formatRate(below)} ${noun} jusqu’à ${format(limit)} + ${formatRate(above)} au-delà`;
-
-function Part({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section aria-label={title}>
-      <h3 className="mb-1 text-base font-bold">{title}</h3>
-      <div className="divide-y">{children}</div>
-    </section>
-  );
-}
-
-interface LineProps {
-  name: string;
-  value: string;
-  isTotal?: boolean;
-  children?: ReactNode;
-}
-
-function Line({ name, value, isTotal = false, children }: LineProps) {
-  return (
-    <div className="grid gap-1 py-3">
-      <p
-        className={
-          isTotal
-            ? 'flex justify-between gap-4 font-bold'
-            : 'flex justify-between gap-4 font-medium'
-        }
-      >
-        <span>{name}</span>
-        <span className="shrink-0">{value}</span>
-      </p>
-      {children}
-    </div>
-  );
-}

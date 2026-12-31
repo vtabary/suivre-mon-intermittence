@@ -2,6 +2,9 @@ import { z } from 'zod';
 import { contractDateSchema } from './contract.ts';
 
 export const dailyAllowanceMaxCents = 100_000;
+export const paidLeaveWaitingMaxDays = 30;
+/** No rule limits them: this only stops typing errors. */
+export const salaryWaitingMaxDays = 1000;
 
 const entitlementFields = z.object({
   annexe: z.enum(['8', '10']),
@@ -11,6 +14,10 @@ const entitlementFields = z.object({
   anniversaryDate: contractDateSchema,
   /** Before social contributions, as notified. Null while it is unknown. */
   dailyAllowanceCents: z.int().positive().max(dailyAllowanceMaxCents).nullable(),
+  /** Days without allowance because of the paid leave, as notified. Null while they are unknown. */
+  paidLeaveWaitingDays: z.int().nonnegative().max(paidLeaveWaitingMaxDays).nullable(),
+  /** The same, because of the salaries. */
+  salaryWaitingDays: z.int().nonnegative().max(salaryWaitingMaxDays).nullable(),
 });
 
 /** Body of `POST /api/entitlements` and of `PUT /api/entitlements/:id`. */
