@@ -43,6 +43,7 @@ export function useProgress() {
       career,
       latest,
       contracts: contracts.data,
+      profile: profile.data,
       today: now,
     },
   };

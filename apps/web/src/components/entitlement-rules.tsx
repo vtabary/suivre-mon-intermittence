@@ -1,14 +1,17 @@
 import {
   CATCH_UP_HOURS,
   CATCH_UP_OPENINGS,
+  DAILY_CACHET_HOURS,
   EXTENSION_DAYS,
   EXTENSION_HOURS,
+  INCOME_CEILING_SHARE,
   PAID_LEAVE,
   REFERENCE_PERIOD_DAYS,
   REQUIRED_HOURS,
   SALARY_WAITING_MONTHS,
   trainingCap,
   WAITING_PERIOD_DAYS,
+  workRules,
 } from '@smi/rules';
 import type { ReactNode } from 'react';
 import {
@@ -17,6 +20,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import { formatDecimal } from '@/lib/number';
 
 /** Rules that decide what happens at the anniversary. Folded at first, as they never change. */
 export function EntitlementRules() {
@@ -55,6 +59,15 @@ export function EntitlementRules() {
           {PAID_LEAVE.monthlyAbove} jours par mois, {PAID_LEAVE.maxDays} au plus en tout) et la
           franchise salaires, répartie sur les {SALARY_WAITING_MONTHS} premiers mois au plus. Seuls
           les jours qui auraient été indemnisés comptent : le reste passe au mois suivant.
+        </Rule>
+        <Rule title="Les mois travaillés">
+          Chaque journée de travail ({workRules[8].dayHours} h en annexe 8, {workRules[10].dayHours}{' '}
+          h en annexe 10, {DAILY_CACHET_HOURS} h par cachet) retire{' '}
+          {formatDecimal(workRules[8].coefficient)} jour indemnisé en annexe 8,{' '}
+          {formatDecimal(workRules[10].coefficient)} en annexe 10. Rien n’est versé à partir de{' '}
+          {workRules[8].maxDays} ou {workRules[10].maxDays} journées dans le mois. Les salaires et
+          l’allocation ne peuvent pas dépasser ensemble {formatDecimal(INCOME_CEILING_SHARE * 100)}{' '}
+          % du plafond mensuel de la sécurité sociale.
         </Rule>
         <Rule title="Les absences et les formations">
           Tous les jours d’une absence comptent, week-ends compris, et un jour présent dans deux

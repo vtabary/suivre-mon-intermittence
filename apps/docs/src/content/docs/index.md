@@ -18,11 +18,10 @@ Les résultats ne sont pas validés par les services de France Travail, qui seul
 - **Vous l'installez :** suivre l'[installation](/docs/installer/installation/), puis régler l'[accès en HTTPS](/docs/installer/proxy-https/) si l'application doit être ouverte depuis d'autres appareils. Prévoir aussi des [sauvegardes](/docs/installer/sauvegarde/).
 - **Vous gérez les comptes :** [inviter d'autres personnes](/docs/administrer/inviter/) et [aider celles qui ont perdu leur accès](/docs/administrer/comptes/).
 - **On vous a donné un accès :** les [premiers pas](/docs/utiliser/premiers-pas/) indiquent quoi saisir, et dans quel ordre.
-- **Vous voulez comprendre un résultat :** voir le [calcul des heures](/docs/comprendre/calcul-des-heures/) et le [calcul de l'allocation](/docs/comprendre/calcul-de-l-allocation/).
+- **Vous voulez comprendre un résultat :** voir le [calcul des heures](/docs/comprendre/calcul-des-heures/), le [calcul de l'allocation](/docs/comprendre/calcul-de-l-allocation/) et l'[allocation mensuelle](/docs/comprendre/allocation-mensuelle/).
 
 ## Ce qui n'est pas encore disponible
 
-- le nombre de jours indemnisés chaque mois ;
 - la préparation de la déclaration d'impôts ;
 - la consultation hors ligne ;
 - les applications Android, iOS et desktop.

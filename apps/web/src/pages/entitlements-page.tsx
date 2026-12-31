@@ -11,6 +11,7 @@ import { describeError } from '@/lib/api';
 import { creditedPeriodsQuery } from '@/lib/credited-periods';
 import { today } from '@/lib/date';
 import { currentEntitlement, entitlementsQuery } from '@/lib/entitlements';
+import { projectCurrent } from '@/lib/projection';
 import { useProgress } from '@/lib/use-progress';
 
 /** Rights already opened, and what counts for the next ones without being work. */
@@ -33,6 +34,7 @@ export function EntitlementsPage() {
               entitlement={current}
               today={now}
               examination={progressData?.progress.examination}
+              projection={progressData && projectCurrent(progressData)}
             />
           ) : (
             <MissingEntitlementPanel latest={entitlements[0]} />

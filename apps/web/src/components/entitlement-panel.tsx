@@ -1,3 +1,4 @@
+import type { Projection } from '@smi/rules';
 import { countDays, type Entitlement } from '@smi/schemas';
 import type { ReactNode } from 'react';
 import { ButtonLink } from '@/components/button-link';
@@ -7,6 +8,7 @@ import { entitlementsPath } from '@/lib/entitlements';
 import { formatCents } from '@/lib/number';
 import { plural } from '@/lib/payments';
 import { formatDate } from '@/lib/progress';
+import { describeThisMonth, projectionPath } from '@/lib/projection';
 import { describeNotified } from '@/lib/waiting';
 
 const titleClass =
@@ -17,6 +19,8 @@ interface CurrentEntitlementPanelProps {
   today: string;
   /** Day on which the next rights are examined. Missing until the contracts are known. */
   examination: string | undefined;
+  /** Missing until everything is known, or without the daily allowance. */
+  projection: Projection | undefined;
 }
 
 /** Rights that run, with the time that they still have. */
@@ -24,9 +28,17 @@ export function CurrentEntitlementPanel({
   entitlement,
   today,
   examination,
+  projection,
 }: CurrentEntitlementPanelProps) {
   const { id, annexe, contractEndDate, anniversaryDate, dailyAllowanceCents } = entitlement;
   const notified = describeNotified(entitlement);
+  const thisMonth = projection && describeThisMonth(projection, today);
+  const lines = [
+    ...notified,
+    thisMonth,
+    dailyAllowanceCents === null &&
+      'Indiquez l’allocation journalière de votre notification pour estimer ce que chaque mois vous rapporte.',
+  ].filter((line) => typeof line === 'string');
   // The end of the contract is the day before the first one of the rights.
   const total = countDays(contractEndDate, anniversaryDate) - 1;
   const elapsed = Math.min(Math.max(countDays(contractEndDate, today) - 1, 0), total);
@@ -84,14 +96,17 @@ export function CurrentEntitlementPanel({
           </p>
         )}
       </div>
-      {notified.length > 0 && (
+      {lines.length > 0 && (
         <div className="grid gap-1 text-sm text-panel-foreground">
-          {notified.map((line) => (
+          {lines.map((line) => (
             <p key={line}>{line}</p>
           ))}
         </div>
       )}
-      <PanelLink to={`${entitlementsPath}/${id}`}>Modifier ce droit</PanelLink>
+      <div className="flex flex-wrap gap-2.5">
+        {projection && <PanelLink to={projectionPath}>Voir l’allocation mois par mois</PanelLink>}
+        <PanelLink to={`${entitlementsPath}/${id}`}>Modifier ce droit</PanelLink>
+      </div>
     </Panel>
   );
 }

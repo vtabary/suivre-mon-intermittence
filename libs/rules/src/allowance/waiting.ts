@@ -8,6 +8,7 @@ import {
   SALARY_WAITING_ALLOWANCE,
   SALARY_WAITING_MONTHS,
 } from '../parameters/waiting.ts';
+import { truncate } from '../rounding.ts';
 import type { ContractPay } from './reference-salary.ts';
 
 /** What a contract pays, whatever its scheme. */
@@ -42,9 +43,6 @@ export interface Waiting {
   /** Because of the salaries. */
   salary: WaitingDays;
 }
-
-// The margin absorbs floating-point errors.
-const truncate = (value: number) => Math.floor(value + 1e-6);
 
 /** Takes as many days each month until none is left. */
 export function spreadDays(total: number, monthly: number): WaitingDays {

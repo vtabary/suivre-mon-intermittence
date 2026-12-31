@@ -41,7 +41,7 @@ Elle additionne trois parties, calculées à partir de l'« allocation journali�
 
 La CSG, la CRDS et le régime local ne peuvent pas faire descendre l'allocation sous le SMIC journalier : 63 € depuis le 1er décembre 2026. Ils sont réduits ou supprimés s'il le faut. Une exonération de CSG vaut aussi pour les deux autres.
 
-Le net est donné avant impôt sur le revenu, par jour indemnisé. Le nombre de jours indemnisés dans le mois n'est pas encore calculé.
+Le net est donné avant impôt sur le revenu, par jour indemnisé. Le nombre de jours indemnisés dépend du travail du mois : voir l'[allocation mensuelle](/docs/comprendre/allocation-mensuelle/).
 
 ## Les jours non indemnisés au début du droit
 
@@ -69,7 +69,6 @@ Quand la notification est arrivée, ses franchises se saisissent avec le [droit]
 - À égalité d'heures entre les annexes 8 et 10, le calcul est celui de l'annexe qui retient le moins d'heures.
 - Le plafond des cotisations n'est appliqué qu'à chaque contrat, et non au total de tous les employeurs, qui dépasse 190 000 € par an.
 - Les pensions d'invalidité et de retraite, qui peuvent être déduites, ne sont pas prises en compte, ni les règles propres à Mayotte.
-
 - À 24 jours exactement, la franchise congés payés est de 2 jours par mois selon le guide de France Travail et de 3 selon l'Unédic. L'application suit le guide, plus récent.
 - Le différé dû à des indemnités de rupture supérieures au minimum légal, rare en CDD d'usage, n'est pas calculé.
 - Pendant une clause de rattrapage, les franchises sont de 2 jours par mois chacune : l'application ne le calcule pas.

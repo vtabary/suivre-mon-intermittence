@@ -174,7 +174,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 
 24. [x] **Allocation journalière** : paramètres datés, salaire de référence, A / B / C, plancher, plafond, brut et net. *Fini quand* les exemples 6 et 7 passent.
 25. [x] **Franchises et délai** : franchises notifiées ajoutées à `entitlement`, congés payés, salaires, 7 jours d'attente. *Fini quand* les exemples 10 et 11 passent.
-26. [ ] **Projection mensuelle** : jours indemnisables, seuil, plafond de cumul. *Fini quand* l'exemple 12 passe.
+26. [x] **Projection mensuelle** : jours indemnisables, seuil, plafond de cumul. *Fini quand* l'exemple 12 passe.
 27. [ ] **Simulation** : « et si j'ajoute ces cachets ? », sans modifier les données réelles.
 
 **F. Impôts**

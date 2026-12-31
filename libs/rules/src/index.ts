@@ -1,8 +1,11 @@
+export { addDays } from './civil-date.ts';
 export * from './allowance/daily-allowance.ts';
 export * from './allowance/estimate.ts';
 export * from './allowance/net-allowance.ts';
 export * from './allowance/reference-salary.ts';
 export * from './allowance/waiting.ts';
+export * from './compensation/monthly-benefit.ts';
+export * from './compensation/projection.ts';
 export * from './eligibility/absences.ts';
 export * from './eligibility/count-hours.ts';
 export * from './eligibility/credited-hours.ts';
@@ -11,5 +14,6 @@ export * from './eligibility/monthly-cap.ts';
 export * from './eligibility/reference-period.ts';
 export * from './eligibility/rights.ts';
 export * from './parameters/allowance.ts';
+export * from './parameters/compensation.ts';
 export * from './parameters/waiting.ts';
 export { LAST_KNOWN_YEAR } from './parameters/social-security-ceiling.ts';

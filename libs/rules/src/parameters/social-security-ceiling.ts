@@ -9,7 +9,7 @@ export const LAST_KNOWN_YEAR = 2027;
  * Source for 2027: order of 18 November 2026.
  * https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/plafonds-securite-sociale.html
  */
-const yearlyCeilingOn = (date: string) =>
+export const yearlyCeilingOn = (date: string) =>
   valueOn(
     [
       { from: '2024-01-01', value: 4_636_800 },

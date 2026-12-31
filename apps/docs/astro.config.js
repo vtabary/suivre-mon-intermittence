@@ -75,7 +75,11 @@ export default defineConfig({
         },
         {
           label: 'Comprendre',
-          items: ['comprendre/calcul-des-heures', 'comprendre/calcul-de-l-allocation'],
+          items: [
+            'comprendre/calcul-des-heures',
+            'comprendre/calcul-de-l-allocation',
+            'comprendre/allocation-mensuelle',
+          ],
         },
       ],
       // The build fails when a link leads to a page or a heading that does not exist.

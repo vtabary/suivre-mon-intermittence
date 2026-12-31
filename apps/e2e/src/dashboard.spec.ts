@@ -4,6 +4,11 @@ import { expect, test } from './test.ts';
 const dayFromNow = (count: number) =>
   new Date(Date.now() + count * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
+const formatMonth = (date: string) =>
+  new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(date),
+  );
+
 test('shows the hours of the next rights, and their anniversary', async ({ page }, testInfo) => {
   // The browser gives the origin that the server checks.
   const headers = { origin: new URL(testInfo.project.use.baseURL ?? '').origin };
@@ -40,7 +45,7 @@ test('shows the hours of the next rights, and their anniversary', async ({ page 
       annexe: '10',
       contractEndDate: dayFromNow(-265),
       anniversaryDate: anniversary,
-      dailyAllowanceCents: null,
+      dailyAllowanceCents: 6000,
       paidLeaveWaitingDays: null,
       salaryWaitingDays: null,
     }),
@@ -100,6 +105,22 @@ test('shows the hours of the next rights, and their anniversary', async ({ page 
   expect(image.subarray(1, 4).toString()).toBe('PNG');
   // Width of the image, in its header.
   expect(image.readUInt32BE(16)).toBe(1600);
+
+  // No date is planned this month, and the days withheld at the start are over.
+  await page.goto('/contrats/droits');
+  const rights = page.getByRole('region', { name: 'Droit en cours' });
+  await expect(rights.getByText(/^Estimation pour .* jours indemnisés, .* net/)).toBeVisible();
+  await rights.getByRole('link', { name: 'Voir l’allocation mois par mois' }).click();
+  const projection = page.getByRole('dialog', { name: 'Allocation mois par mois' });
+  await expect(projection.getByText('Jours indemnisés', { exact: true })).toHaveCount(1);
+  await projection
+    .getByRole('button', { name: new RegExp(formatMonth(dayFromNow(-60)), 'i') })
+    .click();
+  // Two cachets: 24 ÷ 10 × 1,3 = 3,12.
+  await expect(projection.getByText(/^−\s3\sjours$/)).toBeVisible();
+  await page.goBack();
+  await expect(projection).toBeHidden();
+  await page.goto('/');
 
   // Neither page overflows on the narrowest screens.
   await page.setViewportSize({ width: 320, height: 640 });
