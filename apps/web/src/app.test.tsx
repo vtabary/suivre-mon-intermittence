@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toCivilDate } from '@/lib/date';
 import { downloadBlob, downloadText } from '@/lib/download';
 import { openWebsite } from '@/lib/navigation';
@@ -2559,6 +2559,14 @@ describe('passkeys', () => {
 });
 
 describe('dashboard', () => {
+  // Around the first day of a month, the monthly caps would leave out hours of these examples.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 15, 12) });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   const dayFromNow = (count: number) => {
     const day = new Date();
     day.setDate(day.getDate() + count);
