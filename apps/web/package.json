@@ -23,7 +23,7 @@
     "@fontsource-variable/geist": "^6.0.1",
     "@smi/rules": "workspace:*",
     "@smi/schemas": "workspace:*",
-    "@tanstack/react-query": "^5.108.9",
+    "@tanstack/react-query": "^5.109.0",
     "better-auth": "^1.7.31",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
