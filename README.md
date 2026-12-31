@@ -22,6 +22,7 @@ Suivre mon intermittence est une application web « self-hosted » (hébergée s
 Elle permet de :
 
 - compter ses heures faites, prévues et manquantes sur les 507 exigées, avec le détail du calcul et l'annexe (8 ou 10) du prochain droit ;
+- estimer l'allocation journalière de ce droit, brute et nette ;
 - saisir ses contrats, un par un ou en important un tableau, ses employeurs, ses absences, ses formations et ses droits ;
 - suivre les paiements et ce que chaque employeur doit encore ;
 - voir ses dates dans un calendrier et exporter celles des contrats affichés dans la liste ;
@@ -51,7 +52,7 @@ L'interface s'adapte au téléphone :
 
 Ces fonctionnalités ne sont **pas encore disponibles** :
 
-- le calcul de l'allocation ;
+- le nombre de jours indemnisés chaque mois et les franchises ;
 - la préparation de la déclaration d'impôts ;
 - la consultation hors ligne ;
 - les applications Android, iOS et desktop.
@@ -296,6 +297,16 @@ Les plafonds mensuels sont de 28 cachets (336 h) en annexe 10, et de 208 h en an
 Limites : une saisie en heures compte entièrement à sa date, même si elle couvre plusieurs jours ou plusieurs mois. Un contrat qui se termine après la période n'est pas compté, sauf un contrat d'enseignement quand l'annexe 10 est retenue. Les heures d'une formation à cheval sur le début ou la fin de la période sont réparties également entre ses jours, faute de règle connue. Les absences s'ajoutent aux plafonds mensuels, les sources ne disant pas s'ils les concernent. Lors d'une réadmission, seules comptent les dates postérieures à la fin de contrat du droit précédent, même si leur contrat avait commencé avant. L'ancienneté exigée par la clause de rattrapage peut aussi se prouver par 2 535 h en dix ans, ou avoir déjà servi à une clause précédente : l'application ne le vérifie pas. La recherche des 507 h pendant les six mois de rattrapage n'est pas gérée.
 
 Sources : [guide France Travail](https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf) et [circulaire Unédic 2018-04](https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf).
+
+### Calcul de l'allocation
+
+`estimateAllowance`, dans `libs/rules/src/allowance`, part de la recherche de `trackProgress` et des bruts des contrats. `apps/web/src/lib/allowance.ts` les lui transmet.
+
+- `referenceSalary` additionne les bruts de la période, contrat par contrat sous le plafond des cotisations, puis retire de la moyenne les jours de maternité, d'adoption et d'affection de longue durée hors contrat. Il compte aussi les dates sans brut.
+- `dailyAllowance` calcule les parties A, B et C, le plancher et le plafond. Les fractions de centime sont ignorées, comme dans le guide de France Travail (exemples 6 et 7), alors que l'Unédic les arrondit.
+- `pensionContribution` et `deductions` passent au brut puis au net.
+
+Les montants et les taux sont dans `libs/rules/src/parameters`, un fichier par sujet, avec leur date d'effet et leur source. **À compléter à chaque hausse du SMIC et chaque année pour le plafond de la sécurité sociale**, avec `LAST_KNOWN_YEAR` : au-delà, les derniers montants connus sont utilisés et l'interface le signale. Les règles, les limites et les sources sont dans la [documentation](https://suivre-mon-intermittence.fr/docs/comprendre/calcul-de-l-allocation/).
 
 ## Licence
 

@@ -29,7 +29,7 @@ test('shows the hours of the next rights, and their anniversary', async ({ page 
         basis: 'day',
         hours: null,
         rehearsal: false,
-        grossCents: null,
+        grossCents: day < dayFromNow(0) ? 20_000 : null,
       })),
     });
   const anniversary = dayFromNow(100);
@@ -54,7 +54,8 @@ test('shows the hours of the next rights, and their anniversary', async ({ page 
   await expect(figure('Manquantes')).toContainText('471 h');
   await expect(page.getByText(/^72 % de la période/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Prochaine année en annexe 10' })).toBeVisible();
-  await expect(page.getByText('Provisoire', { exact: true })).toBeVisible();
+  const annexe = page.getByRole('region', { name: 'Prochaine année en annexe 10' });
+  await expect(annexe.getByText('Provisoire', { exact: true })).toBeVisible();
 
   await page.getByRole('link', { name: 'Voir le détail du calcul' }).click();
   const drawer = page.getByRole('dialog', { name: 'Détail du calcul' });
@@ -64,6 +65,19 @@ test('shows the hours of the next rights, and their anniversary', async ({ page 
   await page.goBack();
   await expect(drawer).toBeHidden();
   await expect(page).toHaveURL('/');
+
+  const allowance = page.getByRole('region', { name: 'Allocation journalière estimée' });
+  // The salary is low: the allowance is at its floor, less the pension contribution.
+  await expect(allowance.getByText(/^4\d,\d\d\s€ net$/)).toBeVisible();
+  await expect(allowance.getByText(/^1\sdate n’a pas de brut/)).toBeVisible();
+  await allowance.getByRole('link', { name: 'Voir le calcul de l’allocation' }).click();
+  const calculation = page.getByRole('dialog', { name: 'Calcul de l’allocation' });
+  await expect(calculation.getByText(/relevé au plancher de l’annexe 10/)).toBeVisible();
+  await expect(
+    calculation.getByText('non validé par les services de France Travail'),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(calculation).toBeHidden();
 
   const month = dayFromNow(60).slice(0, 7);
   await page.getByRole('link', { name: / : 0\sh faites, 12\sh prévues$/ }).click();

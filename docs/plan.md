@@ -122,9 +122,9 @@ Puis : allocation nette, délai de 7 jours, franchises congés payés et salaire
 **Paramètres datés :** un fichier par sujet, avec date d'effet et lien source (AJ minimale, plafond, SMIC, PMSS, barème). Une année sans paramètres publiés utilise les derniers connus et l'affiche.
 
 **À vérifier avant de coder la valeur :**
-- plafond de l'allocation 2026 : 174,80 € dans le guide (« depuis le 1er janvier 2024 »), 181,18 € selon une autre source ;
+- ~~plafond de l'allocation 2026~~ : 181,18 €, publié par l'Unédic. C'est 34,4 % du plafond journalier des cotisations (174,80 € en 2024, 184,35 € calculés pour 2027) ;
 - cumul des forfaits 14 % / 5 % avec l'abattement de 10 % : sources contradictoires, à trancher avec le BOFiP en vigueur ;
-- évolution éventuelle des annexes 8 et 10 au 1er janvier 2027.
+- évolution éventuelle des annexes 8 et 10 au 1er janvier 2027 : aucune nouvelle formule trouvée au 31 décembre 2026. L'avenant du 8 octobre 2026 porte sur les employeurs concernés, à vérifier dans le texte.
 
 ## Étapes
 
@@ -172,7 +172,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 
 **E. Allocation**
 
-24. [ ] **Allocation journalière** : paramètres datés, salaire de référence, A / B / C, plancher, plafond, brut et net. *Fini quand* les exemples 6 et 7 passent.
+24. [x] **Allocation journalière** : paramètres datés, salaire de référence, A / B / C, plancher, plafond, brut et net. *Fini quand* les exemples 6 et 7 passent.
 25. [ ] **Franchises et délai** : franchises notifiées ajoutées à `entitlement`, congés payés, salaires, 7 jours d'attente. *Fini quand* les exemples 10 et 11 passent.
 26. [ ] **Projection mensuelle** : jours indemnisables, seuil, plafond de cumul. *Fini quand* l'exemple 12 passe.
 27. [ ] **Simulation** : « et si j'ajoute ces cachets ? », sans modifier les données réelles.

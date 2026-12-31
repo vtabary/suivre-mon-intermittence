@@ -1,3 +1,7 @@
+export * from './allowance/daily-allowance.ts';
+export * from './allowance/estimate.ts';
+export * from './allowance/net-allowance.ts';
+export * from './allowance/reference-salary.ts';
 export * from './eligibility/absences.ts';
 export * from './eligibility/count-hours.ts';
 export * from './eligibility/credited-hours.ts';
@@ -5,3 +9,5 @@ export * from './eligibility/learning.ts';
 export * from './eligibility/monthly-cap.ts';
 export * from './eligibility/reference-period.ts';
 export * from './eligibility/rights.ts';
+export * from './parameters/allowance.ts';
+export { LAST_KNOWN_YEAR } from './parameters/social-security-ceiling.ts';

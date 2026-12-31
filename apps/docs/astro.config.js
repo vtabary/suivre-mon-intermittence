@@ -73,7 +73,10 @@ export default defineConfig({
           label: 'Compte et sécurité',
           items: ['compte/connexion', 'compte/double-authentification', 'compte/confidentialite'],
         },
-        { label: 'Comprendre', items: ['comprendre/calcul-des-heures'] },
+        {
+          label: 'Comprendre',
+          items: ['comprendre/calcul-des-heures', 'comprendre/calcul-de-l-allocation'],
+        },
       ],
       // The build fails when a link leads to a page or a heading that does not exist.
       plugins: [starlightLinksValidator({ errorOnLocalLinks: false })],

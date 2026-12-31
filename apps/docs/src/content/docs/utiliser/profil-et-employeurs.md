@@ -5,7 +5,7 @@ description: Renseigner son profil et la liste de ses employeurs.
 
 ## Profil
 
-**Le profil**, dans les réglages, réunit ce dont les calculs auront besoin : date de naissance, CSG et régime local d'Alsace-Moselle. Tout peut être changé ensuite. Sans indication, l'application retient le taux plein de CSG et le régime général.
+**Le profil**, dans les réglages, réunit ce dont les [calculs](/docs/comprendre/calcul-de-l-allocation/) ont besoin : date de naissance, CSG et régime local d'Alsace-Moselle. Tout peut être changé ensuite. Sans indication, l'application retient le taux plein de CSG et le régime général.
 
 Le taux de CSG retenu sur l'allocation dépend du revenu fiscal de référence et du nombre de parts du foyer. L'application ne le déduit pas : c'est à chacun de le choisir, et de le vérifier chaque année, car les [seuils](https://www.service-public.gouv.fr/particuliers/vosdroits/F2971) changent. Pour 2026, ils s'appliquent à l'avis d'impôt reçu en 2025 :
 

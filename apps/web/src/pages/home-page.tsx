@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Outlet } from 'react-router';
+import { AllowanceSection } from '@/components/allowance-section';
 import { EmailConfirmationCard } from '@/components/email-confirmation-card';
 import { FormError } from '@/components/form';
 import { Hint } from '@/components/hint';
@@ -43,6 +44,7 @@ export function HomePage() {
             <div className="grid min-w-0 content-start gap-8">
               <MonthsSection data={data} />
               <AnnexeSection progress={data.progress} />
+              <AllowanceSection data={data} />
             </div>
           </div>
         )}

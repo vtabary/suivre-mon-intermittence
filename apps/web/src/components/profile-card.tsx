@@ -36,7 +36,7 @@ export function ProfileCard() {
           <h2>Profil</h2>
         </CardTitle>
         <CardDescription>
-          Ces informations serviront à calculer vos heures et votre allocation. Vous seul les voyez
+          Ces informations servent à calculer vos heures et votre allocation. Vous seul les voyez
           dans l’application.
         </CardDescription>
       </CardHeader>

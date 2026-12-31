@@ -2,6 +2,7 @@ import { linkPaths, oidcFailurePath } from '@smi/schemas';
 import type { RouteObject } from 'react-router';
 import type { PageHandle } from '@/layout/app-layout';
 import { SessionGate } from '@/layout/session-gate';
+import { allowanceDetailPath } from '@/lib/allowance';
 import { calendarContractsPath, calendarPath, calendarPeriodsPath } from '@/lib/calendar';
 import { contractEmployerPath, contractsPath, newContractPath } from '@/lib/contracts';
 import { creditedPeriodsPath } from '@/lib/credited-periods';
@@ -16,6 +17,7 @@ import { progressDetailPath } from '@/lib/progress';
 import { aboutPath, emailFormPath, menuPath, registrationPath, settingsPath } from '@/lib/session';
 import { AboutPage } from '@/pages/about-page';
 import { AdminPage } from '@/pages/admin-page';
+import { AllowanceDetailDrawer } from '@/pages/allowance-detail-drawer';
 import { CalendarPage } from '@/pages/calendar-page';
 import { ContractPage } from '@/pages/contract-page';
 import { ContractsPage } from '@/pages/contracts-page';
@@ -62,7 +64,10 @@ export const routes: RouteObject[] = [
       {
         path: '/',
         Component: HomePage,
-        children: [{ path: progressDetailPath, Component: ProgressDetailDrawer }],
+        children: [
+          { path: progressDetailPath, Component: ProgressDetailDrawer },
+          { path: allowanceDetailPath, Component: AllowanceDetailDrawer },
+        ],
       },
       {
         path: calendarPath,

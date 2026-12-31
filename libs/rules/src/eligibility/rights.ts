@@ -83,16 +83,25 @@ export function countOpenings(openings: string[], last: string): number {
   return new Set(openings.filter((one) => one > tenYearsBefore && one <= last)).size;
 }
 
-/** What each search needs: the hours used by the last rights cannot be used again. */
-function prepare({ absences = [], contracts, openings, ...career }: Career, examination: string) {
-  const opening = lastOpening(openings, examination);
-  // A long-term illness is only credited with hours once rights were opened in annexe 8 or 10.
-  // Before that, it is a sickness like the others.
-  const qualified = absences.map((absence): Absence =>
-    absence.kind === 'longTermIllness' && opening === undefined
-      ? { ...absence, kind: 'sickness' }
-      : absence,
+/**
+ * Absences, as an examination sees them. A long-term illness is only credited with hours once rights
+ * were opened in annexe 8 or 10. Before that, it is a sickness like the others.
+ */
+export function qualifiedAbsences(
+  { absences = [], openings }: Pick<Career, 'absences' | 'openings'>,
+  examination: string,
+): Absence[] {
+  if (lastOpening(openings, examination) !== undefined) return absences;
+  return absences.map((absence) =>
+    absence.kind === 'longTermIllness' ? { ...absence, kind: 'sickness' } : absence,
   );
+}
+
+/** What each search needs: the hours used by the last rights cannot be used again. */
+function prepare(career: Career, examination: string) {
+  const { contracts } = career;
+  const opening = lastOpening(career.openings, examination);
+  const qualified = qualifiedAbsences(career, examination);
   return {
     opening,
     earliest: opening === undefined ? undefined : addDays(opening, 1),

@@ -1,6 +1,7 @@
-import { trackProgress } from '@smi/rules';
+import { estimateAllowance, trackProgress } from '@smi/rules';
 import type { Contract } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
+import { toPay } from '@/lib/allowance';
 import { contractsQuery } from '@/lib/contracts';
 import { creditedPeriodsQuery } from '@/lib/credited-periods';
 import { today } from '@/lib/date';
@@ -29,12 +30,21 @@ export function useProgress() {
   const latest = entitlements.data[0];
   const anniversary = latest?.anniversaryDate ?? null;
   const progress = trackProgress(now, career, anniversary);
+  const allowance = estimateAllowance(progress, career, toPay(contracts.data), profile.data);
   /** Same count with other contracts, to know what a change would bring. */
   const progressWith = (changed: Contract[]) =>
     trackProgress(now, toCareer({ contracts: changed, ...others }), anniversary);
   return {
     error,
-    data: { progress, progressWith, career, latest, contracts: contracts.data, today: now },
+    data: {
+      progress,
+      allowance,
+      progressWith,
+      career,
+      latest,
+      contracts: contracts.data,
+      today: now,
+    },
   };
 }
 
