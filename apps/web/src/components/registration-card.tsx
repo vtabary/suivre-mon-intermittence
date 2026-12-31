@@ -1,36 +1,14 @@
-import type { InstanceSettings } from '@smi/schemas';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { FormError, SwitchField } from '@/components/form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  instanceSettingsQuery,
-  oidcStatusQuery,
-  updateInstanceSettings,
-} from '@/lib/administration';
+import { oidcStatusQuery } from '@/lib/administration';
 import { describeError } from '@/lib/api';
-import { signInOptionsQuery } from '@/lib/session';
+import { useInstanceSettings } from '@/lib/instance-settings';
 
 /** Choice of who can create an account. */
 export function RegistrationCard() {
-  const client = useQueryClient();
-  const settings = useQuery(instanceSettingsQuery);
+  const { setting, error } = useInstanceSettings();
   const { data: provider } = useQuery(oidcStatusQuery);
-  const update = useMutation({
-    mutationFn: updateInstanceSettings,
-    onSuccess: (saved) => {
-      client.setQueryData(instanceSettingsQuery.queryKey, saved);
-      return client.invalidateQueries({ queryKey: signInOptionsQuery.queryKey });
-    },
-  });
-  const error = update.error ?? settings.error;
-
-  const setting = (name: keyof InstanceSettings) => ({
-    checked: settings.data?.[name] ?? false,
-    disabled: !settings.data || update.isPending,
-    onCheckedChange: (checked: boolean) => {
-      if (settings.data) update.mutate({ ...settings.data, [name]: checked });
-    },
-  });
 
   return (
     <Card>

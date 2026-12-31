@@ -55,6 +55,7 @@ export async function sendAndRead<Schema extends z.ZodType>(
 
 const invalidLink =
   'Ce lien n’est plus valable, ou concerne un autre compte. Demandez-en un nouveau.';
+const captchaFailed = 'La vérification contre les robots a échoué. Réessayez.';
 const invalidPassword = 'Le mot de passe doit avoir entre 12 et 200 caractères.';
 const expiredSignIn = 'Cette connexion n’est plus valable. Recommencez avec votre mot de passe.';
 const invalidCode =
@@ -79,6 +80,11 @@ const messages = new Map<string, string>(
     NOT_FOUND: 'Cet élément n’existe plus. Rechargez la page.',
     CROSS_ORIGIN:
       'Le serveur ne reconnaît pas l’adresse de cette page. Vérifiez la configuration du proxy.',
+    CAPTCHA_REQUIRED: captchaFailed,
+    // Of Better Auth, when Cloudflare refuses a visitor.
+    VERIFICATION_FAILED: captchaFailed,
+    CAPTCHA_UNAVAILABLE:
+      'La vérification contre les robots n’a pas pu se faire. Vérifiez que votre navigateur ne bloque pas challenges.cloudflare.com, puis réessayez.',
     TOO_MANY_ATTEMPTS: 'Trop de tentatives. Réessayez dans une minute.',
     ACCOUNT_TEMPORARILY_LOCKED: 'Trop de codes incorrects. Réessayez dans 15 minutes.',
     SESSION_NOT_FRESH: oldSession,

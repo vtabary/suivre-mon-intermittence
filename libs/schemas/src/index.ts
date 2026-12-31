@@ -1,6 +1,7 @@
 export * from './administration.ts';
 export * from './api-error.ts';
 export * from './auth.ts';
+export * from './captcha.ts';
 export * from './civil-date.ts';
 export * from './contract.ts';
 export * from './credited-period.ts';

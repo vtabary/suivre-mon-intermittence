@@ -167,6 +167,8 @@ export const instanceSetting = sqliteTable('instance_setting', {
   openOidcRegistration: integer('open_oidc_registration', { mode: 'boolean' })
     .notNull()
     .default(false),
+  /** Protects the public forms from robots. */
+  captcha: integer('captcha', { mode: 'boolean' }).notNull().default(false),
 });
 
 /**

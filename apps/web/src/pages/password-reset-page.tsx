@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LogInIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
+import { CaptchaNotice } from '@/components/captcha-notice';
 import { FormError } from '@/components/form';
 import {
   NewPasswordFields,
@@ -94,6 +95,8 @@ function NewPasswordForm({ token, isPending, error, onSubmit }: NewPasswordFormP
         <NewPasswordFields label="Nouveau mot de passe" />
         {mismatch && <FormError>{passwordMismatch}</FormError>}
         {!mismatch && error && <FormError>{describeError(error)}</FormError>}
+        {/* The new password is then used to sign in. */}
+        <CaptchaNotice />
         <Button type="submit" size="lg" disabled={isPending}>
           <LogInIcon />
           Enregistrer et se connecter

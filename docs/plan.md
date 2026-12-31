@@ -68,7 +68,7 @@ libs/
 |---|---|
 | `user`, `session`, `account`, `verification` | tables de Better Auth : rôle, compte désactivé, sessions, hash argon2id ou identité OIDC (fournisseur, nommé d'après l'adresse de l'émetteur, et `sub`, couple unique), liens à usage unique hachés |
 | `invitation` | jeton haché, libellé, adresse qui a reçu le lien, expiration |
-| `instance_setting` | inscriptions libres, inscription par OIDC |
+| `instance_setting` | inscriptions libres, inscription par OIDC, captcha |
 | `profile` | date de naissance, Alsace-Moselle, CSG (taux plein, réduit ou exonération) |
 | `employer` | nom, SIRET facultatif, unique dans un même compte |
 | `contract` | regroupe un ou plusieurs cachets (`work_entry`) ; employeur, libellé facultatif, dates, annexe 8 / 10 / enseignement / régime général, statut en attente de signature / signé (« terminé » se déduit : signé et fin dépassée), `paid_on` (jour du paiement du contrat entier, vide = à payer) |
@@ -226,7 +226,6 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Ajouter des écrans de configuration lors du premier accès (identifiants bdd, smtp, compte administrateur)
 - Ajouter la possibilité de créer une absence ou une formation depuis le calendrier au même titre qu'un contrat
 - Ajouter la possibilité d'indiquer qu'il n'y a pas d'intermittence avant, et qu'on est au chomage, pour permettre une aide à la décision sur la date de demande d'intermittence
-- Ajouter un captcha pour vérifier les connexions
 - Ajouter un champ facultatif "Spectacle et rôle" au contrat pour limiter la saisie
 - Ajouter un champ facultatif "adresse" pour afficher une carte avec les lieux où on a joué
 - Exporter les dates saisies dans un fichier calendrier interpretable par les logiciels. Activer le libellé de la date et du lieu ou non pour limiter le partage d'infos

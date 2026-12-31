@@ -16,6 +16,7 @@ describe('loadConfig', () => {
       oidc: undefined,
       passkeys: undefined,
       email: undefined,
+      turnstile: undefined,
       logLevel: 'info',
     });
   });
@@ -137,6 +138,20 @@ describe('loadConfig', () => {
         expect(() => loadConfig({ ...complete, PUBLIC_URL })).toThrow(/PUBLIC_URL/);
       },
     );
+  });
+
+  describe('Turnstile', () => {
+    const keys = { TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'a secret' };
+
+    it('reads the keys', () => {
+      expect(loadConfig(keys).turnstile).toEqual({ siteKey: 'site', secretKey: 'a secret' });
+    });
+
+    it.each(Object.keys(keys))('names %s when only this one is missing', (name) => {
+      const load = () => loadConfig({ ...keys, [name]: '' });
+      expect(load).toThrow(new RegExp(`needs ${name}$`));
+      expect(load).not.toThrow(/a secret/);
+    });
   });
 
   describe('SMTP', () => {

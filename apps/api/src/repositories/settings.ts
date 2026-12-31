@@ -18,10 +18,12 @@ export class SettingsRepository {
       .select()
       .from(instanceSetting)
       .where(eq(instanceSetting.id, rowId));
-    // Everything that opens the instance to strangers is off until the administrator decides.
+    // Everything is off until the administrator decides, above all what opens the instance to
+    // strangers.
     return {
       openRegistration: row?.openRegistration ?? false,
       openOidcRegistration: row?.openOidcRegistration ?? false,
+      captcha: row?.captcha ?? false,
     };
   }
 

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { UserPlusIcon } from 'lucide-react';
 import { useState } from 'react';
+import { CaptchaNotice } from '@/components/captcha-notice';
 import { Field, FormError, readField } from '@/components/form';
 import {
   NewPasswordFields,
@@ -49,6 +50,7 @@ export function NewAccountForm({ defaultEmail, isPending, error, onSubmit }: New
       <NewPasswordFields label="Mot de passe" />
       {mismatch && <FormError>{passwordMismatch}</FormError>}
       {!mismatch && error && <FormError>{describeError(error)}</FormError>}
+      <CaptchaNotice />
       <Button type="submit" size="lg" disabled={isPending}>
         <UserPlusIcon />
         Créer le compte

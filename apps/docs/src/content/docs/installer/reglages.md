@@ -25,4 +25,5 @@ Tous les réglages sont facultatifs. Ils se placent dans un fichier `.env`, à c
 | `SMI_DATABASE_URL`, `SMI_POSTGRES_PASSWORD` | aucun | utilisation de PostgreSQL à la place de SQLite (voir [Base de données](/docs/installer/base-de-donnees/)) |
 | `SMI_OIDC_…` | aucun | connexion avec un fournisseur d'identité (voir [Fournisseur d'identité](/docs/installer/fournisseur-identite/)) |
 | `SMI_SMTP_…` | aucun | envoi d'e-mails (voir [E-mails](/docs/installer/e-mails/)) |
+| `SMI_TURNSTILE_…` | aucun | captcha vérifié par Cloudflare Turnstile (voir [Se protéger des robots](/docs/administrer/captcha/#utiliser-cloudflare-turnstile)) |
 | `LOG_LEVEL` | `info` | détail des journaux, visibles avec `docker compose logs` |

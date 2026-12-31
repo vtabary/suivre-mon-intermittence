@@ -21,6 +21,7 @@
     "@better-auth/passkey": "^1.7.31",
     "@fontsource-variable/bricolage-grotesque": "^6.0.2",
     "@fontsource-variable/geist": "^6.0.1",
+    "@noble/hashes": "^2.5.1",
     "@smi/rules": "workspace:*",
     "@smi/schemas": "workspace:*",
     "@tanstack/react-query": "^5.109.0",

@@ -16,6 +16,7 @@ const app = buildApp({
   oidc: config.oidc,
   passkeys: config.passkeys,
   email: config.email,
+  turnstile: config.turnstile,
   logger: { level: config.logLevel },
 });
 app.addHook('onClose', () => database.close());

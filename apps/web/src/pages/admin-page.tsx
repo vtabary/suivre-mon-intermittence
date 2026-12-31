@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router';
 import { AccountsCard } from '@/components/accounts-card';
+import { CaptchaCard } from '@/components/captcha-card';
 import { EmailStatusCard } from '@/components/email-status-card';
 import { InvitationsCard } from '@/components/invitations-card';
 import { LegalNoticeCard } from '@/components/legal-notice-card';
@@ -18,6 +19,7 @@ export function AdminPage() {
       <div className="grid gap-6">
         <ServerStatus />
         <RegistrationCard />
+        <CaptchaCard />
         <InvitationsCard />
         <AccountsCard />
         <EmailStatusCard />

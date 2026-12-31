@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 import { sendAndRead } from '@/lib/api';
 import { ask, askOptional, authClient } from '@/lib/auth-client';
+import { withCaptcha } from '@/lib/captcha';
 
 export type SessionState =
   /** The sign-in form confirms that an account has just been deleted. Forgotten by a reload. */
@@ -88,7 +89,7 @@ interface Credentials {
 }
 
 export async function signIn(credentials: Credentials): Promise<SessionState> {
-  const answer = await ask(authClient.signIn.email(credentials));
+  const answer = await withCaptcha((options) => ask(authClient.signIn.email(credentials, options)));
   if ('twoFactorRedirect' in answer) return { status: 'two-factor-required' };
   return readSession();
 }
@@ -103,7 +104,7 @@ export async function signUp({
     ...credentials,
     ...(invitationToken !== undefined && { invitationToken }),
   };
-  await ask(authClient.signUp.email(body));
+  await withCaptcha((options) => ask(authClient.signUp.email(body, options)));
   return readSession();
 }
 

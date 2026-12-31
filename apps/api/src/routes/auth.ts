@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { Auth } from '../auth/auth.ts';
+import type { Captcha } from '../auth/captcha.ts';
 import { forward } from '../auth/library.ts';
 import { oidcCallbackPath, type OidcConfig } from '../auth/oidc-config.ts';
 import { oidcProviderId } from '../auth/oidc.ts';
@@ -10,6 +11,8 @@ interface LibraryRoute {
   public?: true;
   /** The address contains a secret, which must stay out of the logs. */
   hasSecret?: true;
+  /** Sent by a form that robots can find. The administrator chooses whether to protect them. */
+  hasCaptcha?: true;
 }
 
 /**
@@ -19,8 +22,8 @@ interface LibraryRoute {
 const libraryRoutes: Record<string, LibraryRoute> = {
   // Answers `null` without a session.
   '/get-session': { method: 'GET', public: true },
-  '/sign-up/email': { public: true },
-  '/sign-in/email': { public: true },
+  '/sign-up/email': { public: true, hasCaptcha: true },
+  '/sign-in/email': { public: true, hasCaptcha: true },
   // Public, so that signing out also works with an expired session.
   '/sign-out': { public: true },
 
@@ -31,7 +34,7 @@ const libraryRoutes: Record<string, LibraryRoute> = {
   '/change-password': {},
   '/change-email': {},
   '/delete-user': {},
-  '/request-password-reset': { public: true },
+  '/request-password-reset': { public: true, hasCaptcha: true },
   '/reset-password': { public: true },
   '/send-verification-email': {},
   '/verify-email': { method: 'GET', hasSecret: true },
@@ -64,25 +67,29 @@ const oidcRoutes: Record<string, LibraryRoute> = {
 interface AuthRouteOptions {
   oidc: OidcConfig | undefined;
   hasPasskeys: boolean;
+  captcha: Captcha;
 }
 
 /** Opens the routes of Better Auth that the instance needs. */
 export function registerAuthRoutes(
   app: FastifyInstance,
   auth: Auth,
-  { oidc, hasPasskeys }: AuthRouteOptions,
+  { oidc, hasPasskeys, captcha }: AuthRouteOptions,
 ): void {
   const routes = {
     ...libraryRoutes,
     ...(hasPasskeys && passkeyRoutes),
     ...(oidc && oidcRoutes),
   };
-  for (const [path, { method = 'POST', hasSecret, ...config }] of Object.entries(routes)) {
+  for (const [path, route] of Object.entries(routes)) {
+    const { method = 'POST', hasSecret, hasCaptcha, ...config } = route;
     app.route({
       method,
       url: `/api/auth${path}`,
       config,
       ...(hasSecret && { logLevel: 'warn' }),
+      // Before the library, whose limits do not count a request that is sent again with a proof.
+      ...(hasCaptcha && { preHandler: (request) => captcha.require(request) }),
       handler: (request, reply) => forward(auth, path, request, reply),
     });
   }

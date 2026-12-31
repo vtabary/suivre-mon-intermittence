@@ -16,6 +16,7 @@ interface Features {
   oidc: OidcConfig | undefined;
   passkeys: PasskeyConfig | undefined;
   hasEmails: boolean;
+  hasTurnstile: boolean;
 }
 
 /** Registers the settings of the instance, and the part of them that visitors need. */
@@ -23,16 +24,18 @@ export function registerSettingsRoutes(
   app: FastifyInstance,
   settings: SettingsRepository,
   users: UserRepository,
-  { oidc, passkeys, hasEmails }: Features,
+  { oidc, passkeys, hasEmails, hasTurnstile }: Features,
 ): void {
   app.get(
     '/api/sign-in-options',
     { config: { public: true } },
     async (): Promise<SignInOptions> => {
-      const { openRegistration } = await settings.read();
+      const { openRegistration, captcha } = await settings.read();
       return {
         setupRequired: await users.isEmpty(),
         openRegistration,
+        captcha,
+        turnstile: hasTurnstile,
         oidc: oidc ? { label: oidc.label, providerId: oidcProviderId(oidc) } : null,
         emailEnabled: hasEmails,
         passkeyOrigin: passkeys?.origin ?? null,

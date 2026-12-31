@@ -15,3 +15,5 @@ La page « Administration », visible du seul administrateur, crée des liens d'
 ## Ouvrir les inscriptions
 
 Dans la page « Administration », l'interrupteur « Inscriptions libres » permet à toute personne qui peut ouvrir l'application de créer un compte, sans invitation. Il est désactivé par défaut. Le désactiver ne change rien aux comptes existants ni aux invitations en attente.
+
+Si l'application est accessible depuis Internet, activer aussi le [captcha](/docs/administrer/captcha/).

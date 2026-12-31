@@ -11,7 +11,7 @@ beforeEach(async () => {
 });
 afterEach(() => server.close());
 
-const closed = { openRegistration: false, openOidcRegistration: false };
+const closed = { openRegistration: false, openOidcRegistration: false, captcha: false };
 
 const setOpen = (openRegistration: boolean) =>
   browser.send('PUT', '/api/admin/settings', { ...closed, openRegistration });

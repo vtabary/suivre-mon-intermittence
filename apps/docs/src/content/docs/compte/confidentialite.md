@@ -24,6 +24,7 @@ L'administrateur peut aussi [réinitialiser l'accès à un compte](/docs/adminis
 - **Les sauvegardes** gardent les données supprimées depuis, jusqu'à leur propre effacement.
 - **Le service d'envoi d'e-mails**, s'il est configuré, voit les adresses et les messages, dont les liens de réinitialisation.
 - **Le fournisseur d'identité**, s'il est utilisé, sait qui se connecte et quand, mais ne reçoit pas les données saisies.
+- **Cloudflare**, si le captcha est activé avec [Turnstile](/docs/administrer/captcha/#utiliser-cloudflare-turnstile), reçoit l'adresse IP et des informations techniques sur le navigateur à l'envoi des formulaires ouverts sans compte. Il ne reçoit ni l'adresse e-mail, ni le mot de passe. Par défaut, le captcha ne contacte aucun service.
 - **Les absences** pour maladie, maternité ou accident du travail sont des données de santé. Leur saisie est facultative.
 - **Un fichier exporté** n'est plus protégé par l'application.
 

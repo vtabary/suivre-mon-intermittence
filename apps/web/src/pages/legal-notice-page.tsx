@@ -7,6 +7,7 @@ import { Loading } from '@/layout/loading';
 import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
 import { legalNoticeQuery, legalNoticeTitle } from '@/lib/legal-notice';
+import { signInOptionsQuery } from '@/lib/session';
 
 /**
  * Who runs this instance, and what it does with personal data. Can be read without a session. The
@@ -102,6 +103,7 @@ function EmailLink({ address }: { address: string }) {
 }
 
 function Privacy() {
+  const { data: options } = useQuery(signInOptionsQuery);
   return (
     <>
       <Section title="Données enregistrées">
@@ -165,6 +167,18 @@ function Privacy() {
             Si vous vous connectez avec un fournisseur d’identité, celui-ci sait que vous utilisez
             cette application, mais ne reçoit pas les données que vous y saisissez.
           </li>
+          {options?.captcha && options.turnstile && (
+            <li>
+              Quand vous envoyez un formulaire de connexion, d’inscription ou de mot de passe
+              oublié, Cloudflare Turnstile vérifie que vous n’êtes pas un robot. Cloudflare reçoit
+              votre adresse IP et des informations techniques sur votre navigateur, mais ni votre
+              adresse e-mail, ni votre mot de passe. Voir sa{' '}
+              <ExternalLink href="https://www.cloudflare.com/turnstile-privacy-policy/">
+                politique de confidentialité
+              </ExternalLink>
+              .
+            </li>
+          )}
         </ul>
       </Section>
       <Section title="Durée de conservation">

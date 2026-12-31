@@ -6,6 +6,7 @@ export type ErrorCode =
   | 'UNAUTHORIZED'
   | 'FORBIDDEN'
   | 'CROSS_ORIGIN'
+  | 'CAPTCHA_REQUIRED'
   | 'NOT_FOUND'
   | 'BANNED_USER'
   | 'ADMINISTRATOR_ACCOUNT'

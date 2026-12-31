@@ -150,6 +150,7 @@ export const instanceSetting = pgTable('instance_setting', {
   id: integer('id').primaryKey(),
   openRegistration: boolean('open_registration').notNull().default(false),
   openOidcRegistration: boolean('open_oidc_registration').notNull().default(false),
+  captcha: boolean('captcha').notNull().default(false),
 });
 
 export const legalNotice = pgTable('legal_notice', {

@@ -1,0 +1,1 @@
+ALTER TABLE `instance_setting` ADD `captcha` integer DEFAULT false NOT NULL;

@@ -7,6 +7,8 @@ export const instanceSettingsSchema = z.object({
   openRegistration: z.boolean(),
   /** The first sign-in with OpenID Connect creates an account. */
   openOidcRegistration: z.boolean(),
+  /** The public forms are protected from robots. */
+  captcha: z.boolean(),
 });
 export type InstanceSettings = z.infer<typeof instanceSettingsSchema>;
 
@@ -15,6 +17,10 @@ export const signInOptionsSchema = z.object({
   /** No account exists yet: the first one becomes the administrator. */
   setupRequired: z.boolean(),
   openRegistration: z.boolean(),
+  /** The public forms are protected from robots. */
+  captcha: z.boolean(),
+  /** Cloudflare Turnstile does it when the captcha is on, instead of a computation. */
+  turnstile: z.boolean(),
   /** Provider with which people can sign in, as Better Auth names it. */
   oidc: z.object({ label: z.string(), providerId: z.string() }).nullable(),
   /** The instance can send e-mails. */

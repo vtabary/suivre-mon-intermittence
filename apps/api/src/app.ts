@@ -1,10 +1,12 @@
 import { withoutQueryValues, type DatabaseConnection } from '@smi/db';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { createAuth } from './auth/auth.ts';
+import { Captcha } from './auth/captcha.ts';
 import { registerGuard } from './auth/guard.ts';
 import type { OidcConfig } from './auth/oidc-config.ts';
 import type { PasskeyConfig } from './auth/passkey-config.ts';
 import { PasswordResets } from './auth/password-resets.ts';
+import type { TurnstileConfig } from './auth/turnstile.ts';
 import type { EmailConfig } from './email/email-config.ts';
 import { Emails } from './email/emails.ts';
 import { ContractRepository } from './repositories/contracts.ts';
@@ -20,6 +22,7 @@ import { UserRepository } from './repositories/users.ts';
 import { registerAccountRoutes } from './routes/account.ts';
 import { registerAccountsRoutes } from './routes/accounts.ts';
 import { registerAuthRoutes } from './routes/auth.ts';
+import { registerCaptchaRoutes } from './routes/captcha.ts';
 import { registerContractRoutes } from './routes/contracts.ts';
 import { registerCreditedPeriodRoutes } from './routes/credited-periods.ts';
 import { registerEmailRoutes } from './routes/emails.ts';
@@ -50,6 +53,10 @@ export interface AppOptions {
   passkeys?: PasskeyConfig | undefined;
   /** Mail server. Without it, the administrator hands over the links. */
   email?: EmailConfig | undefined;
+  /** Checks the captcha. Without it, browsers do some computation instead. */
+  turnstile?: TurnstileConfig | undefined;
+  /** Zero bits asked by each puzzle of the captcha. The tests lower it to stay fast. */
+  captchaDifficulty?: number | undefined;
   logger?: FastifyServerOptions['logger'];
 }
 
@@ -63,6 +70,8 @@ export function buildApp({
   oidc,
   passkeys,
   email: emailConfig,
+  turnstile,
+  captchaDifficulty,
   logger = false,
 }: AppOptions): FastifyInstance {
   const app = Fastify({ logger, trustProxy: trustedProxies.length > 0 && trustedProxies });
@@ -79,12 +88,14 @@ export function buildApp({
     secret,
     oidc,
     passkeys,
+    turnstile,
     users,
     invitations,
     settings,
     emails,
     logError,
   });
+  const captcha = new Captcha(settings, { turnstile, difficulty: captchaDifficulty });
   const passwordResets = new PasswordResets(auth, users);
 
   app.setErrorHandler((error) => {
@@ -93,15 +104,21 @@ export function buildApp({
   });
   if (emails) app.addHook('onClose', () => emails.close());
 
-  registerSecurityHeaders(app, { hsts });
+  registerSecurityHeaders(app, { hsts, hasTurnstile: turnstile !== undefined });
   registerGuard(app, auth);
   registerHealthRoute(app, database);
-  registerAuthRoutes(app, auth, { oidc, hasPasskeys: passkeys !== undefined });
+  registerCaptchaRoutes(app, captcha);
+  registerAuthRoutes(app, auth, { oidc, hasPasskeys: passkeys !== undefined, captcha });
   registerAccountRoutes(app, auth, users, oidc);
   registerPasswordResetRoutes(app, passwordResets);
   registerInvitationRoutes(app, invitations, emails);
   registerAccountsRoutes(app, users, secondFactors, passwordResets);
-  registerSettingsRoutes(app, settings, users, { oidc, passkeys, hasEmails: emails !== undefined });
+  registerSettingsRoutes(app, settings, users, {
+    oidc,
+    passkeys,
+    hasEmails: emails !== undefined,
+    hasTurnstile: turnstile !== undefined,
+  });
   registerLegalNoticeRoutes(app, new LegalNoticeRepository(database.db));
   registerEmailRoutes(app, emails);
   registerProfileRoutes(app, new ProfileRepository(database.db));

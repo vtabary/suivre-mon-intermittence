@@ -26,10 +26,13 @@ const fetchMock = vi.hoisted(() => {
 const settings = {
   openRegistration: false,
   openOidcRegistration: false,
+  captcha: false,
 };
 const signInOptions = {
   setupRequired: false,
   openRegistration: false,
+  captcha: false,
+  turnstile: false,
   oidc: null,
   emailEnabled: false,
   passkeyOrigin: null,
@@ -1868,10 +1871,44 @@ describe('administration', () => {
     expect(sentBody('PUT /api/admin/settings')).toEqual({ ...settings, openRegistration: true });
   });
 
+  it('turns the captcha on, and tells visitors about it', async () => {
+    answers['PUT /api/admin/settings'] = () => Response.json({ ...settings, captcha: true });
+    renderApp('/administration');
+    const control = await screen.findByRole('switch', { name: 'Captcha' });
+    await waitFor(() => {
+      expect(control.getAttribute('aria-disabled')).toBeNull();
+    });
+    await userEvent.click(control);
+    await waitFor(() => {
+      expect(control.getAttribute('aria-checked')).toBe('true');
+    });
+    expect(sentBody('PUT /api/admin/settings')).toEqual({ ...settings, captcha: true });
+    cleanup();
+
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
+    answers['GET /api/sign-in-options'] = () => Response.json({ ...signInOptions, captcha: true });
+    renderApp();
+    expect(await screen.findByText(/Aucun autre site n’est contacté/)).toBeDefined();
+  });
+
+  it('names Cloudflare wherever Turnstile is used', async () => {
+    answers['GET /api/sign-in-options'] = () =>
+      Response.json({ ...signInOptions, captcha: true, turnstile: true });
+    renderApp('/administration');
+    expect(await screen.findByText(/Si Cloudflare est en panne/)).toBeDefined();
+    cleanup();
+    renderApp('/mentions-legales');
+    expect(await screen.findByText(/Cloudflare reçoit/)).toBeDefined();
+    cleanup();
+    answers['GET /api/auth/get-session'] = () => Response.json(null);
+    renderApp();
+    expect(await screen.findByText(/Cloudflare Turnstile vérifie/)).toBeDefined();
+  });
+
   it('leaves registration closed when the change fails', async () => {
     answers['PUT /api/admin/settings'] = () => new Response(null, { status: 500 });
     renderApp('/administration');
-    const control = await screen.findByRole('switch');
+    const control = await screen.findByRole('switch', { name: 'Inscriptions libres' });
     await waitFor(() => {
       expect(control.getAttribute('aria-disabled')).toBeNull();
     });
@@ -2131,7 +2168,7 @@ describe('OpenID Connect', () => {
   it('hides the settings of a provider that is not configured', async () => {
     renderApp('/administration');
     expect(await screen.findByText(/Aucun fournisseur n’est configuré/)).toBeDefined();
-    expect(screen.getAllByRole('switch')).toHaveLength(1);
+    expect(screen.queryByRole('switch', { name: /^Inscription avec/ })).toBeNull();
   });
 
   it.each([

@@ -1,17 +1,31 @@
 import helmet from '@fastify/helmet';
 import type { FastifyInstance } from 'fastify';
+import { turnstileOrigin } from './auth/turnstile.ts';
 
 /** In seconds. Someone who gives up HTTPS is locked out for this long, renewed by each visit. */
 const hstsLifetime = 30 * 24 * 60 * 60;
 
+interface SecurityOptions {
+  hsts: boolean;
+  /** Allows the script and the frame of the only other website that a page can use. */
+  hasTurnstile: boolean;
+}
+
 /** Tells browsers what the pages may load, and who may display them. */
-export function registerSecurityHeaders(app: FastifyInstance, { hsts }: { hsts: boolean }): void {
+export function registerSecurityHeaders(
+  app: FastifyInstance,
+  { hsts, hasTurnstile }: SecurityOptions,
+): void {
   app.register(helmet, {
     contentSecurityPolicy: {
       // The default rules would send people to HTTPS, which a local network does not have.
       useDefaults: false,
       directives: {
         defaultSrc: ["'self'"],
+        ...(hasTurnstile && {
+          scriptSrc: ["'self'", turnstileOrigin],
+          frameSrc: [turnstileOrigin],
+        }),
         // Base UI adds a few style elements to the page. Scripts have no such exception.
         styleSrc: ["'self'", "'unsafe-inline'"],
         objectSrc: ["'none'"],

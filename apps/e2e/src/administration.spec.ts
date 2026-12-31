@@ -59,6 +59,29 @@ test('opens registration, disables an account, then resets its password', async 
   await context.close();
 });
 
+test('asks visitors for a captcha, only while it is on', async ({ page, browser }) => {
+  await page.goto('/administration');
+  const captcha = page.getByRole('switch', { name: 'Captcha' });
+  await captcha.click();
+  await expect(captcha).toBeChecked();
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  try {
+    const visitor = await context.newPage();
+    await visitor.goto('/');
+    await expect(visitor.getByText('Formulaire protégé contre les robots')).toBeVisible();
+    await visitor.getByLabel('Adresse e-mail').fill('nobody@example.org');
+    await visitor.getByLabel('Mot de passe').fill('a wrong password');
+    await visitor.getByRole('button', { name: 'Se connecter' }).click();
+    // The proof was accepted, unlike the password. Its computation is slow on a busy machine.
+    await expect(visitor.getByRole('alert')).toContainText('incorrect', { timeout: 20_000 });
+  } finally {
+    // The other tests use the same server.
+    await captcha.click();
+    await expect(captcha).not.toBeChecked();
+    await context.close();
+  }
+});
+
 test('publishes the legal notice, which visitors read without an account', async ({
   page,
   browser,

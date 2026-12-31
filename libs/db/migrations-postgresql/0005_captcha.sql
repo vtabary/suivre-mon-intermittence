@@ -1,0 +1,1 @@
+ALTER TABLE "instance_setting" ADD COLUMN "captcha" boolean DEFAULT false NOT NULL;

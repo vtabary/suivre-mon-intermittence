@@ -1,3 +1,4 @@
+import { captchaHeader } from '@smi/schemas';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 /** Better Auth only sees this address: the links are built from the public one. */
@@ -10,6 +11,8 @@ function selectHeaders({ headers, ip }: FastifyRequest): Headers {
   if (headers.cookie !== undefined) selected.set('cookie', headers.cookie);
   const userAgent = headers['user-agent'];
   if (userAgent !== undefined) selected.set('user-agent', userAgent.slice(0, 300));
+  const proof = headers[captchaHeader];
+  if (typeof proof === 'string') selected.set(captchaHeader, proof);
   return selected;
 }
 

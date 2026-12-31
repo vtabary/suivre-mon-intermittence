@@ -2,6 +2,7 @@ import { createdPasswordResetSchema, linkPaths, passwordResetCheckSchema } from 
 import { queryOptions } from '@tanstack/react-query';
 import { sendAndRead } from '@/lib/api';
 import { ask, authClient } from '@/lib/auth-client';
+import { withCaptcha } from '@/lib/captcha';
 import { signIn } from '@/lib/session';
 
 export const forgottenPasswordPath = '/mot-de-passe-oublie';
@@ -18,7 +19,7 @@ export const createPasswordReset = (accountId: string) =>
 
 /** The server answers the same whether the address has an account or not. */
 export const requestPasswordReset = (email: string) =>
-  ask(authClient.requestPasswordReset({ email }));
+  withCaptcha((options) => ask(authClient.requestPasswordReset({ email }, options)));
 
 export const passwordResetCheckQuery = (token: string) =>
   queryOptions({

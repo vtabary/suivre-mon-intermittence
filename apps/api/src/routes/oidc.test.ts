@@ -26,6 +26,7 @@ const change = (settings: Partial<InstanceSettings>) =>
   administrator.send('PUT', '/api/admin/settings', {
     openRegistration: false,
     openOidcRegistration: false,
+    captcha: false,
     ...settings,
   });
 
@@ -418,6 +419,8 @@ describe('state of the provider', () => {
     expect(options.json()).toEqual({
       setupRequired: false,
       openRegistration: false,
+      captcha: false,
+      turnstile: false,
       oidc: { label: 'Test', providerId: oidcProviderId(provider.config) },
       emailEnabled: false,
       passkeyOrigin: null,

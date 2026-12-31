@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { emailSchema, smtpSecurities } from '@smi/schemas';
 import { oidcCallbackPath, type OidcConfig } from './auth/oidc-config.ts';
 import { readPasskeys, type PasskeyConfig } from './auth/passkey-config.ts';
+import type { TurnstileConfig } from './auth/turnstile.ts';
 import { defaultSmtpPorts, type EmailConfig } from './email/email-config.ts';
 
 const httpUrl = z.url({ protocol: /^https?$/ });
@@ -51,6 +52,8 @@ const environmentSchema = z.object({
   SMTP_USER: optional(z.string()),
   SMTP_PASSWORD: optional(z.string()),
   SMTP_FROM: optional(emailSchema),
+  TURNSTILE_SITE_KEY: optional(z.string().trim()),
+  TURNSTILE_SECRET_KEY: optional(z.string().trim()),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -72,6 +75,8 @@ export interface Config {
   passkeys: PasskeyConfig | undefined;
   /** Undefined when the application sends no e-mail. */
   email: EmailConfig | undefined;
+  /** Undefined when the captcha contacts no other service. */
+  turnstile: TurnstileConfig | undefined;
   logLevel: string;
 }
 
@@ -126,6 +131,15 @@ function readOidc(environment: Environment): OidcConfig | undefined {
   };
 }
 
+function readTurnstile(environment: Environment): TurnstileConfig | undefined {
+  const { TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY } = environment;
+  if (!TURNSTILE_SITE_KEY && !TURNSTILE_SECRET_KEY) return undefined;
+  if (!TURNSTILE_SITE_KEY || !TURNSTILE_SECRET_KEY) {
+    throw incomplete('Turnstile', { TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY });
+  }
+  return { siteKey: TURNSTILE_SITE_KEY, secretKey: TURNSTILE_SECRET_KEY };
+}
+
 /** Reads the server settings, and throws a readable error when one of them is invalid. */
 export function loadConfig(environment: Record<string, string | undefined>): Config {
   const result = environmentSchema.safeParse(environment);
@@ -146,6 +160,7 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
     oidc: readOidc(result.data),
     passkeys: readPasskeys(result.data.PUBLIC_URL),
     email: readEmail(result.data),
+    turnstile: readTurnstile(result.data),
     logLevel: LOG_LEVEL,
   };
 }

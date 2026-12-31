@@ -6,6 +6,7 @@ import { createTestServer, type TestBrowser, type TestServer } from '../test-ser
 const publicRoutes = [
   'GET /api/auth/get-session',
   'GET /api/auth/passkey/generate-authenticate-options',
+  'GET /api/captcha',
   'GET /api/health',
   'GET /api/legal-notice',
   'GET /api/oidc/callback',

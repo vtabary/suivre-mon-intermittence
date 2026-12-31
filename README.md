@@ -79,7 +79,7 @@ Les données sont dans le volume Docker `suivre-mon-intermittence_data`, que **`
 La [documentation](https://suivre-mon-intermittence.fr/docs/) est un site à part, dont les pages sont dans [apps/docs](apps/docs/src/content/docs) :
 
 - **Installer :** [installation et données](https://suivre-mon-intermittence.fr/docs/installer/installation/), [sauvegarde et restauration](https://suivre-mon-intermittence.fr/docs/installer/sauvegarde/), [réglages](https://suivre-mon-intermittence.fr/docs/installer/reglages/), [base de données](https://suivre-mon-intermittence.fr/docs/installer/base-de-donnees/), [proxy HTTPS](https://suivre-mon-intermittence.fr/docs/installer/proxy-https/), [fournisseur d'identité](https://suivre-mon-intermittence.fr/docs/installer/fournisseur-identite/), [e-mails](https://suivre-mon-intermittence.fr/docs/installer/e-mails/) ;
-- **Administrer :** [invitations et inscriptions](https://suivre-mon-intermittence.fr/docs/administrer/inviter/), [comptes](https://suivre-mon-intermittence.fr/docs/administrer/comptes/), [mentions légales](https://suivre-mon-intermittence.fr/docs/administrer/mentions-legales/) ;
+- **Administrer :** [invitations et inscriptions](https://suivre-mon-intermittence.fr/docs/administrer/inviter/), [captcha](https://suivre-mon-intermittence.fr/docs/administrer/captcha/), [comptes](https://suivre-mon-intermittence.fr/docs/administrer/comptes/), [mentions légales](https://suivre-mon-intermittence.fr/docs/administrer/mentions-legales/) ;
 - **Utiliser :** [premiers pas](https://suivre-mon-intermittence.fr/docs/utiliser/premiers-pas/), puis une page par écran ;
 - **Comprendre :** [calcul des heures](https://suivre-mon-intermittence.fr/docs/comprendre/calcul-des-heures/), [confidentialité](https://suivre-mon-intermittence.fr/docs/compte/confidentialite/).
 
@@ -177,6 +177,7 @@ Hors Docker, le serveur se règle par variables d'environnement, toutes facultat
 | `SMTP_HOST`, `SMTP_FROM` | aucun | serveur d'envoi et adresse de l'expéditeur ; à renseigner tous les deux |
 | `SMTP_USER`, `SMTP_PASSWORD` | aucun | identifiant et mot de passe du serveur d'envoi, facultatifs |
 | `SMTP_SECURITY`, `SMTP_PORT` | `starttls`, `587` | chiffrement (`starttls`, `tls` ou `none`) et port |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | aucun | clés de Cloudflare Turnstile, qui remplace alors le calcul du captcha ; à renseigner toutes les deux |
 | `LOG_LEVEL` | `info` | détail des journaux : `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent` |
 
 La clé `auth-secret` et, sans `DATABASE_URL`, la base `smi.sqlite` sont créées dans `DATA_DIR` au premier lancement, et les migrations en attente sont appliquées à chaque démarrage.
@@ -186,6 +187,8 @@ La clé `auth-secret` et, sans `DATABASE_URL`, la base `smi.sqlite` sont créée
 Les mots de passe, les sessions et la désactivation des comptes reposent sur [Better Auth](https://www.better-auth.com), configurée dans `apps/api/src/auth/auth.ts`. L'interface appelle ses routes, sous `/api/auth`, avec le client de la bibliothèque. Seules celles listées dans `apps/api/src/routes/auth.ts` sont ouvertes : une route ajoutée par une mise à jour, ou inutile à l'application, répond 404.
 
 Les règles que la bibliothèque n'a pas sont dans un plugin, `apps/api/src/auth/rules.ts` : premier compte administrateur, invitations et inscriptions libres, refus d'un code de double authentification déjà utilisé, confirmation d'une adresse par le seul titulaire du compte, annulation des liens et alerte quand le mot de passe ou l'adresse change, mot de passe exigé pour changer d'adresse (`email-change.ts`), suppression de son compte refusée à l'administrateur et soumise au mot de passe. Pour le reste, l'application garde le fonctionnement de la bibliothèque : limites de requêtes, ou connexion récente exigée par certaines actions.
+
+Le captcha facultatif (`apps/api/src/auth/captcha.ts`) est par défaut une preuve de travail, sans service extérieur. Le serveur refuse le formulaire avec le code `CAPTCHA_REQUIRED` ; l'interface (`apps/web/src/lib/captcha.ts`) demande alors un défi à `GET /api/captcha`, le résout et renvoie le formulaire avec l'en-tête `X-Captcha-Response`. Un défi est signé, valable 5 minutes et utilisable une fois. Une route de Better Auth est protégée si elle a `hasCaptcha` dans `apps/api/src/routes/auth.ts`. Avec les clés de Turnstile, le défi est remplacé par le widget de Cloudflare (`apps/web/src/lib/turnstile.ts`), dont le jeton est vérifié par le plugin captcha de Better Auth (`apps/api/src/auth/turnstile.ts`). Pour essayer en développement, Cloudflare publie des [clés de test](https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
 
 Le fournisseur OIDC (`apps/api/src/auth/oidc.ts`) n'est interrogé que lorsqu'une personne se connecte avec lui : s'il est en panne, il n'empêche ni le démarrage, ni la connexion par mot de passe.
 
@@ -200,7 +203,7 @@ PUBLIC_URL=http://127.0.0.1:5173 SMTP_HOST=127.0.0.1 SMTP_PORT=1025 SMTP_SECURIT
 
 Toute route sous `/api` exige une session, sauf si elle est déclarée avec `config: { public: true }`. Celles sous `/api/admin` et `/api/auth/admin` sont réservées à l'administrateur. Les requêtes de modification venant d'un autre site sont refusées.
 
-Les en-têtes de sécurité sont dans `apps/api/src/security-headers.ts`. La `Content-Security-Policy` n'autorise que les fichiers de l'application : un script écrit dans la page ou venant d'un autre site est bloqué, et un test de bout en bout échoue si une page tente ce qu'elle interdit. Elle ne s'applique pas avec `pnpm serve`, où Vite sert l'interface.
+Les en-têtes de sécurité sont dans `apps/api/src/security-headers.ts`. La `Content-Security-Policy` n'autorise que les fichiers de l'application, et `challenges.cloudflare.com` si Turnstile est configuré : un script écrit dans la page ou venant d'un autre site est bloqué, et un test de bout en bout échoue si une page tente ce qu'elle interdit. Elle ne s'applique pas avec `pnpm serve`, où Vite sert l'interface.
 
 Les données personnelles portent l'identifiant de leur compte (`user_id`). Les dépôts, dans `apps/api/src/repositories`, l'exigent en paramètre, et l'élément d'un autre compte répond 404, comme s'il n'existait pas. Chaque route de ce type a un test d'isolation entre deux comptes. Supprimer un compte efface ses données par les clés étrangères (`onDelete: 'cascade'`) : toute nouvelle table de ce type doit en avoir une, et un test échoue si elle n'est pas remplie puis vidée.
 

@@ -46,7 +46,12 @@ export default defineConfig({
         },
         {
           label: 'Administrer',
-          items: ['administrer/inviter', 'administrer/comptes', 'administrer/mentions-legales'],
+          items: [
+            'administrer/inviter',
+            'administrer/captcha',
+            'administrer/comptes',
+            'administrer/mentions-legales',
+          ],
         },
         {
           label: 'Utiliser',

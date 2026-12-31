@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LogInIcon, UserPlusIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { ButtonLink } from '@/components/button-link';
+import { CaptchaNotice } from '@/components/captcha-notice';
 import { Field, FormError, readField } from '@/components/form';
 import { OidcButton } from '@/components/oidc-button';
 import { PasskeyButton } from '@/components/passkey-button';
@@ -71,6 +72,7 @@ function PasswordForm({ canRegister, canRecover }: PasswordFormProps) {
       <Field label="Adresse e-mail" name="email" type="email" autoComplete="username" />
       <Field label="Mot de passe" name="password" type="password" autoComplete="current-password" />
       {error && <FormError>{describeError(error)}</FormError>}
+      <CaptchaNotice />
       <Button type="submit" size="lg" disabled={isPending}>
         <LogInIcon />
         Se connecter

@@ -14,6 +14,7 @@ import { oidcProviderId, oidcSignIn } from './oidc.ts';
 import type { PasskeyConfig } from './passkey-config.ts';
 import { hashPassword, verifyPassword } from './password.ts';
 import { instanceRules, type RuleOptions } from './rules.ts';
+import { turnstileCheck, type TurnstileConfig } from './turnstile.ts';
 
 /** A session ends when it has not been used for this long. */
 export const sessionLifetime = 30 * 24 * 60 * 60 * 1000;
@@ -47,12 +48,14 @@ export interface AuthOptions extends RuleOptions {
   oidc?: OidcConfig | undefined;
   /** Where passkeys work. */
   passkeys?: PasskeyConfig | undefined;
+  /** Checks the public forms when the captcha is on. */
+  turnstile?: TurnstileConfig | undefined;
   logError?: ((message: string) => void) | undefined;
 }
 
 /** Configures Better Auth. Only the routes listed in `routes/auth.ts` are open. */
 export function createAuth(options: AuthOptions) {
-  const { database, secret, oidc, passkeys, emails, logError } = options;
+  const { database, secret, oidc, passkeys, turnstile, settings, emails, logError } = options;
   const { db, provider } = database;
   const { tables } = db;
   return betterAuth({
@@ -154,6 +157,7 @@ export function createAuth(options: AuthOptions) {
       database: { generateId: 'uuid' },
     },
     plugins: [
+      turnstileCheck(turnstile, settings),
       instanceRules(options),
       admin({ defaultRole: 'member' }),
       oidcSignIn(oidc),
