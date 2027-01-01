@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { openAccountMenu, signOut } from './account.ts';
+import { leaveAssistant, openAccountMenu, signOut } from './account.ts';
 import { expect, test } from './test.ts';
 
 const button = { name: 'Continuer avec Dex' };
@@ -33,7 +33,7 @@ test('signs in with the identity provider', async ({ page, browser }, testInfo) 
     await guest.goto(await page.getByLabel('Lien d’invitation').inputValue());
     await guest.getByRole('button', button).click();
     await signInAtProvider(guest, email);
-    await expect(home).toBeVisible();
+    await leaveAssistant(guest);
     await guest.goto('/reglages');
     await expect(guest.getByText('seul moyen de connexion')).toBeVisible();
     const menu = await openAccountMenu(guest);

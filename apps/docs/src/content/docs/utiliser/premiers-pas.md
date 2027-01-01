@@ -3,6 +3,23 @@ title: Premiers pas
 description: Quoi saisir, et dans quel ordre, pour obtenir un calcul juste.
 ---
 
+## L'assistant de première connexion
+
+Quand on se connecte à un compte qui n'a encore ni droit, ni contrat, ni absence, un assistant s'ouvre. Il demande le minimum pour afficher les heures, en quatre étapes au plus :
+
+1. **Situation** : droit d'intermittent en cours, chômage du régime général, premières 507 h, ou dernier droit terminé. Les questions suivantes en dépendent.
+2. **Droit** : la fin de contrat retenue, l'annexe et, si on l'a sous la main, l'allocation journalière. Ces informations sont sur la notification de France Travail. Pour de premières 507 h, cette étape n'existe pas.
+3. **Contrats** : l'employeur, les jours travaillés et les cachets ou les heures. L'employeur est créé avec le contrat. Chaque contrat est enregistré comme signé ; son brut se complète plus tard.
+4. **Absences** : les arrêts, congés et formations qui changent le calcul. Il suffit de cocher ce qui concerne, ou de continuer.
+
+![Étape « Contrats » de l'assistant : employeur, annexe, calendrier des jours travaillés et jauge des heures à côté](../../../../../../docs/images/assistant-desktop.png)
+
+La jauge se remplit au fur et à mesure, et la dernière page montre les heures faites, prévues et manquantes.
+
+**Chaque étape validée est enregistrée aussitôt**, au même endroit que si elle avait été saisie dans les pages de l'application : tout reste modifiable. Les étapes « Droit » et « Contrats » peuvent être passées. « Terminer plus tard » (« Plus tard » sur téléphone) mène à l'accueil, où « Reprendre la saisie » ramène à la première étape qui n'est pas faite, même depuis un autre appareil.
+
+## Compléter ou saisir sans l'assistant
+
 Pour que les heures affichées sur l'accueil soient justes, saisir dans cet ordre :
 
 1. **La date de naissance**, dans le [profil](/docs/utiliser/profil-et-employeurs/#profil). Elle relève la limite des heures d'enseignement dès 50 ans.

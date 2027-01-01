@@ -4,6 +4,8 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 
 ## [Unreleased]
 
+- Un assistant s'ouvre à la première connexion : situation, droit, contrats, puis absences et formations. La jauge des 507 h se remplit pendant la saisie. Chaque étape est enregistrée aussitôt, et l'assistant peut être quitté puis repris depuis l'accueil. Les comptes qui ont déjà un droit, un contrat, une absence ou une formation ne le voient pas.
+
 ## [0.4.0] - 2026-12-31
 
 - L'allocation de chaque mois est aussi estimée pour un droit au chômage du régime général, une fois son allocation journalière saisie : le mois en cours sur l'accueil et dans « Droits et absences », tous les mois jusqu'à la fin de droits estimée avec « Voir l'allocation mois par mois ».

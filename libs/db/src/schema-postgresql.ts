@@ -176,6 +176,15 @@ export const profile = pgTable('profile', {
   csgRate: text('csg_rate', { enum: ['standard', 'reduced', 'exempt'] }).notNull(),
 });
 
+export const onboarding = pgTable('onboarding', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  step: text('step', { enum: ['situation', 'right', 'contracts', 'absences', 'done'] }).notNull(),
+  situation: text('situation', { enum: ['current', 'general', 'first', 'ended'] }),
+  trade: text('trade', { enum: ['10', '8', 'both'] }),
+});
+
 export const employer = pgTable(
   'employer',
   {

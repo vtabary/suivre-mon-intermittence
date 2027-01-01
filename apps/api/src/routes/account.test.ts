@@ -107,6 +107,8 @@ describe('account deletion', () => {
     };
     const profile = { birthDate: '1990-01-01', alsaceMoselle: false, csgRate: 'standard' };
     expect((await from.send('PUT', '/api/profile', profile)).statusCode).toBe(200);
+    const onboarding = { step: 'done', situation: 'current', trade: '10' };
+    expect((await from.send('PUT', '/api/onboarding', onboarding)).statusCode).toBe(200);
     const employer = await post('/api/employers', { name: 'Théâtre', siret: null });
     await post('/api/contracts', {
       employerId: employerSchema.parse(employer.json()).id,

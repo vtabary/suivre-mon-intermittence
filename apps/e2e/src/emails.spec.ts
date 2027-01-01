@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { admin } from './account.ts';
+import { admin, leaveAssistant } from './account.ts';
 import { receiveLink } from './mailbox.ts';
 import { expect, test } from './test.ts';
 
@@ -27,7 +27,7 @@ test('invites by e-mail, then replaces a forgotten password', async ({
     await expect(guest.getByLabel('Adresse e-mail')).toHaveValue(email);
     await fillNewPassword(guest, 'Mot de passe', 'the first password');
     await guest.getByRole('button', { name: 'Créer le compte' }).click();
-    await expect(home).toBeVisible();
+    await leaveAssistant(guest);
     await expect(guest.getByText('Confirmez votre adresse e-mail')).toBeHidden();
   });
 
@@ -65,13 +65,14 @@ test('confirms the address of a new account', async ({ page, browser }, testInfo
   await guest.getByLabel('Adresse e-mail').fill(email);
   await fillNewPassword(guest, 'Mot de passe', 'a long password');
   await guest.getByRole('button', { name: 'Créer le compte' }).click();
+  await leaveAssistant(guest);
   await expect(guest.getByText('Confirmez votre adresse e-mail')).toBeVisible();
 
   await guest.goto(await receiveLink(page.request, email, 'Confirmez'));
   await guest.getByRole('button', { name: 'Confirmer mon adresse' }).click();
   await expect(guest.getByText('est confirmée')).toBeVisible();
   await guest.getByRole('link', { name: 'Continuer' }).click();
-  await expect(guest.getByRole('heading', { name: /à trouver$/ })).toBeVisible();
+  await expect(guest.getByRole('heading', { name: /pour connaître vos heures$/ })).toBeVisible();
   await expect(guest.getByText('Confirmez votre adresse e-mail')).toBeHidden();
 
   await test.step('replaces it', async () => {

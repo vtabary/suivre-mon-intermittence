@@ -1,5 +1,8 @@
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
+
+// The default, one second, is too short for a page that saves then opens another on a busy machine.
+configure({ asyncUtilTimeout: 5000 });
 
 // jsdom has no media queries: in tests, the system theme is light and the screen is wide.
 window.matchMedia = (media) =>

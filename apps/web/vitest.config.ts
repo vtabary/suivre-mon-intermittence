@@ -7,6 +7,8 @@ export default mergeConfig(viteConfig, {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test-setup.ts'],
+    // Some tests go through several pages.
+    testTimeout: 20_000,
     restoreMocks: true,
     unstubGlobals: true,
     coverage,

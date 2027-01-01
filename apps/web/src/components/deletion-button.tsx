@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { Trash2Icon } from 'lucide-react';
+import { Trash2Icon, XIcon } from 'lucide-react';
 import { useState } from 'react';
 import { FormError } from '@/components/form';
 import {
@@ -19,6 +19,8 @@ interface DeletionButtonProps {
   label: string;
   /** Text of the button, when what surrounds it already tells what is deleted. */
   shortLabel?: string;
+  /** Only shows a cross, for the rows of a list. */
+  isCompact?: boolean;
   /** Tells what will be lost. */
   description: string;
   /** When it cannot be deleted. The page must tell why. */
@@ -32,6 +34,7 @@ interface DeletionButtonProps {
 export function DeletionButton({
   label,
   shortLabel = label,
+  isCompact = false,
   description,
   disabled = false,
   onDelete,
@@ -58,16 +61,25 @@ export function DeletionButton({
       <AlertDialogTrigger
         disabled={disabled}
         render={
-          <Button
-            variant="destructive"
-            size="lg"
-            className="justify-self-start"
-            aria-label={label}
-          />
+          isCompact ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="size-11 p-0 text-soft-foreground"
+              aria-label={label}
+            />
+          ) : (
+            <Button
+              variant="destructive"
+              size="lg"
+              className="justify-self-start"
+              aria-label={label}
+            />
+          )
         }
       >
-        <Trash2Icon />
-        {shortLabel}
+        {isCompact ? <XIcon /> : <Trash2Icon />}
+        {!isCompact && shortLabel}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogTitle>{label} ?</AlertDialogTitle>

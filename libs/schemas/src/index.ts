@@ -12,5 +12,6 @@ export * from './health.ts';
 export * from './invitation.ts';
 export * from './legal-notice.ts';
 export * from './sign-in-methods.ts';
+export * from './onboarding.ts';
 export * from './password-reset.ts';
 export * from './profile.ts';

@@ -202,6 +202,17 @@ export const profile = sqliteTable('profile', {
   csgRate: text('csg_rate', { enum: ['standard', 'reduced', 'exempt'] }).notNull(),
 });
 
+/** Progress of the assistant of the first use. Without a row, it was never left nor continued. */
+export const onboarding = sqliteTable('onboarding', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  /** First step that is still to be done. */
+  step: text('step', { enum: ['situation', 'right', 'contracts', 'absences', 'done'] }).notNull(),
+  situation: text('situation', { enum: ['current', 'general', 'first', 'ended'] }),
+  trade: text('trade', { enum: ['10', '8', 'both'] }),
+});
+
 export const employer = sqliteTable(
   'employer',
   {

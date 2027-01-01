@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Outlet } from 'react-router';
+import { Navigate, Outlet } from 'react-router';
 import { AllowanceSection } from '@/components/allowance-section';
 import { EmailConfirmationCard } from '@/components/email-confirmation-card';
 import { FormError } from '@/components/form';
@@ -7,6 +7,7 @@ import { Hint } from '@/components/hint';
 import { MonthsSection } from '@/components/home-months';
 import { AnnexeSection, UpcomingSection } from '@/components/home-sections';
 import { MonthAllowanceSection } from '@/components/month-allowance-section';
+import { ResumeCard, ResumePanel, ResumeSections } from '@/components/onboarding-resume';
 import { ProgressPanel } from '@/components/progress-panel';
 import { TodoSection } from '@/components/todo-section';
 import { Loading } from '@/layout/loading';
@@ -14,18 +15,37 @@ import { Page } from '@/layout/page';
 import { describeError } from '@/lib/api';
 import { formatDay, today } from '@/lib/date';
 import { employersQuery } from '@/lib/employers';
+import { isFirstUse, onboardingPath, onboardingQuery } from '@/lib/onboarding';
 import { progressDisclaimer } from '@/lib/progress';
 import { useProgress } from '@/lib/use-progress';
 
 /** Where the hours of the next rights stand, and what comes next. */
 export function HomePage() {
-  const { data, error: progressError } = useProgress();
+  const { data: found, error: progressError } = useProgress();
+  const { data: onboarding, isPending } = useQuery(onboardingQuery);
+  // Without an answer about the assistant, the page does without it.
+  const data = isPending ? undefined : found;
   const { data: employers, error: employersError } = useQuery(employersQuery);
   const error = progressError ?? employersError;
+  if (data && isFirstUse(onboarding, data)) return <Navigate to={onboardingPath} replace />;
+  const unfinished = onboarding && onboarding.step !== 'done' ? onboarding : undefined;
+  if (data && unfinished && data.contracts.length === 0) {
+    return (
+      <Page title="Accueil" showBrand detail={formatDay(today())}>
+        <div className="grid gap-7">
+          <ResumePanel onboarding={unfinished} data={data} />
+          <EmailConfirmationCard />
+          <ResumeSections data={data} employers={employers ?? []} />
+        </div>
+        <Outlet />
+      </Page>
+    );
+  }
   return (
     <Page title="Accueil" showBrand detail={formatDay(today())}>
       <div className="grid gap-7">
         {data && <ProgressPanel data={data} />}
+        {data && unfinished && <ResumeCard onboarding={unfinished} />}
         {error && <FormError>{describeError(error)}</FormError>}
         {!error && !(data && employers) && <Loading />}
         {data && (

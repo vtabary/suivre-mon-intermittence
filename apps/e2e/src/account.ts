@@ -21,6 +21,15 @@ export async function openAccountMenu(page: Page) {
   return page.getByRole('main');
 }
 
+/** Leaves the assistant that opens the first time someone signs in, and goes to the home page. */
+export async function leaveAssistant(page: Page) {
+  await expect(page.getByText('Où en sont vos droits ?')).toBeVisible();
+  await page
+    .getByRole('button', { name: isWide(page) ? 'Terminer plus tard' : 'Plus tard' })
+    .click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Accueil' })).toBeVisible();
+}
+
 /** Opens a page that the bar at the bottom of a phone has no room for. */
 export async function openFromMenu(page: Page, name: string) {
   if (!isWide(page)) await openAccountMenu(page);

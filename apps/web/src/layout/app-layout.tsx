@@ -34,6 +34,8 @@ interface Section {
 export interface PageHandle {
   /** Has its own bar at the bottom of the screen, which replaces the navigation of a phone. */
   hasOwnBar?: boolean;
+  /** Covers the whole screen, without any navigation. */
+  isAlone?: boolean;
 }
 
 const home: Section = { to: '/', label: 'Accueil', icon: HouseIcon };
@@ -56,9 +58,16 @@ const sections: Section[] = [
  */
 export function AppLayout() {
   const isWide = useWideScreen();
-  const hasOwnBar = useMatches().some(
-    ({ handle }) => (handle as PageHandle | undefined)?.hasOwnBar,
-  );
+  const handles = useMatches().map(({ handle }) => handle as PageHandle | undefined);
+  const hasOwnBar = handles.some((handle) => handle?.hasOwnBar);
+  if (handles.some((handle) => handle?.isAlone)) {
+    return (
+      <>
+        <Outlet />
+        <ScrollRestoration getKey={scrollKeyOf} />
+      </>
+    );
+  }
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15.5rem_1fr]">
       <a

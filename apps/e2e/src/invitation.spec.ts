@@ -1,4 +1,4 @@
-import { openAccountMenu } from './account.ts';
+import { leaveAssistant, openAccountMenu } from './account.ts';
 import { expect, test } from './test.ts';
 
 test('invites someone, with a link that works only once, who then deletes their account', async ({
@@ -20,7 +20,7 @@ test('invites someone, with a link that works only once, who then deletes their 
   await guest.getByLabel('Mot de passe', { exact: true }).fill('another long password');
   await guest.getByLabel('Confirmer le mot de passe').fill('another long password');
   await guest.getByRole('button', { name: 'Créer le compte' }).click();
-  await expect(guest.getByRole('heading', { level: 1, name: 'Accueil' })).toBeVisible();
+  await leaveAssistant(guest);
   const menu = await openAccountMenu(guest);
   await expect(menu.getByText('Réglages')).toBeVisible();
   await expect(menu.getByText('Administration')).toBeHidden();

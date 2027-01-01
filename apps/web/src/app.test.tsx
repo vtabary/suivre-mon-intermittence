@@ -154,6 +154,9 @@ beforeEach(() => {
     'GET /api/account/sign-in-methods': () => Response.json(localMethods),
     'GET /api/legal-notice': () => Response.json(legalNotice),
     'GET /api/profile': () => Response.json(profile),
+    // The assistant of the first use has tests of its own.
+    'GET /api/onboarding': () =>
+      Response.json({ onboarding: { step: 'done', situation: null, trade: null } }),
     'GET /api/contracts': () => Response.json([]),
     'GET /api/credited-periods': () => Response.json([]),
     'GET /api/employers': () => Response.json([]),

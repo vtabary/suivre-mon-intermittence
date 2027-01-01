@@ -120,7 +120,8 @@ function Privacy() {
           <li>
             <strong>Suivi de votre activité :</strong> profil (date de naissance, taux de CSG,
             régime d’Alsace-Moselle), employeurs, contrats, dates, montants, paiements, absences,
-            formations et droits. C’est vous qui les saisissez.
+            formations et droits, ainsi que vos réponses à l’assistant de première connexion
+            (situation, métier, étape atteinte). C’est vous qui les saisissez.
           </li>
           <li>
             <strong>Invitations :</strong> nom ou note écrits par l’administrateur et, si le lien

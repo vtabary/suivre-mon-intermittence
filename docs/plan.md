@@ -188,6 +188,7 @@ Une étape = un lot livrable seul, relu et testé avant de passer au suivant. Le
 **G. Hors ligne et applications**
 
 31 bis. [x] **Application installable (PWA)** : manifeste, icônes, « Installer l'application » dans le menu utilisateur, sur téléphone et tablette seulement, page affichée quand le serveur est injoignable. Aucune donnée n'est gardée sur l'appareil : c'est l'étape 32.
+31 ter. [x] **Assistant de première connexion** : situation, droit, contrats, puis absences et formations, avec la jauge qui se remplit. Chaque étape est enregistrée aussitôt, et l'accueil propose de reprendre la saisie.
 32. [ ] **Consultation hors ligne** : cache local effacé à la déconnexion, date de dernière mise à jour affichée, saisie désactivée.
 33. [ ] **Préparation native** : choix de l'adresse du serveur, connexion par jeton, OIDC via le navigateur du système et retour vers l'app, stockage sécurisé, cache chiffré. Pour les jetons, activer `requireSignature: true` dans le module `bearer` de Better Auth : par défaut, il accepte un jeton sans signature, tel qu'il est écrit dans la base.
 34. [ ] **Android** : Capacitor, APK signé, essai sur un appareil réel. Le bouton retour ferme d'abord la boîte de dialogue ouverte.
@@ -232,7 +233,6 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Activer ou désactiver des fonctionnalités : chamsp facultatifs dans les contrats (lieu, spectacle, ...), calendriers, ... Configurable dans le profil utilisateur ou dans l'administration en fonction du niveau voulu
 - Permettre l'ajout d'indisponibilités. Evènements qui bloque le calendrier sur des dates, mais ne sont liées à aucun contrat, uniquement pour compléter le calendrier partagé.
 - Ajouter un écran pour aider à la saisie de l'actualisation
-- Proposer un assistant pour la première utilisation (ajout des premiers droits, employeurs, cachets, ...)
 
 ## Fichiers clés à créer
 

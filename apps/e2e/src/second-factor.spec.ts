@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { openAccountMenu, signOut } from './account.ts';
+import { leaveAssistant, openAccountMenu, signOut } from './account.ts';
 import { act, expect, test } from './test.ts';
 
 const password = 'a long password';
@@ -28,7 +28,7 @@ async function createAccount(administrator: Page, guest: Page, email: string) {
   await guest.getByLabel('Mot de passe', { exact: true }).fill(password);
   await guest.getByLabel('Confirmer le mot de passe').fill(password);
   await guest.getByRole('button', { name: 'Créer le compte' }).click();
-  await expect(guest.getByRole('heading', { level: 1, name: 'Accueil' })).toBeVisible();
+  await leaveAssistant(guest);
 }
 
 async function signIn(page: Page, email: string) {

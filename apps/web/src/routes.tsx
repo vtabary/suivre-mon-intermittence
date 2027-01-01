@@ -11,6 +11,7 @@ import { entitlementsPath } from '@/lib/entitlements';
 import { importPath } from '@/lib/import';
 import { installPath } from '@/lib/install';
 import { adminPath, legalNoticeFormPath, legalNoticePath } from '@/lib/legal-notice';
+import { onboardingPath } from '@/lib/onboarding';
 import { forgottenPasswordPath } from '@/lib/password-resets';
 import { paymentsPath } from '@/lib/payments';
 import { progressDetailPath } from '@/lib/progress';
@@ -39,6 +40,7 @@ import { LegalNoticePage } from '@/pages/legal-notice-page';
 import { MenuPage } from '@/pages/menu-page';
 import { NotFoundPage } from '@/pages/not-found-page';
 import { OidcFailurePage } from '@/pages/oidc-failure-page';
+import { OnboardingPage } from '@/pages/onboarding-page';
 import { PasswordResetPage } from '@/pages/password-reset-page';
 import { PaymentsPage } from '@/pages/payments-page';
 import { ProgressDetailDrawer } from '@/pages/progress-detail-drawer';
@@ -71,6 +73,11 @@ export const routes: RouteObject[] = [
           { path: allowanceDetailPath, Component: AllowanceDetailDrawer },
           { path: homeProjectionPath, element: <ProjectionDrawer parent="/" /> },
         ],
+      },
+      {
+        path: `${onboardingPath}/*`,
+        Component: OnboardingPage,
+        handle: { isAlone: true } satisfies PageHandle,
       },
       {
         path: calendarPath,
