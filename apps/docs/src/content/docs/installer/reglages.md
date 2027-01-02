@@ -26,4 +26,5 @@ Tous les réglages sont facultatifs. Ils se placent dans un fichier `.env`, à c
 | `SMI_OIDC_…` | aucun | connexion avec un fournisseur d'identité (voir [Fournisseur d'identité](/docs/installer/fournisseur-identite/)) |
 | `SMI_SMTP_…` | aucun | envoi d'e-mails (voir [E-mails](/docs/installer/e-mails/)) |
 | `SMI_TURNSTILE_…` | aucun | captcha vérifié par Cloudflare Turnstile (voir [Se protéger des robots](/docs/administrer/captcha/#utiliser-cloudflare-turnstile)) |
+| `SMI_MATOMO_URL`, `SMI_MATOMO_SITE_ID` | aucun | comptage des pages ouvertes avec Matomo (voir [Mesurer l'audience](/docs/administrer/mesure-d-audience/)) |
 | `LOG_LEVEL` | `info` | détail des journaux, visibles avec `docker compose logs` |

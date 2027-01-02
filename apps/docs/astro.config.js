@@ -51,6 +51,7 @@ export default defineConfig({
             'administrer/captcha',
             'administrer/comptes',
             'administrer/mentions-legales',
+            'administrer/mesure-d-audience',
           ],
         },
         {

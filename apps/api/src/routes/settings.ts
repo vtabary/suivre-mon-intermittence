@@ -9,6 +9,7 @@ import type { OidcConfig } from '../auth/oidc-config.ts';
 import { oidcProviderId, readOidcStatus } from '../auth/oidc.ts';
 import type { PasskeyConfig } from '../auth/passkey-config.ts';
 import { parseBody } from '../http.ts';
+import type { MatomoConfig } from '../matomo.ts';
 import type { SettingsRepository } from '../repositories/settings.ts';
 import type { UserRepository } from '../repositories/users.ts';
 
@@ -17,6 +18,7 @@ interface Features {
   passkeys: PasskeyConfig | undefined;
   hasEmails: boolean;
   hasTurnstile: boolean;
+  matomo: MatomoConfig | undefined;
 }
 
 /** Registers the settings of the instance, and the part of them that visitors need. */
@@ -24,7 +26,7 @@ export function registerSettingsRoutes(
   app: FastifyInstance,
   settings: SettingsRepository,
   users: UserRepository,
-  { oidc, passkeys, hasEmails, hasTurnstile }: Features,
+  { oidc, passkeys, hasEmails, hasTurnstile, matomo }: Features,
 ): void {
   app.get(
     '/api/sign-in-options',
@@ -39,6 +41,7 @@ export function registerSettingsRoutes(
         oidc: oidc ? { label: oidc.label, providerId: oidcProviderId(oidc) } : null,
         emailEnabled: hasEmails,
         passkeyOrigin: passkeys?.origin ?? null,
+        matomo: matomo ?? null,
       };
     },
   );

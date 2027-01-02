@@ -25,6 +25,8 @@ services:
       SMTP_FROM: ${SMI_SMTP_FROM:-}
       TURNSTILE_SITE_KEY: ${SMI_TURNSTILE_SITE_KEY:-}
       TURNSTILE_SECRET_KEY: ${SMI_TURNSTILE_SECRET_KEY:-}
+      MATOMO_URL: ${SMI_MATOMO_URL:-}
+      MATOMO_SITE_ID: ${SMI_MATOMO_SITE_ID:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     volumes:
       - data:/data

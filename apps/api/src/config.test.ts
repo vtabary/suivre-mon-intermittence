@@ -17,6 +17,7 @@ describe('loadConfig', () => {
       passkeys: undefined,
       email: undefined,
       turnstile: undefined,
+      matomo: undefined,
       logLevel: 'info',
     });
   });
@@ -151,6 +152,34 @@ describe('loadConfig', () => {
       const load = () => loadConfig({ ...keys, [name]: '' });
       expect(load).toThrow(new RegExp(`needs ${name}$`));
       expect(load).not.toThrow(/a secret/);
+    });
+  });
+
+  describe('Matomo', () => {
+    const settings = { MATOMO_URL: 'https://stats.example.org', MATOMO_SITE_ID: '3' };
+
+    it.each([
+      ['https://stats.example.org', 'https://stats.example.org/matomo.php'],
+      ['https://example.org/matomo', 'https://example.org/matomo/matomo.php'],
+      ['https://example.org/matomo/', 'https://example.org/matomo/matomo.php'],
+    ])('finds where %s receives the visits', (url, endpoint) => {
+      expect(loadConfig({ ...settings, MATOMO_URL: url }).matomo).toEqual({ endpoint, siteId: 3 });
+    });
+
+    it.each(Object.keys(settings))('names %s when only this one is missing', (name) => {
+      expect(() => loadConfig({ ...settings, [name]: '' })).toThrow(new RegExp(`needs ${name}$`));
+    });
+
+    it.each([
+      { MATOMO_URL: 'stats.example.org' },
+      { MATOMO_URL: 'https://example.org/;script-src *' },
+      { MATOMO_URL: 'https://example.org/?a=b' },
+      { MATOMO_SITE_ID: '0' },
+      { MATOMO_SITE_ID: 'site' },
+    ])('rejects %o', (wrong) => {
+      expect(() => loadConfig({ ...settings, ...wrong })).toThrow(
+        new RegExp(Object.keys(wrong).join()),
+      );
     });
   });
 

@@ -27,6 +27,8 @@ export const signInOptionsSchema = z.object({
   emailEnabled: z.boolean(),
   /** Only address at which passkeys work. Null when the instance does not offer them. */
   passkeyOrigin: z.string().nullable(),
+  /** Where to send the pages opened. Null when the instance does not count them. */
+  matomo: z.object({ endpoint: z.url(), siteId: z.number() }).nullable(),
 });
 export type SignInOptions = z.infer<typeof signInOptionsSchema>;
 

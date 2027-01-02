@@ -38,6 +38,7 @@ const signInOptions = {
   oidc: null,
   emailEnabled: false,
   passkeyOrigin: null,
+  matomo: null,
 };
 
 interface ImportBody {

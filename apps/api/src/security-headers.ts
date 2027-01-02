@@ -7,14 +7,16 @@ const hstsLifetime = 30 * 24 * 60 * 60;
 
 interface SecurityOptions {
   hsts: boolean;
-  /** Allows the script and the frame of the only other website that a page can use. */
+  /** Allows the script and the frame of Cloudflare. */
   hasTurnstile: boolean;
+  /** Address to which the pages can send the visits. No script comes from it. */
+  matomoEndpoint: string | undefined;
 }
 
 /** Tells browsers what the pages may load, and who may display them. */
 export function registerSecurityHeaders(
   app: FastifyInstance,
-  { hsts, hasTurnstile }: SecurityOptions,
+  { hsts, hasTurnstile, matomoEndpoint }: SecurityOptions,
 ): void {
   app.register(helmet, {
     contentSecurityPolicy: {
@@ -26,6 +28,7 @@ export function registerSecurityHeaders(
           scriptSrc: ["'self'", turnstileOrigin],
           frameSrc: [turnstileOrigin],
         }),
+        ...(matomoEndpoint !== undefined && { connectSrc: ["'self'", matomoEndpoint] }),
         // Base UI adds a few style elements to the page. Scripts have no such exception.
         styleSrc: ["'self'", "'unsafe-inline'"],
         objectSrc: ["'none'"],

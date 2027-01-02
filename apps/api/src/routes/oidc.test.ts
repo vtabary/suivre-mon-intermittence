@@ -424,6 +424,7 @@ describe('state of the provider', () => {
       oidc: { label: 'Test', providerId: oidcProviderId(provider.config) },
       emailEnabled: false,
       passkeyOrigin: null,
+      matomo: null,
     });
   });
 

@@ -17,6 +17,7 @@ const app = buildApp({
   passkeys: config.passkeys,
   email: config.email,
   turnstile: config.turnstile,
+  matomo: config.matomo,
   logger: { level: config.logLevel },
 });
 app.addHook('onClose', () => database.close());

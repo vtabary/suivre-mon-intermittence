@@ -9,6 +9,7 @@ import { PasswordResets } from './auth/password-resets.ts';
 import type { TurnstileConfig } from './auth/turnstile.ts';
 import type { EmailConfig } from './email/email-config.ts';
 import { Emails } from './email/emails.ts';
+import type { MatomoConfig } from './matomo.ts';
 import { ContractRepository } from './repositories/contracts.ts';
 import { CreditedPeriodRepository } from './repositories/credited-periods.ts';
 import { EmployerRepository } from './repositories/employers.ts';
@@ -57,6 +58,8 @@ export interface AppOptions {
   email?: EmailConfig | undefined;
   /** Checks the captcha. Without it, browsers do some computation instead. */
   turnstile?: TurnstileConfig | undefined;
+  /** Counts the pages opened. Without it, nothing is measured. */
+  matomo?: MatomoConfig | undefined;
   /** Zero bits asked by each puzzle of the captcha. The tests lower it to stay fast. */
   captchaDifficulty?: number | undefined;
   logger?: FastifyServerOptions['logger'];
@@ -73,6 +76,7 @@ export function buildApp({
   passkeys,
   email: emailConfig,
   turnstile,
+  matomo,
   captchaDifficulty,
   logger = false,
 }: AppOptions): FastifyInstance {
@@ -106,7 +110,11 @@ export function buildApp({
   });
   if (emails) app.addHook('onClose', () => emails.close());
 
-  registerSecurityHeaders(app, { hsts, hasTurnstile: turnstile !== undefined });
+  registerSecurityHeaders(app, {
+    hsts,
+    hasTurnstile: turnstile !== undefined,
+    matomoEndpoint: matomo?.endpoint,
+  });
   registerGuard(app, auth);
   registerHealthRoute(app, database);
   registerCaptchaRoutes(app, captcha);
@@ -120,6 +128,7 @@ export function buildApp({
     passkeys,
     hasEmails: emails !== undefined,
     hasTurnstile: turnstile !== undefined,
+    matomo,
   });
   registerLegalNoticeRoutes(app, new LegalNoticeRepository(database.db));
   registerEmailRoutes(app, emails);

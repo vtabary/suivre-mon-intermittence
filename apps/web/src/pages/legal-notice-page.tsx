@@ -1,6 +1,7 @@
 import type { LegalNotice } from '@smi/schemas';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { AudienceSection } from '@/components/audience-section';
 import { FormError } from '@/components/form';
 import { ExternalLink, Section } from '@/components/text-section';
 import { Loading } from '@/layout/loading';
@@ -143,8 +144,9 @@ function Privacy() {
         <p>
           Elles servent uniquement à vous fournir le service que vous demandez en créant un compte :
           calculer vos heures, suivre vos contrats et vos paiements, et protéger votre accès. Elles
-          ne servent ni à la publicité, ni à des statistiques, et l’application ne les transmet pas
-          à France Travail.
+          ne servent ni à la publicité, ni à des statistiques
+          {options?.matomo && ' (la mesure d’audience, décrite plus bas, ne les utilise pas)'}, et
+          l’application ne les transmet pas à France Travail.
         </p>
         <p>
           Les calculs sont donnés à titre indicatif. Aucune décision vous concernant n’est prise
@@ -199,13 +201,16 @@ function Privacy() {
           </li>
         </ul>
       </Section>
+      {options?.matomo && <AudienceSection endpoint={options.matomo.endpoint} />}
       <Section title="Cookies">
         <p>
           L’application n’utilise que des cookies indispensables à la connexion : un pour rester
           connecté, et d’autres, temporaires, pendant une connexion avec un code, une passkey ou un
           fournisseur d’identité. Le thème choisi est gardé dans votre navigateur, ainsi que la page
-          affichée quand le serveur est injoignable. Il n’y a ni mesure d’audience, ni traceur
-          publicitaire : votre accord n’est donc pas demandé.
+          affichée quand le serveur est injoignable.{' '}
+          {options?.matomo
+            ? 'Votre refus d’être compté dans la mesure d’audience l’est aussi. Il n’y a pas de traceur publicitaire.'
+            : 'Il n’y a ni mesure d’audience, ni traceur publicitaire : votre accord n’est donc pas demandé.'}
         </p>
       </Section>
     </>

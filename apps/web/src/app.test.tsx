@@ -36,6 +36,7 @@ const signInOptions = {
   oidc: null,
   emailEnabled: false,
   passkeyOrigin: null,
+  matomo: null,
 };
 const localMethods = { password: true, oidc: null, twoFactor: null };
 const profile = {
@@ -1931,6 +1932,36 @@ describe('administration', () => {
     answers['GET /api/auth/get-session'] = () => Response.json(null);
     renderApp();
     expect(await screen.findByText(/Cloudflare Turnstile vérifie/)).toBeDefined();
+  });
+
+  it('describes Matomo where it is used, and lets visitors refuse it', async () => {
+    renderApp('/mentions-legales');
+    expect(await screen.findByText(/Il n’y a ni mesure d’audience/)).toBeDefined();
+    expect(screen.queryByRole('switch', { name: 'Compter mes visites' })).toBeNull();
+    cleanup();
+
+    const matomo = { endpoint: 'https://stats.example.org/matomo.php', siteId: 1 };
+    answers['GET /api/sign-in-options'] = () => Response.json({ ...signInOptions, matomo });
+    renderApp('/mentions-legales');
+    const control = await screen.findByRole('switch', { name: 'Compter mes visites' });
+    expect(screen.getByText('stats.example.org')).toBeDefined();
+    expect(screen.queryByText(/Il n’y a ni mesure d’audience/)).toBeNull();
+    expect(control.getAttribute('aria-checked')).toBe('true');
+    await userEvent.click(control);
+    expect(control.getAttribute('aria-checked')).toBe('false');
+    expect(localStorage.getItem('smi-audience')).toBe('refused');
+    await userEvent.click(control);
+    expect(localStorage.getItem('smi-audience')).toBeNull();
+    cleanup();
+
+    Object.defineProperty(navigator, 'doNotTrack', { value: '1', configurable: true });
+    try {
+      renderApp('/mentions-legales');
+      expect(await screen.findByText(/Votre navigateur demande aux sites/)).toBeDefined();
+      expect(screen.queryByRole('switch', { name: 'Compter mes visites' })).toBeNull();
+    } finally {
+      Reflect.deleteProperty(navigator, 'doNotTrack');
+    }
   });
 
   it('leaves registration closed when the change fails', async () => {

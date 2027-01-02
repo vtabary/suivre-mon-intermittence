@@ -5,6 +5,7 @@ import { oidcCallbackPath, type OidcConfig } from './auth/oidc-config.ts';
 import { readPasskeys, type PasskeyConfig } from './auth/passkey-config.ts';
 import type { TurnstileConfig } from './auth/turnstile.ts';
 import { defaultSmtpPorts, type EmailConfig } from './email/email-config.ts';
+import { matomoEndpointSchema, type MatomoConfig } from './matomo.ts';
 
 const httpUrl = z.url({ protocol: /^https?$/ });
 // Docker Compose passes an empty text for a setting that is missing.
@@ -54,6 +55,8 @@ const environmentSchema = z.object({
   SMTP_FROM: optional(emailSchema),
   TURNSTILE_SITE_KEY: optional(z.string().trim()),
   TURNSTILE_SECRET_KEY: optional(z.string().trim()),
+  MATOMO_URL: optional(matomoEndpointSchema),
+  MATOMO_SITE_ID: optional(z.coerce.number().int().min(1)),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -77,6 +80,8 @@ export interface Config {
   email: EmailConfig | undefined;
   /** Undefined when the captcha contacts no other service. */
   turnstile: TurnstileConfig | undefined;
+  /** Undefined when the visits are not counted. */
+  matomo: MatomoConfig | undefined;
   logLevel: string;
 }
 
@@ -140,6 +145,14 @@ function readTurnstile(environment: Environment): TurnstileConfig | undefined {
   return { siteKey: TURNSTILE_SITE_KEY, secretKey: TURNSTILE_SECRET_KEY };
 }
 
+function readMatomo({ MATOMO_URL, MATOMO_SITE_ID }: Environment): MatomoConfig | undefined {
+  if (!MATOMO_URL && !MATOMO_SITE_ID) return undefined;
+  if (!MATOMO_URL || !MATOMO_SITE_ID) {
+    throw incomplete('Matomo', { MATOMO_URL, MATOMO_SITE_ID: MATOMO_SITE_ID?.toString() });
+  }
+  return { endpoint: MATOMO_URL, siteId: MATOMO_SITE_ID };
+}
+
 /** Reads the server settings, and throws a readable error when one of them is invalid. */
 export function loadConfig(environment: Record<string, string | undefined>): Config {
   const result = environmentSchema.safeParse(environment);
@@ -161,6 +174,7 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
     passkeys: readPasskeys(result.data.PUBLIC_URL),
     email: readEmail(result.data),
     turnstile: readTurnstile(result.data),
+    matomo: readMatomo(result.data),
     logLevel: LOG_LEVEL,
   };
 }
