@@ -214,7 +214,6 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 
 - Export des utilisateurs (emails)
 - Interdire la connexion par mot de passe
-- Envoyer des emails au contenu HTML
 - Séparer la page d'administration en plusieurs pages
 - Ajouter la possibilité de traduire l'interface
 - Proposer l'utilisation d'un service communautaire pour proposer des traductions

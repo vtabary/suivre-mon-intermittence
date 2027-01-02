@@ -27,6 +27,8 @@ L'application envoie :
 - **un lien « Mot de passe oublié ? »**, demandé depuis l'écran de connexion. Il est valable une heure et ne sert qu'une fois ;
 - **une alerte** quand le mot de passe est changé ou réinitialisé, ou à l'ancienne adresse quand elle est remplacée.
 
+Les messages sont mis en page aux couleurs de l'application, avec une version en texte simple. Ils ne contiennent ni image, ni pistage : rien n'indique s'ils ont été lus.
+
 Les deux derniers ne partent que vers une adresse confirmée. L'écran « Mot de passe oublié » répond la même chose que le compte existe ou non. Un compte reçoit au plus 3 de ces liens par heure.
 
 ## Confirmation obligatoire

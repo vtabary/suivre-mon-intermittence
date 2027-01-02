@@ -8,6 +8,7 @@ export interface ReceivedMessage {
   to: string;
   subject: string;
   text: string;
+  html: string;
 }
 
 export interface TestMailServer {
@@ -37,13 +38,14 @@ export async function startTestMailServer(): Promise<TestMailServer> {
     },
     onData: (stream, { envelope }, done) => {
       const receive = async () => {
-        const { subject = '', text = '' } = await simpleParser(stream);
+        const { subject = '', text = '', html } = await simpleParser(stream);
         if (server.refuseMessages) throw new Error(`Refused: ${text.replaceAll('\n', ' ')}`);
         server.messages.push({
           from: envelope.mailFrom ? envelope.mailFrom.address : '',
           to: envelope.rcptTo.map(({ address }) => address).join(),
           subject,
           text,
+          html: html || '',
         });
       };
       receive().then(

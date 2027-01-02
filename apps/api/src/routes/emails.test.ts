@@ -104,6 +104,7 @@ describe('confirmation of an address', () => {
     expect(message.text).toContain('https://smi.example.org/confirmation#');
     expect(await isConfirmed(admin.email)).toBe(false);
     const token = tokenIn(message);
+    expect(message.html).toContain(`href="https://smi.example.org/confirmation#${token}"`);
     expect((await confirm(administrator, token)).statusCode).toBe(200);
     expect(await administrator.user()).toMatchObject({ emailVerified: true });
   });

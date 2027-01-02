@@ -197,7 +197,7 @@ Le captcha facultatif (`apps/api/src/auth/captcha.ts`) est par défaut une preuv
 
 Le fournisseur OIDC (`apps/api/src/auth/oidc.ts`) n'est interrogé que lorsqu'une personne se connecte avec lui : s'il est en panne, il n'empêche ni le démarrage, ni la connexion par mot de passe.
 
-Les e-mails (`apps/api/src/email`) partent avec [Nodemailer](https://nodemailer.com), en texte seul. Ceux que personne n'attend à l'écran sont envoyés après la réponse : un serveur d'envoi en panne ne bloque rien, et la durée de la réponse ne révèle pas si un compte existe. La réponse d'un serveur qui refuse un message n'est écrite dans les journaux que pour le message d'essai, car elle peut citer le lien refusé.
+Les e-mails (`apps/api/src/email`) partent avec [Nodemailer](https://nodemailer.com), en HTML et en texte. Leur contenu est dans `messages.ts` et leur mise en page dans `layout.ts` : les styles sont écrits sur chaque élément, car certaines messageries ignorent les feuilles de style, et aucune image n'est chargée. Ceux que personne n'attend à l'écran sont envoyés après la réponse : un serveur d'envoi en panne ne bloque rien, et la durée de la réponse ne révèle pas si un compte existe. La réponse d'un serveur qui refuse un message n'est écrite dans les journaux que pour le message d'essai, car elle peut citer le lien refusé.
 
 Pour essayer en développement, lancer [Mailpit](https://mailpit.axllent.org), qui garde les messages sans les distribuer, puis ouvrir <http://127.0.0.1:8025> :
 

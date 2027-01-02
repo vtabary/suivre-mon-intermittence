@@ -3,8 +3,9 @@ import type { EmailConfig } from './email-config.ts';
 
 export interface Message {
   subject: string;
-  /** Plain text only: it is enough for a link, and shows where the link goes. */
+  /** For the programs that do not show the styled version. */
   text: string;
+  html: string;
   /** Allows logging the answer of the server, which helps to find out why it refuses. */
   hasNoSecret?: boolean;
 }
@@ -59,13 +60,14 @@ export class Mailer {
     return sending;
   }
 
-  async #send(to: string, { subject, text, hasNoSecret }: Message): Promise<boolean> {
+  async #send(to: string, { subject, text, html, hasNoSecret }: Message): Promise<boolean> {
     try {
       await this.#transport.sendMail({
         from: { name: senderName, address: this.#from },
         to: { name: '', address: to },
         subject,
         text,
+        html,
         // Prevents the automatic replies of absent people.
         headers: { 'Auto-Submitted': 'auto-generated' },
       });
