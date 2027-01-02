@@ -131,6 +131,50 @@ describe('confirmation of an address', () => {
   });
 });
 
+describe('before the address is confirmed', () => {
+  const answerOf = async (from: TestBrowser, path: string) => {
+    const response = await from.send('GET', path);
+    return [response.statusCode, response.json<{ code?: string }>().code];
+  };
+  const refused = [403, 'EMAIL_NOT_CONFIRMED'];
+
+  it('closes the application to a member, until the link is opened', async () => {
+    const member = await signUp('other@example.org');
+    for (const path of ['/api/contracts', '/api/profile', '/api/auth/list-sessions']) {
+      expect(await answerOf(member, path)).toEqual(refused);
+    }
+    const body = { currentPassword: guest.password, newPassword };
+    expect((await member.auth('/change-password', body)).statusCode).toBe(403);
+
+    const token = tokenIn(await received(confirmation, guest.email));
+    expect((await confirm(member, token)).statusCode).toBe(200);
+    expect((await member.send('GET', '/api/contracts')).statusCode).toBe(200);
+  });
+
+  it('still lets a member ask for a link, correct the address and sign out', async () => {
+    const member = await signUp('other@example.org');
+    await received(confirmation, guest.email);
+    await member.auth('/send-verification-email', { email: guest.email });
+    await received(confirmation, guest.email, 2);
+
+    expect(await member.isSignedIn()).toBe(true);
+    const newEmail = 'corrected@example.org';
+    const change = { newEmail, password: guest.password };
+    expect((await member.auth('/change-email', change)).statusCode).toBe(200);
+    expect(await answerOf(member, '/api/contracts')).toEqual(refused);
+    await confirm(member, tokenIn(await received(/nouvelle adresse/, newEmail)));
+    expect((await member.send('GET', '/api/contracts')).statusCode).toBe(200);
+    expect((await member.auth('/sign-out', {})).statusCode).toBe(200);
+  });
+
+  it('leaves the application open to the administrator, who repairs the mail server', async () => {
+    expect(await isConfirmed(admin.email)).toBe(false);
+    for (const path of ['/api/contracts', '/api/admin/email']) {
+      expect((await administrator.send('GET', path)).statusCode).toBe(200);
+    }
+  });
+});
+
 describe('invitation by e-mail', () => {
   it('confirms the address that received it', async () => {
     const { invitation, token } = await invite({ label: 'Camille', email: 'Guest@example.org' });
@@ -320,6 +364,9 @@ it('refuses to send without a mail server, and still confirms nothing by itself'
     }
     expect((await browser.send('GET', '/api/admin/invitations')).json()).toEqual([]);
     expect(await browser.user()).toMatchObject({ emailVerified: false });
+    const member = await plain.addMember(guest);
+    expect(await member.user()).toMatchObject({ emailVerified: false });
+    expect((await member.send('GET', '/api/contracts')).statusCode).toBe(200);
   } finally {
     await plain.close();
   }

@@ -1,3 +1,4 @@
+import { confirmEmail } from './account.ts';
 import { expect, test } from './test.ts';
 
 const dayFromNow = (count: number) =>
@@ -21,6 +22,7 @@ test('guides a new account, which leaves then comes back', async ({ page, browse
     await guest.getByLabel('Mot de passe', { exact: true }).fill('a long password');
     await guest.getByLabel('Confirmer le mot de passe').fill('a long password');
     await guest.getByRole('button', { name: 'Créer le compte' }).click();
+    await confirmEmail(guest, email);
     await guest.getByText('J’ai un droit d’intermittent en cours').click();
     await goOn();
   });

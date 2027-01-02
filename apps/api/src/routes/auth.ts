@@ -9,6 +9,8 @@ interface LibraryRoute {
   method?: 'GET';
   /** Works without a session. */
   public?: true;
+  /** Works before the address is confirmed: helps to confirm it, or to correct it. */
+  unconfirmed?: true;
   /** The address contains a secret, which must stay out of the logs. */
   hasSecret?: true;
   /** Sent by a form that robots can find. The administrator chooses whether to protect them. */
@@ -32,12 +34,12 @@ const libraryRoutes: Record<string, LibraryRoute> = {
   '/revoke-other-sessions': {},
 
   '/change-password': {},
-  '/change-email': {},
+  '/change-email': { unconfirmed: true },
   '/delete-user': {},
   '/request-password-reset': { public: true, hasCaptcha: true },
   '/reset-password': { public: true },
-  '/send-verification-email': {},
-  '/verify-email': { method: 'GET', hasSecret: true },
+  '/send-verification-email': { unconfirmed: true },
+  '/verify-email': { method: 'GET', unconfirmed: true, hasSecret: true },
 
   '/two-factor/enable': {},
   '/two-factor/disable': {},

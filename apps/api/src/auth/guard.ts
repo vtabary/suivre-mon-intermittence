@@ -1,3 +1,4 @@
+import { mustConfirmEmail } from '@smi/schemas';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { HttpError } from '../http.ts';
 import type { Auth, Session, User } from './auth.ts';
@@ -12,6 +13,8 @@ declare module 'fastify' {
   interface FastifyContextConfig {
     /** Lets a route of the API answer without a session. */
     public?: boolean;
+    /** Also answers to someone who still has to confirm their address. */
+    unconfirmed?: boolean;
   }
   interface FastifyRequest {
     authentication: Authentication | null;
@@ -54,9 +57,15 @@ function isCrossOrigin({ headers, host }: FastifyRequest): boolean {
 /**
  * Protects the whole API. A route needs a session unless it is explicitly declared public, so
  * forgetting the setting closes a route instead of exposing it. Everything under `/api/admin` is
- * reserved for administrators, as well as the routes of the library that manage accounts.
+ * reserved for administrators, as well as the routes of the library that manage accounts. When the
+ * instance sends e-mails, the address must be confirmed first, except for the routes that help to
+ * do it.
  */
-export function registerGuard(app: FastifyInstance, auth: Auth): void {
+export function registerGuard(
+  app: FastifyInstance,
+  auth: Auth,
+  { hasEmails }: { hasEmails: boolean },
+): void {
   app.decorateRequest('authentication', null);
 
   // Runs before the body is read.
@@ -76,6 +85,11 @@ export function registerGuard(app: FastifyInstance, auth: Auth): void {
     const { user } = requireAuthentication(request);
     if (adminRoute.test(url) && user.role !== 'admin') {
       throw new HttpError(403, 'FORBIDDEN', 'Only an administrator can do this');
+    }
+    const role = user.role === 'admin' ? 'admin' : 'member';
+    const isWaiting = hasEmails && mustConfirmEmail({ role, emailConfirmed: user.emailVerified });
+    if (isWaiting && !config.unconfirmed) {
+      throw new HttpError(403, 'EMAIL_NOT_CONFIRMED', 'The address must be confirmed first');
     }
   });
 }

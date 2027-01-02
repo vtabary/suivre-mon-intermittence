@@ -31,7 +31,7 @@ Vos choix : Capacitor (mobile) + Tauri (desktop), consultation hors ligne, compt
   - Configuré par variables d'environnement (serveur, port, chiffrement, identifiant, mot de passe, expéditeur), avec l'adresse publique de l'application : les liens envoyés ne doivent jamais être construits à partir de l'en-tête `Host` de la requête. L'écran d'administration affiche l'état et permet d'envoyer un message d'essai, sans jamais montrer le mot de passe.
   - Invitation envoyée à une adresse, en plus du lien à copier.
   - « Mot de passe oublié ? » sur l'écran de connexion : la personne reçoit elle-même un lien de réinitialisation. Vaut aussi pour l'administrateur, qui n'a sinon aucun recours. La réponse est la même que le compte existe ou non, et les demandes sont limitées.
-  - Confirmation de l'adresse e-mail par un lien, une fois connecté au compte : le mot de passe oublié n'écrit qu'aux adresses confirmées, car une adresse mal saisie donnerait l'accès au compte à un inconnu. Une invitation reçue par e-mail vaut confirmation si le compte garde cette adresse.
+  - Confirmation de l'adresse e-mail par un lien, une fois connecté au compte : le mot de passe oublié n'écrit qu'aux adresses confirmées, car une adresse mal saisie donnerait l'accès au compte à un inconnu. Une invitation reçue par e-mail vaut confirmation si le compte garde cette adresse. Un membre ne peut pas utiliser l'application avant cette confirmation ; l'administrateur le peut, pour corriger un serveur d'envoi en panne.
   - Alerte de sécurité quand le mot de passe est changé ou réinitialisé.
 - **Double authentification et passkeys** : facultatives, activées par chacun depuis ses réglages.
   - Code temporaire d'une application d'authentification, avec des codes de secours affichés une seule fois. Le secret est chiffré par la clé `auth-secret`, à sauvegarder avec la base.
@@ -215,7 +215,6 @@ L'interface rappelle partout où un résultat est affiché que le calcul est don
 - Export des utilisateurs (emails)
 - Interdire la connexion par mot de passe
 - Envoyer des emails au contenu HTML
-- Forcer la confirmation de l'email utilisé avant de pouvoir utiliser l'application
 - Séparer la page d'administration en plusieurs pages
 - Ajouter la possibilité de traduire l'interface
 - Proposer l'utilisation d'un service communautaire pour proposer des traductions

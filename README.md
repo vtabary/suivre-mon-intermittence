@@ -206,7 +206,7 @@ docker run --rm -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1
 PUBLIC_URL=http://127.0.0.1:5173 SMTP_HOST=127.0.0.1 SMTP_PORT=1025 SMTP_SECURITY=none SMTP_FROM=smi@example.org pnpm serve
 ```
 
-Toute route sous `/api` exige une session, sauf si elle est déclarée avec `config: { public: true }`. Celles sous `/api/admin` et `/api/auth/admin` sont réservées à l'administrateur. Les requêtes de modification venant d'un autre site sont refusées.
+Toute route sous `/api` exige une session, sauf si elle est déclarée avec `config: { public: true }`. Si l'envoi d'e-mails est configuré, elle exige aussi une adresse confirmée, sauf pour l'administrateur et pour les routes déclarées avec `unconfirmed: true`, qui servent à confirmer ou à corriger l'adresse. Celles sous `/api/admin` et `/api/auth/admin` sont réservées à l'administrateur. Les requêtes de modification venant d'un autre site sont refusées.
 
 Les en-têtes de sécurité sont dans `apps/api/src/security-headers.ts`. La `Content-Security-Policy` n'autorise que les fichiers de l'application, `challenges.cloudflare.com` si Turnstile est configuré, et l'envoi vers `matomo.php` si Matomo l'est : un script écrit dans la page ou venant d'un autre site est bloqué, et un test de bout en bout échoue si une page tente ce qu'elle interdit. Elle ne s'applique pas avec `pnpm serve`, où Vite sert l'interface.
 

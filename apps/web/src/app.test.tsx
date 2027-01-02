@@ -2358,6 +2358,71 @@ describe('e-mails', () => {
     expect(screen.queryByRole('button', { name })).toBeNull();
   });
 
+  describe('before a member confirms their address', () => {
+    const member = { ...signedIn, user: { ...signedIn.user, role: 'member' } };
+    const title = { level: 1, name: 'Confirmez votre adresse e-mail' };
+    const button = { name: 'Recevoir un lien' };
+
+    beforeEach(() => {
+      answers['GET /api/auth/get-session'] = () => Response.json(member);
+    });
+
+    it('shows nothing of the application, and can send another link', async () => {
+      answers['POST /api/auth/send-verification-email'] = success;
+      renderApp('/contrats');
+      expect(await screen.findByRole('heading', title)).toBeDefined();
+      expect(screen.queryByRole('navigation')).toBeNull();
+      await userEvent.click(screen.getByRole('button', button));
+      expect(await screen.findByText(/Lien envoyé/)).toBeDefined();
+      expect(fetchMock.mock.calls.map(nameOf)).not.toContain('GET /api/contracts');
+    });
+
+    it('opens the application once the link is used', async () => {
+      answers['GET /api/auth/verify-email'] = () => {
+        const user = { ...member.user, emailVerified: true };
+        answers['GET /api/auth/get-session'] = () => Response.json({ ...member, user });
+        return success();
+      };
+      renderApp('/confirmation#secret');
+      await userEvent.click(await screen.findByRole('button', { name: 'Confirmer mon adresse' }));
+      expect(await screen.findByText(/est confirmée/)).toBeDefined();
+      await userEvent.click(screen.getByRole('link', { name: 'Continuer' }));
+      expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
+    });
+
+    it('corrects a mistyped address', async () => {
+      const newEmail = 'dominique@example.org';
+      answers['POST /api/auth/change-email'] = success;
+      renderApp();
+      const change = { name: 'Modifier l’adresse e-mail' };
+      await userEvent.click(await screen.findByRole('button', change));
+      await userEvent.type(await screen.findByLabelText('Nouvelle adresse e-mail'), newEmail);
+      await userEvent.type(screen.getByLabelText('Votre mot de passe'), 'a long password');
+      await userEvent.click(screen.getByRole('button', button));
+      expect((await screen.findByRole('status')).textContent).toContain(newEmail);
+      await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+      expect(screen.getByRole('heading', title)).toBeDefined();
+    });
+
+    it('can sign out', async () => {
+      answers['POST /api/auth/sign-out'] = success;
+      renderApp();
+      await userEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }));
+      expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeDefined();
+    });
+
+    it('can read the legal notice', async () => {
+      renderApp('/mentions-legales');
+      expect(await screen.findByRole('link', { name: 'Retour' })).toBeDefined();
+    });
+
+    it('asks for nothing when no e-mail can be sent', async () => {
+      answers['GET /api/sign-in-options'] = () => Response.json(signInOptions);
+      renderApp();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeDefined();
+    });
+  });
+
   it('confirms the address from the link, once signed in', async () => {
     answers['GET /api/auth/get-session'] = () => Response.json(null);
     answers['POST /api/auth/sign-in/email'] = () => {

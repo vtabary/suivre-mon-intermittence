@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { admin, leaveAssistant } from './account.ts';
+import { admin, confirmEmail, leaveAssistant } from './account.ts';
 import { receiveLink } from './mailbox.ts';
 import { expect, test } from './test.ts';
 
@@ -65,13 +65,13 @@ test('confirms the address of a new account', async ({ page, browser }, testInfo
   await guest.getByLabel('Adresse e-mail').fill(email);
   await fillNewPassword(guest, 'Mot de passe', 'a long password');
   await guest.getByRole('button', { name: 'Créer le compte' }).click();
-  await leaveAssistant(guest);
-  await expect(guest.getByText('Confirmez votre adresse e-mail')).toBeVisible();
+  const waiting = guest.getByRole('heading', { name: 'Confirmez votre adresse e-mail' });
+  await expect(waiting).toBeVisible();
+  await guest.goto('/contrats');
+  await expect(waiting).toBeVisible();
 
-  await guest.goto(await receiveLink(page.request, email, 'Confirmez'));
-  await guest.getByRole('button', { name: 'Confirmer mon adresse' }).click();
-  await expect(guest.getByText('est confirmée')).toBeVisible();
-  await guest.getByRole('link', { name: 'Continuer' }).click();
+  await confirmEmail(guest, email);
+  await leaveAssistant(guest);
   await expect(guest.getByRole('heading', { name: /pour connaître vos heures$/ })).toBeVisible();
   await expect(guest.getByText('Confirmez votre adresse e-mail')).toBeHidden();
 

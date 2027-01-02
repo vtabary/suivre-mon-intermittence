@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { receiveLink } from './mailbox.ts';
 
 export const admin = { email: 'admin@example.org', password: 'a long password' };
 
@@ -19,6 +20,15 @@ export async function openAccountMenu(page: Page) {
   }
   await expect(page.getByRole('heading', { level: 1, name: 'Menu' })).toBeVisible();
   return page.getByRole('main');
+}
+
+/** Opens the link received by a new account, which cannot use the application before that. */
+export async function confirmEmail(page: Page, email: string) {
+  await expect(page.getByRole('heading', { name: 'Confirmez votre adresse e-mail' })).toBeVisible();
+  await page.goto(await receiveLink(page.request, email, 'Confirmez'));
+  await page.getByRole('button', { name: 'Confirmer mon adresse' }).click();
+  await expect(page.getByText('est confirmée')).toBeVisible();
+  await page.getByRole('link', { name: 'Continuer' }).click();
 }
 
 /** Leaves the assistant that opens the first time someone signs in, and goes to the home page. */

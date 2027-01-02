@@ -10,6 +10,12 @@ description: Adresse e-mail, mot de passe, appareils connectés et mot de passe 
 - Une même adresse IP peut faire 3 tentatives de connexion de suite, puis doit attendre 10 secondes. Les autres demandes sensibles (inscription, codes, liens envoyés par e-mail) ont une limite semblable, de 60 secondes au plus. Une personne qui dispose de beaucoup d'adresses n'est pas arrêtée par cette limite : la longueur du mot de passe reste la vraie protection.
 - Les réglages permettent de changer le mot de passe, ce qui déconnecte les autres appareils, et de déconnecter les appareils un par un ou tous à la fois. Au-delà de 24 heures après la connexion, il faut se reconnecter pour voir la liste des appareils ou délier son compte du fournisseur d'identité.
 
+## Confirmer son adresse e-mail
+
+Si l'envoi d'e-mails est configuré, l'application ne s'ouvre qu'une fois l'adresse confirmée, avec le lien reçu à l'inscription. Il est valable 24 heures et s'ouvre en étant connecté à son compte. L'écran affiché en attendant permet d'en recevoir un autre ou de corriger l'adresse. Une adresse qui a reçu l'invitation, ou que le fournisseur d'identité déclare vérifiée, est déjà confirmée.
+
+Le compte administrateur reste utilisable sans cette confirmation.
+
 ## Changer d'adresse e-mail
 
 Dans les réglages, « Modifier l'adresse e-mail » demande la nouvelle adresse et le mot de passe. Un compte qui n'a pas de mot de passe, car il se connecte avec un fournisseur d'identité, doit s'être connecté depuis moins de 24 heures ; son compte chez ce fournisseur ne change pas.

@@ -107,6 +107,8 @@ const messages = new Map<string, string>(
     EMAIL_NOT_SENT:
       'Le message n’a pas pu être envoyé. Les journaux du serveur en indiquent la raison.',
 
+    EMAIL_NOT_CONFIRMED:
+      'Confirmez d’abord votre adresse e-mail. Rechargez la page pour continuer.',
     EMAIL_UNCHANGED: 'C’est déjà l’adresse de votre compte.',
     TOO_MANY_EMAIL_CHANGES: `Vous avez déjà fait ${String(emailChangesPerHour)} demandes. Réessayez dans une heure.`,
 

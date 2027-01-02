@@ -26,7 +26,7 @@ export const confirmationMessage = (link: string) =>
     'Confirmez votre adresse e-mail',
     'Un compte utilise cette adresse. Pour la confirmer, ouvrez ce lien et connectez-vous :',
     link,
-    'Vous pourrez ensuite choisir vous-même un nouveau mot de passe en cas d’oubli. Ce lien expire dans 24 heures.',
+    'Cette confirmation est nécessaire pour utiliser l’application, et pour choisir vous-même un nouveau mot de passe en cas d’oubli. Ce lien expire dans 24 heures.',
     'Si ce compte n’est pas le vôtre, ignorez ce message.',
   );
 

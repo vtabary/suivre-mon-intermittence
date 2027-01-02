@@ -21,3 +21,12 @@ export const accountSchema = z.object({
   emailConfirmed: z.boolean(),
 });
 export type Account = z.infer<typeof accountSchema>;
+
+/**
+ * Tells whether someone has to confirm their address before using an instance that sends e-mails.
+ * An administrator does not: they would be locked out by the mail server that they have to repair.
+ */
+export const mustConfirmEmail = ({
+  role,
+  emailConfirmed,
+}: Pick<Account, 'role' | 'emailConfirmed'>) => role !== 'admin' && !emailConfirmed;

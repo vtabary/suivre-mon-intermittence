@@ -13,7 +13,9 @@ export function registerAccountRoutes(
   users: UserRepository,
   oidc: OidcConfig | undefined,
 ): void {
-  app.get('/api/account/sign-in-methods', async (request): Promise<SignInMethods> => {
+  // The form that corrects an address asks for the password, if there is one.
+  const config = { unconfirmed: true };
+  app.get('/api/account/sign-in-methods', { config }, async (request): Promise<SignInMethods> => {
     const { user } = requireAuthentication(request);
     const linked = oidc && (await users.findIdentity(user.id, oidcProviderId(oidc)));
     let twoFactor: SignInMethods['twoFactor'] = null;

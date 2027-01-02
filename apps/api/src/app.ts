@@ -115,7 +115,7 @@ export function buildApp({
     hasTurnstile: turnstile !== undefined,
     matomoEndpoint: matomo?.endpoint,
   });
-  registerGuard(app, auth);
+  registerGuard(app, auth, { hasEmails: emails !== undefined });
   registerHealthRoute(app, database);
   registerCaptchaRoutes(app, captcha);
   registerAuthRoutes(app, auth, { oidc, hasPasskeys: passkeys !== undefined, captcha });

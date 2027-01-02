@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { leaveAssistant } from './account.ts';
+import { confirmEmail, leaveAssistant } from './account.ts';
 import { act, expect, test } from './test.ts';
 
 test('opens registration, disables an account, then resets its password', async ({
@@ -29,6 +29,7 @@ test('opens registration, disables an account, then resets its password', async 
   await guest.getByLabel('Adresse e-mail').fill(email);
   await fillNewPassword(guest, 'Mot de passe', 'the first password');
   await guest.getByRole('button', { name: 'Créer le compte' }).click();
+  await confirmEmail(guest, email);
   await leaveAssistant(guest);
   for (const path of ['settings', 'accounts', 'invitations']) {
     expect((await guest.request.get(`/api/admin/${path}`)).status()).toBe(403);

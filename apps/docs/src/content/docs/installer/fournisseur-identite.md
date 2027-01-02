@@ -47,7 +47,7 @@ SMI_OIDC_CLIENT_SECRET='le Client Secret'
 SMI_OIDC_LABEL=Authentik
 ```
 
-Depuis sa version 2025.10, Authentik déclare les adresses e-mail non vérifiées. Si l'envoi d'e-mails est configuré, les personnes inscrites de cette façon doivent donc confirmer la leur dans l'application.
+Depuis sa version 2025.10, Authentik déclare les adresses e-mail non vérifiées. Si l'envoi d'e-mails est configuré, les personnes inscrites de cette façon doivent donc confirmer la leur avant d'utiliser l'application.
 
 ### Authelia
 

@@ -6,6 +6,7 @@ Les changements visibles par les utilisateurs sont notés ici, du plus récent a
 
 - Un assistant s'ouvre à la première connexion : situation, droit, contrats, puis absences et formations. La jauge des 507 h se remplit pendant la saisie. Chaque étape est enregistrée aussitôt, et l'assistant peut être quitté puis repris depuis l'accueil. Les comptes qui ont déjà un droit, un contrat, une absence ou une formation ne le voient pas.
 - Une instance publique peut compter les pages ouvertes avec Matomo, avec `SMI_MATOMO_URL` et `SMI_MATOMO_SITE_ID`. Rien n'est mesuré par défaut. Il n'y a pas de cookie, aucune donnée saisie n'est envoyée, et chacun peut refuser dans la page « Mentions légales et confidentialité ».
+- **Si l'envoi d'e-mails est configuré, un membre doit confirmer son adresse avant d'utiliser l'application, y compris s'il est déjà inscrit.** L'écran affiché en attendant permet de recevoir un autre lien ou de corriger l'adresse. Avant la mise à jour, vérifier l'envoi avec le message d'essai de la page « Administration ». L'administrateur n'est pas bloqué, et rien ne change sans envoi d'e-mails.
 
 ## [0.4.0] - 2026-12-31
 
